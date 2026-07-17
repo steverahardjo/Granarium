@@ -8,24 +8,26 @@ function useTreePreparedInput(owner: string, repo: string, branch: string) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
 
-    fetch(`/api/github/${owner}/${repo}/tree/${branch}`)
+    fetch(`/api/github/${owner}/${repo}/tree/${branch}`, { signal: controller.signal })
       .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then((d) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         const paths: string[] = d.blobPaths ?? [];
         const prepared = prepareFileTreeInput(paths);
         setPreparedInput(prepared);
         setLoading(false);
       })
       .catch((e) => {
-        if (!cancelled) { setError(e.message); setLoading(false); }
+        if (!controller.signal.aborted && e.name !== "AbortError") {
+          setError(e.message); setLoading(false);
+        }
       });
 
-    return () => { cancelled = true; };
+    return () => controller.abort();
   }, [owner, repo, branch]);
 
   return { preparedInput, loading, error };

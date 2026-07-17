@@ -15,23 +15,25 @@ function useRefs(owner: string, repo: string) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
 
-    fetch(`/api/github/${owner}/${repo}/refs`)
+    fetch(`/api/github/${owner}/${repo}/refs`, { signal: controller.signal })
       .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then((d) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setBranches(d.branches ?? []);
         setTags(d.tags ?? []);
         setLoading(false);
       })
       .catch((e) => {
-        if (!cancelled) { setError(e.message); setLoading(false); }
+        if (!controller.signal.aborted && e.name !== "AbortError") {
+          setError(e.message); setLoading(false);
+        }
       });
 
-    return () => { cancelled = true; };
+    return () => controller.abort();
   }, [owner, repo]);
 
   const all = [...branches, ...tags];

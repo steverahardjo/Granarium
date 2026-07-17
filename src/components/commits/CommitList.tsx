@@ -91,22 +91,29 @@ export function InfiniteCommitList({ owner, repo, branch }: { owner: string; rep
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const observerRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const fetchCommits = useCallback(async (pageNum: number) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setLoading(true);
     setError(null);
     try {
       const b = branch ?? "main";
       const res = await fetch(
         `/api/github/${owner}/${repo}/commits?branch=${b}&page=${pageNum}&per_page=20`,
+        { signal: controller.signal },
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      if (controller.signal.aborted) return;
       setCommits((prev) => (pageNum === 1 ? data.commits : [...prev, ...data.commits]));
       setHasNext(data.hasNext);
       setPage(pageNum);
     } catch (e: any) {
-      setError(e.message);
+      if (e.name !== "AbortError") setError(e.message);
     } finally {
       setLoading(false);
     }
@@ -117,6 +124,7 @@ export function InfiniteCommitList({ owner, repo, branch }: { owner: string; rep
     setPage(1);
     setHasNext(true);
     fetchCommits(1);
+    return () => abortRef.current?.abort();
   }, [owner, repo, branch, fetchCommits]);
 
   useEffect(() => {

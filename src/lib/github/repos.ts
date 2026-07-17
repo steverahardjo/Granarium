@@ -1,22 +1,27 @@
 import { octokit, getDefaultBranch, parseOwnerRepo } from "./server";
 
 export async function getRepoMetadata(owner: string, repo: string) {
-  const [{ data: repoData }, { data: langs }, { data: contributors }] = await Promise.all([
+  const [repoResult, langResult, contribResult] = await Promise.allSettled([
     octokit.rest.repos.get({ owner, repo }),
     octokit.rest.repos.listLanguages({ owner, repo }),
     octokit.rest.repos.listContributors({ owner, repo, per_page: 10, anon: false }),
   ]);
 
+  const repoData = repoResult.status === "fulfilled" ? repoResult.value.data : null;
+  if (!repoData) throw new Error("Repository not found");
+
   return {
     ...repoData,
-    languages: langs,
-    top_contributors: contributors
-      .filter((c) => c.type !== "Anonymous")
-      .map((c) => ({
-        login: c.login,
-        avatar_url: c.avatar_url,
-        contributions: c.contributions,
-      })),
+    languages: langResult.status === "fulfilled" ? langResult.value.data : {},
+    top_contributors: contribResult.status === "fulfilled"
+      ? contribResult.value.data
+          .filter((c) => c.type !== "Anonymous")
+          .map((c) => ({
+            login: c.login,
+            avatar_url: c.avatar_url,
+            contributions: c.contributions,
+          }))
+      : [],
   };
 }
 
