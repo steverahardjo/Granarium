@@ -92,10 +92,10 @@ export function BranchTagSelector({
           <GitBranch weight="bold" className="w-3.5 h-3.5 text-muted-foreground/75 shrink-0" />
         )}
         <span className="truncate flex-1 text-left">{selectedRef || "select..."}</span>
-        <CaretDown
-          weight="bold"
-          className={`w-3.5 h-3.5 text-muted-foreground/55 shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-        />
+          <CaretDown
+            weight="bold"
+            className={`w-3.5 h-3.5 text-muted-foreground/70 shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+          />
       </button>
 
       {open && (
@@ -107,7 +107,7 @@ export function BranchTagSelector({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter branches & tags..."
-              className="w-full bg-secondary border border-border rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-input transition-colors duration-300"
+              className="w-full bg-secondary border border-border rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-input transition-colors duration-300"
             />
           </div>
           <div className="max-h-[360px] overflow-y-auto">
@@ -120,12 +120,12 @@ export function BranchTagSelector({
             )}
 
             {!loading && filteredBranches.length === 0 && filteredTags.length === 0 && (
-              <p className="text-muted-foreground/45 text-xs text-center py-6">No refs found</p>
+              <p className="text-muted-foreground/65 text-xs text-center py-6">No refs found</p>
             )}
 
             {filteredBranches.length > 0 && (
               <>
-                <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/55">
+                <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70">
                   Branches
                 </div>
                 {filteredBranches.map((b) => (
@@ -141,7 +141,7 @@ export function BranchTagSelector({
                     <GitBranch weight="bold" className="w-3.5 h-3.5 text-muted-foreground/65 shrink-0" />
                     <span className="truncate flex-1">{b.name}</span>
                     {b.protected && (
-                      <span className="text-[9px] uppercase tracking-[0.08em] text-muted-foreground/35 shrink-0">protected</span>
+                      <span className="text-[9px] uppercase tracking-[0.08em] text-muted-foreground/55 shrink-0">protected</span>
                     )}
                     {selectedRef === b.name && (
                       <Circle weight="fill" className="w-1.5 h-1.5 text-muted-foreground shrink-0" />
@@ -153,7 +153,7 @@ export function BranchTagSelector({
 
             {filteredTags.length > 0 && (
               <>
-                <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/55 mt-1">
+                <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70 mt-1">
                   Tags
                 </div>
                 {filteredTags.map((t) => (

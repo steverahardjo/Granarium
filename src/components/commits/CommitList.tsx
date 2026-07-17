@@ -35,52 +35,133 @@ export function CommitCard({ commit }: { commit: Commit }) {
       href={commit.html_url}
       target="_blank"
       rel="noreferrer"
-      className="block group"
+      className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-secondary/50 hover:bg-muted hover:ring-1 hover:ring-border transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] text-xs min-w-0"
     >
-      <div className="rounded-xl bg-secondary ring-1 ring-border hover:bg-muted hover:ring-input transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] p-[1px]">
-        <div className="rounded-[calc(1rem-1px)] bg-card p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-foreground/85 font-medium leading-snug truncate mb-2">
-                {subject}
-              </p>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground/75 flex-wrap">
-                <span className="font-mono text-[11px] text-muted-foreground/45 truncate max-w-[120px]" title={commit.sha}>
-                  {commit.sha.slice(0, 7)}
-                </span>
-                {commit.committer?.login ? (
-                  <span className="flex items-center gap-1.5">
-                    <img
-                      src={commit.committer.avatar_url}
-                      alt={commit.committer.login}
-                      className="w-3.5 h-3.5 rounded-full ring-1 ring-border"
-                    />
-                    {commit.committer.login}
-                  </span>
-                ) : (
-                  commit.author?.name && <span>{commit.author.name}</span>
-                )}
-                {commit.committer?.date && (
-                  <span className="flex items-center gap-1">
-                    <Clock weight="bold" className="w-3 h-3" />
-                    {timeAgo(commit.committer.date)}
-                  </span>
-                )}
-                {commit.parents.length > 1 && (
-                  <span className="text-muted-foreground/45">· merge</span>
-                )}
-              </div>
-            </div>
-            {commit.stats && (
-              <div className="flex items-center gap-3 text-xs font-mono shrink-0">
-                <span className="text-emerald-400/70 tabular-nums">+{commit.stats.additions}</span>
-                <span className="text-red-400/60 tabular-nums">−{commit.stats.deletions}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      <span className="flex-1 min-w-0 font-medium text-foreground/80 truncate">
+        {subject}
+      </span>
+      <span className="font-mono text-[11px] text-muted-foreground/65 shrink-0" title={commit.sha}>
+        {commit.sha.slice(0, 7)}
+      </span>
+      {commit.committer?.login ? (
+        <span className="flex items-center gap-1.5 text-muted-foreground/65 shrink-0">
+          <img
+            src={commit.committer.avatar_url}
+            alt={commit.committer.login}
+            className="w-3.5 h-3.5 rounded-full ring-1 ring-border"
+          />
+          {commit.committer.login}
+        </span>
+      ) : (
+        commit.author?.name && (
+          <span className="text-muted-foreground/65 shrink-0">{commit.author.name}</span>
+        )
+      )}
+      {commit.committer?.date && (
+        <span className="flex items-center gap-1 text-muted-foreground/65 shrink-0">
+          <Clock weight="bold" className="w-3 h-3" />
+          {timeAgo(commit.committer.date)}
+        </span>
+      )}
+      {commit.parents.length > 1 && (
+        <span className="text-muted-foreground/55 text-[11px] shrink-0">· merge</span>
+      )}
+      {commit.stats && (
+        <span className="flex items-center gap-2 font-mono text-[11px] shrink-0">
+          <span className="text-emerald-400/70 tabular-nums">+{commit.stats.additions}</span>
+          <span className="text-red-400/60 tabular-nums">−{commit.stats.deletions}</span>
+        </span>
+      )}
     </a>
+  );
+}
+
+export function LatestCommitBar({ owner, repo, branch }: { owner: string; repo: string; branch?: string }) {
+  const [commit, setCommit] = useState<Commit | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    const b = branch ?? "main";
+    fetch(
+      `/api/github/${owner}/${repo}/commits?branch=${b}&page=1&per_page=1`,
+      { signal: controller.signal },
+    )
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (!controller.signal.aborted && data.commits?.length) {
+          setCommit(data.commits[0]);
+        }
+      })
+      .catch((e: any) => {
+        if (e.name !== "AbortError") setError(e.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [owner, repo, branch]);
+
+  if (error) return null;
+  if (loading) {
+    return (
+      <div className="rounded-lg bg-secondary/50 px-4 py-2.5 animate-pulse">
+        <div className="h-3 bg-muted rounded w-1/2" />
+      </div>
+    );
+  }
+  if (!commit) return null;
+
+  const subject = commit.message.split("\n")[0] ?? commit.message;
+
+  return (
+    <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-secondary/50 ring-1 ring-border text-xs min-w-0">
+      <span className="font-semibold text-muted-foreground/65 uppercase tracking-[0.08em] text-[10px] shrink-0">
+        Latest
+      </span>
+      <a
+        href={commit.html_url}
+        target="_blank"
+        rel="noreferrer"
+        className="flex-1 min-w-0 font-medium text-foreground/80 truncate hover:text-foreground transition-colors"
+      >
+        {subject}
+      </a>
+      <span className="font-mono text-[11px] text-muted-foreground/65 shrink-0" title={commit.sha}>
+        {commit.sha.slice(0, 7)}
+      </span>
+      {commit.committer?.login ? (
+        <span className="flex items-center gap-1.5 text-muted-foreground/65 shrink-0">
+          <img
+            src={commit.committer.avatar_url}
+            alt={commit.committer.login}
+            className="w-3.5 h-3.5 rounded-full ring-1 ring-border"
+          />
+          {commit.committer.login}
+        </span>
+      ) : (
+        commit.author?.name && (
+          <span className="text-muted-foreground/65 shrink-0">{commit.author.name}</span>
+        )
+      )}
+      {commit.committer?.date && (
+        <span className="text-muted-foreground/65 shrink-0">
+          {timeAgo(commit.committer.date)}
+        </span>
+      )}
+      {commit.stats && (
+        <span className="flex items-center gap-2 font-mono text-[11px] shrink-0">
+          <span className="text-emerald-400/70 tabular-nums">+{commit.stats.additions}</span>
+          <span className="text-red-400/60 tabular-nums">−{commit.stats.deletions}</span>
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -147,7 +228,7 @@ export function InfiniteCommitList({ owner, repo, branch }: { owner: string; rep
       <div className="flex items-center gap-2 mb-4 px-1">
         <GitCommit weight="bold" className="w-4 h-4 text-muted-foreground/65" />
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-[0.1em]">Commits</h2>
-        <span className="text-xs text-muted-foreground/45 font-mono ml-auto">
+        <span className="text-xs text-muted-foreground/65 font-mono ml-auto">
           {commits.length} loaded
         </span>
       </div>
@@ -158,18 +239,17 @@ export function InfiniteCommitList({ owner, repo, branch }: { owner: string; rep
         </div>
       )}
 
-      <div className="space-y-2">
+      <div className="space-y-1">
         {commits.map((c) => (
           <CommitCard key={c.sha} commit={c} />
         ))}
       </div>
 
       {loading && (
-        <div className="space-y-2 mt-2">
+        <div className="space-y-1 mt-1">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="rounded-xl bg-secondary p-4 animate-pulse">
-              <div className="h-4 bg-muted rounded w-3/4 mb-3" />
-              <div className="h-3 bg-secondary rounded w-1/3" />
+            <div key={i} className="rounded-lg bg-secondary/50 px-4 py-2.5 animate-pulse">
+              <div className="h-3 bg-muted rounded w-3/4" />
             </div>
           ))}
         </div>

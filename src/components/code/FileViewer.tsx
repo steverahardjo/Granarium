@@ -162,7 +162,7 @@ export function CodeViewer({
           <div ref={themeRef} className="relative">
             <button
               onClick={() => setThemeOpen(!themeOpen)}
-              className="flex items-center gap-1 text-[10px] text-muted-foreground/55 hover:text-muted-foreground/80 transition-colors px-1.5 py-0.5 rounded"
+              className="flex items-center gap-1 text-[10px] text-muted-foreground/65 hover:text-muted-foreground/80 transition-colors px-1.5 py-0.5 rounded"
             >
               <Palette className="w-3 h-3" />
               <span className="max-w-[90px] truncate">{currentTheme.label}</span>
@@ -186,7 +186,7 @@ export function CodeViewer({
               </div>
             )}
           </div>
-          <span className="text-[10px] text-muted-foreground/45 font-mono">
+          <span className="text-[10px] text-muted-foreground/65 font-mono">
             {lineCount} {lineCount === 1 ? "line" : "lines"}
           </span>
         </div>

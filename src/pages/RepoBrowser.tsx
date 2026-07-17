@@ -1,11 +1,11 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { RepoHeader } from "../components/repo/RepoHeader";
-import { InfiniteCommitList } from "../components/commits/CommitList";
+import { LatestCommitBar } from "../components/commits/CommitList";
 import { BranchTagSelector } from "../components/repo/BranchTagSelector";
 import { FileTreePanel } from "../components/files/FileTreePanel";
 import { CodeViewer, THEMES } from "../components/code/FileViewer";
+import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
 import { AppShell } from "../components/layout/AppShell";
-import { LazySection } from "../components/ui/LazySection";
 import { getFileViewMode, type FileState } from "../lib/fileHandler";
 
 export function RepoBrowser({
@@ -47,6 +47,35 @@ export function RepoBrowser({
     if (info?.kind === "dark") setDarkTheme(newTheme);
     else setLightTheme(newTheme);
   }, []);
+
+  const [readmeContent, setReadmeContent] = useState<string | null>(null);
+  const [readmeLoading, setReadmeLoading] = useState(true);
+  const readmeAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    readmeAbortRef.current?.abort();
+    const controller = new AbortController();
+    readmeAbortRef.current = controller;
+    setReadmeLoading(true);
+    setReadmeContent(null);
+
+    const b = branch ?? "main";
+    fetch(`/api/github/${owner}/${repo}/blob/${b}/README.md`, { signal: controller.signal })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((d) => {
+        if (!controller.signal.aborted) {
+          setReadmeContent(d.content ?? "");
+          setReadmeLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setReadmeLoading(false);
+      });
+    return () => controller.abort();
+  }, [owner, repo, branch]);
 
   const handleFileSelect = useCallback(async (path: string) => {
     fileAbortRef.current?.abort();
@@ -176,8 +205,18 @@ export function RepoBrowser({
               Failed to load repository: {metaError}
             </div>
           )}
-          {repoMeta && <RepoHeader meta={repoMeta} />}
+          {repoMeta && <RepoHeader meta={repoMeta} onFileSelect={handleFileSelect} />}
         </section>
+
+        <section className="animate-fade-up mb-8 px-1" style={{ animationDelay: "0.05s", animationFillMode: "both" }}>
+          <LatestCommitBar owner={owner} repo={repo} branch={branch} />
+        </section>
+
+        {!readmeLoading && readmeContent && (
+          <section className="animate-fade-up mb-8" style={{ animationDelay: "0.07s", animationFillMode: "both" }}>
+            <MarkdownRenderer content={readmeContent} />
+          </section>
+        )}
 
         <div className="grid grid-cols-[300px_1fr] gap-8 animate-fade-up" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>
           <aside className="flex flex-col gap-4">
@@ -225,7 +264,7 @@ export function RepoBrowser({
                       href={fileState.pdfUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="ml-auto text-xs text-muted-foreground/55 hover:text-muted-foreground transition-colors"
+                      className="ml-auto text-xs text-muted-foreground/65 hover:text-muted-foreground transition-colors"
                     >
                       Open in new tab
                     </a>
@@ -240,26 +279,18 @@ export function RepoBrowser({
               )}
               {!fileLoading && fileState?.mode === "binary" && (
                 <div className="rounded-xl bg-card ring-1 ring-border p-12 flex flex-col items-center justify-center gap-3">
-                  <span className="text-muted-foreground/35 text-sm">Binary file — cannot preview</span>
-                  <span className="text-muted-foreground/45 text-xs font-mono">{fileState.filename}</span>
+                  <span className="text-muted-foreground/60 text-sm">Binary file — cannot preview</span>
+                  <span className="text-muted-foreground/65 text-xs font-mono">{fileState.filename}</span>
                 </div>
               )}
               {!fileLoading && !fileState && (
                 <div className="rounded-xl bg-card ring-1 ring-border p-12 flex items-center justify-center">
-                  <p className="text-muted-foreground/35 text-sm">
+                  <p className="text-muted-foreground/60 text-sm">
                     Select a file from the tree to view its contents
                   </p>
                 </div>
               )}
             </div>
-
-            <LazySection>
-              <div className="rounded-2xl bg-card ring-1 ring-border p-[1px]">
-                <div className="rounded-[calc(1rem-1px)] bg-card p-5">
-                  <InfiniteCommitList owner={owner} repo={repo} branch={branch} />
-                </div>
-              </div>
-            </LazySection>
           </div>
         </div>
       </main>

@@ -88,7 +88,7 @@ export function FileTreePanel({
         {Array.from({ length: 12 }).map((_, i) => (
           <div
             key={i}
-            className="h-6 bg-white/[0.02] rounded-md animate-pulse"
+            className="h-6 bg-secondary rounded-md animate-pulse"
             style={{ width: `${80 - (i % 5) * 10}%`, marginLeft: `${(i % 4) * 14}px` }}
           />
         ))}

@@ -21,13 +21,13 @@ export function LandingPage({
         </p>
         <form onSubmit={onSearch} className="flex gap-2">
           <div className="flex-1 relative">
-            <MagnifyingGlass weight="bold" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/55" />
+            <MagnifyingGlass weight="bold" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/65" />
             <input
               type="text"
               value={input}
               onChange={(e) => onInputChange(e.target.value)}
               placeholder="owner/repo (e.g. facebook/react)"
-              className="w-full bg-secondary border border-border rounded-xl pl-10 pr-4 py-3 text-sm text-foreground/85 placeholder:text-muted-foreground/45 focus:outline-none focus:border-input transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
+              className="w-full bg-secondary border border-border rounded-xl pl-10 pr-4 py-3 text-sm text-foreground/85 placeholder:text-muted-foreground/60 focus:outline-none focus:border-input transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
             />
           </div>
           <button

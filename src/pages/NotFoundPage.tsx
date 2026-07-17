@@ -18,7 +18,7 @@ export function NotFoundPage({
         <div className="rounded-[1.25rem] bg-card ring-1 ring-border p-[1px] mb-8">
           <div className="rounded-[calc(1.25rem-1px)] bg-card p-8">
             <div className="w-14 h-14 rounded-2xl bg-secondary ring-1 ring-border flex items-center justify-center mx-auto mb-5">
-              <GitFork weight="bold" className="w-6 h-6 text-muted-foreground/35" />
+              <GitFork weight="bold" className="w-6 h-6 text-muted-foreground/55" />
             </div>
             <h1 className="text-lg font-semibold text-foreground/60 mb-2">Repository not found</h1>
             <p className="text-sm text-muted-foreground/65 leading-relaxed">

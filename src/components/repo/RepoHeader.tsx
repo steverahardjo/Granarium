@@ -61,7 +61,7 @@ function LanguageBar({ languages }: { languages: Record<string, number> }) {
         {top.map(([lang, count]) => (
           <span key={lang} className="text-xs text-muted-foreground/80 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: colors[lang] ?? "#6b7280" }} />
-            {lang} <span className="text-muted-foreground/55">{((count / total) * 100).toFixed(1)}%</span>
+            {lang} <span className="text-muted-foreground/70">{((count / total) * 100).toFixed(1)}%</span>
           </span>
         ))}
       </div>
@@ -69,7 +69,7 @@ function LanguageBar({ languages }: { languages: Record<string, number> }) {
   );
 }
 
-export function RepoHeader({ meta }: { meta: RepoMeta }) {
+export function RepoHeader({ meta, onFileSelect }: { meta: RepoMeta; onFileSelect?: (path: string) => void }) {
   const daysAgo = Math.floor(
     (Date.now() - new Date(meta.updated_at).getTime()) / (1000 * 60 * 60 * 24),
   );
@@ -92,21 +92,21 @@ export function RepoHeader({ meta }: { meta: RepoMeta }) {
                     alt={meta.owner.login}
                     className="w-5 h-5 rounded-full ring-1 ring-border"
                   />
-                  <span className="text-muted-foreground text-sm font-medium group-hover/owner:text-foreground/85 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
+                  <span className="text-muted-foreground/80 text-sm font-medium group-hover/owner:text-foreground/85 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
                     {meta.owner.login}
                   </span>
                 </a>
-                <span className="text-muted-foreground/45">/</span>
+                <span className="text-muted-foreground/65">/</span>
                 <h1 className="text-2xl font-bold text-foreground tracking-tight truncate">
                   {meta.full_name.split("/")[1]}
                 </h1>
-                <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground/55 bg-secondary rounded-full px-2.5 py-0.5 font-medium border border-border">
+                <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground/70 bg-secondary rounded-full px-2.5 py-0.5 font-medium border border-border">
                   {meta.owner.type === "Organization" ? "ORG" : "USER"}
                 </span>
               </div>
 
               {meta.description && (
-                <p className="text-muted-foreground text-sm leading-relaxed mb-4 max-w-3xl">
+                <p className="text-foreground/80 text-sm leading-relaxed mb-4 max-w-3xl">
                   {meta.description}
                 </p>
               )}
@@ -123,7 +123,19 @@ export function RepoHeader({ meta }: { meta: RepoMeta }) {
                 <StatItem icon={<GitFork weight="bold" className="w-3.5 h-3.5" />} label="forks" value={meta.forks_count} />
                 <StatItem icon={<GitBranch weight="bold" className="w-3.5 h-3.5" />} label="branch" value={meta.default_branch} />
                 {meta.license && (
-                  <StatItem icon={<BookOpen weight="bold" className="w-3.5 h-3.5" />} label="" value={meta.license.spdx_id} />
+                  onFileSelect ? (
+                    <button
+                      onClick={() => onFileSelect("LICENSE")}
+                      className="flex items-center gap-2 text-muted-foreground text-sm hover:text-foreground/75 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                    >
+                      <span className="text-muted-foreground/80 group-hover:text-foreground/70 transition-colors duration-500">
+                        <BookOpen weight="bold" className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="text-foreground/75 font-medium">{meta.license.spdx_id}</span>
+                    </button>
+                  ) : (
+                    <StatItem icon={<BookOpen weight="bold" className="w-3.5 h-3.5" />} label="" value={meta.license.spdx_id} />
+                  )
                 )}
                 <StatItem icon={<Clock weight="bold" className="w-3.5 h-3.5" />} label={`${daysAgo}d ago`} value="" />
               </div>
@@ -135,7 +147,7 @@ export function RepoHeader({ meta }: { meta: RepoMeta }) {
                   {meta.topics.slice(0, 8).map((t) => (
                     <span
                       key={t}
-                      className="text-[11px] text-muted-foreground/65 bg-secondary rounded-md px-2 py-0.5 border border-border transition-colors duration-500 hover:text-foreground/50 hover:border-input cursor-default"
+                      className="text-[11px] text-muted-foreground/75 bg-secondary rounded-md px-2 py-0.5 border border-border transition-colors duration-500 hover:text-foreground/50 hover:border-input cursor-default"
                     >
                       {t}
                     </span>
