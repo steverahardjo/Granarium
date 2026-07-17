@@ -3,8 +3,9 @@ import { RepoHeader } from "../components/repo/RepoHeader";
 import { LatestCommitBar } from "../components/commits/CommitList";
 import { BranchTagSelector } from "../components/repo/BranchTagSelector";
 import { FileTreePanel } from "../components/files/FileTreePanel";
+import { ImageViewer } from "../components/files/ImageViewer";
+import { AudioViewer } from "../components/files/AudioViewer";
 import { CodeViewer, THEMES } from "../components/code/FileViewer";
-import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
 import { AppShell } from "../components/layout/AppShell";
 import { getFileViewMode, type FileState } from "../lib/fileHandler";
 
@@ -48,39 +49,8 @@ export function RepoBrowser({
     else setLightTheme(newTheme);
   }, []);
 
-  const [readmeContent, setReadmeContent] = useState<string | null>(null);
-  const [readmeLoading, setReadmeLoading] = useState(true);
-  const readmeAbortRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    readmeAbortRef.current?.abort();
-    const controller = new AbortController();
-    readmeAbortRef.current = controller;
-    setReadmeLoading(true);
-    setReadmeContent(null);
-
-    const b = branch ?? "main";
-    fetch(`/api/github/${owner}/${repo}/blob/${b}/README.md`, { signal: controller.signal })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((d) => {
-        if (!controller.signal.aborted) {
-          setReadmeContent(d.content ?? "");
-          setReadmeLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setReadmeLoading(false);
-      });
-    return () => controller.abort();
-  }, [owner, repo, branch]);
-
   const handleFileSelect = useCallback(async (path: string) => {
     fileAbortRef.current?.abort();
-    const controller = new AbortController();
-    fileAbortRef.current = controller;
     setSelectedFile(path);
 
     const viewMode = getFileViewMode(path, owner, repo, branch);
@@ -90,36 +60,22 @@ export function RepoBrowser({
       return;
     }
 
+    if (viewMode.mode === "image") {
+      setFileState({ content: "", filename: viewMode.filename, mode: "image", rawUrl: viewMode.url });
+      return;
+    }
+
+    if (viewMode.mode === "audio") {
+      setFileState({ content: "", filename: viewMode.filename, mode: "audio", rawUrl: viewMode.url });
+      return;
+    }
+
     if (viewMode.mode === "binary") {
       setFileState({ content: "", filename: viewMode.filename, mode: "binary" });
       return;
     }
 
     setFileLoading(true);
-    try {
-      const res = await fetch(`/api/github/${owner}/${repo}/blob/${branch}/${path}`, {
-        signal: controller.signal,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      if (controller.signal.aborted) return;
-      if (data.type === "file" && data.content) {
-        setFileState({
-          content: data.content,
-          filename: data.name ?? viewMode.filename,
-          mode: "code",
-        });
-      } else {
-        setFileState(null);
-      }
-    } catch (e: any) {
-      if (e.name !== "AbortError") {
-        setFileState(null);
-        setSelectedFile(null);
-      }
-    } finally {
-      if (!controller.signal.aborted) setFileLoading(false);
-    }
   }, [owner, repo, branch]);
 
   const handleBranchChange = useCallback((ref: string) => {
@@ -131,6 +87,9 @@ export function RepoBrowser({
 
   useEffect(() => {
     if (!selectedFile || !branch) return;
+    const viewMode = getFileViewMode(selectedFile, owner, repo, branch);
+    if (viewMode.mode !== "code") return;
+
     const controller = new AbortController();
     fileAbortRef.current?.abort();
     fileAbortRef.current = controller;
@@ -212,12 +171,6 @@ export function RepoBrowser({
           <LatestCommitBar owner={owner} repo={repo} branch={branch} />
         </section>
 
-        {!readmeLoading && readmeContent && (
-          <section className="animate-fade-up mb-8" style={{ animationDelay: "0.07s", animationFillMode: "both" }}>
-            <MarkdownRenderer content={readmeContent} />
-          </section>
-        )}
-
         <div className="grid grid-cols-[300px_1fr] gap-8 animate-fade-up" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>
           <aside className="flex flex-col gap-4">
             <div className="rounded-2xl bg-card ring-1 ring-border p-[1px]">
@@ -243,8 +196,8 @@ export function RepoBrowser({
             </div>
           </aside>
 
-          <div className="flex flex-col gap-6">
-            <div className="min-h-[400px]">
+          <div className="flex flex-col gap-6 min-w-0">
+            <div className="min-h-[400px] min-w-0">
               {fileLoading && (
                 <div className="rounded-xl bg-card ring-1 ring-border p-8 animate-pulse space-y-3">
                   <div className="h-4 bg-secondary rounded w-1/3" />
@@ -257,7 +210,7 @@ export function RepoBrowser({
                 <CodeViewer content={fileState.content} filename={fileState.filename} mode={theme} theme={codeTheme} onThemeChange={handleCodeThemeChange} />
               )}
               {!fileLoading && fileState?.mode === "pdf" && fileState.pdfUrl && (
-                <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden h-full min-h-[500px]">
+                <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden">
                   <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-secondary">
                     <span className="text-xs text-muted-foreground/85 font-mono">{fileState.filename}</span>
                     <a
@@ -266,16 +219,22 @@ export function RepoBrowser({
                       rel="noreferrer"
                       className="ml-auto text-xs text-muted-foreground/65 hover:text-muted-foreground transition-colors"
                     >
-                      Open in new tab
+                      Open raw
                     </a>
                   </div>
                   <iframe
-                    src={fileState.pdfUrl}
-                    className="w-full"
-                    style={{ height: "calc(100% - 33px)", minHeight: "500px", border: "none" }}
+                    src={`https://docs.google.com/viewer?url=${encodeURIComponent(fileState.pdfUrl)}&embedded=true`}
+                    className="w-full border-none"
+                    style={{ height: "75vh" }}
                     title={fileState.filename}
                   />
                 </div>
+              )}
+              {!fileLoading && fileState?.mode === "image" && fileState.rawUrl && (
+                <ImageViewer src={fileState.rawUrl} filename={fileState.filename} />
+              )}
+              {!fileLoading && fileState?.mode === "audio" && fileState.rawUrl && (
+                <AudioViewer src={fileState.rawUrl} filename={fileState.filename} />
               )}
               {!fileLoading && fileState?.mode === "binary" && (
                 <div className="rounded-xl bg-card ring-1 ring-border p-12 flex flex-col items-center justify-center gap-3">

@@ -1,4 +1,4 @@
-export type FileViewMode = "code" | "pdf" | "binary";
+export type FileViewMode = "code" | "pdf" | "image" | "audio" | "binary";
 
 export interface FileViewResult {
   mode: FileViewMode;
@@ -11,14 +11,24 @@ export type FileState = {
   filename: string;
   mode: FileViewMode;
   pdfUrl?: string;
+  rawUrl?: string;
 } | null;
+
+const IMAGE_EXTENSIONS = new Set([
+  ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".bmp", ".tiff", ".tif",
+]);
+
+const AUDIO_EXTENSIONS = new Set([
+  ".mp3", ".wav", ".ogg", ".flac", ".aac", ".m4a", ".opus", ".wma",
+]);
+
+const VIDEO_EXTENSIONS = new Set([
+  ".mp4", ".webm", ".mov", ".avi", ".mkv", ".flv", ".wmv",
+]);
 
 const PDF_EXT = ".pdf";
 const BINARY_EXTENSIONS = new Set([
-  ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico",
   ".woff", ".woff2", ".ttf", ".eot", ".otf",
-  ".mp4", ".webm", ".mov", ".avi",
-  ".mp3", ".wav", ".ogg", ".flac",
   ".zip", ".tar", ".gz", ".bz2", ".xz", ".7z", ".rar",
   ".exe", ".dll", ".so", ".dylib", ".wasm",
   ".class", ".jar", ".pyc",
@@ -34,13 +44,25 @@ export function getFileViewMode(
 ): FileViewResult {
   const filename = path.split("/").pop() ?? path;
   const lower = path.toLowerCase();
+  const ext = lower.includes(".") ? lower.slice(lower.lastIndexOf(".")) : "";
+  const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`;
 
   if (lower.endsWith(PDF_EXT)) {
-    const url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`;
-    return { mode: "pdf", url, filename };
+    return { mode: "pdf", url: rawUrl, filename };
   }
 
-  const ext = lower.includes(".") ? lower.slice(lower.lastIndexOf(".")) : "";
+  if (IMAGE_EXTENSIONS.has(ext)) {
+    return { mode: "image", url: rawUrl, filename };
+  }
+
+  if (AUDIO_EXTENSIONS.has(ext)) {
+    return { mode: "audio", url: rawUrl, filename };
+  }
+
+  if (VIDEO_EXTENSIONS.has(ext)) {
+    return { mode: "binary", filename };
+  }
+
   if (BINARY_EXTENSIONS.has(ext)) {
     return { mode: "binary", filename };
   }
