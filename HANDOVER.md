@@ -197,17 +197,79 @@ path → getFileViewMode()
 
 ## 7. Design System
 
-### 7.1 Tokens (`styles/globals.css`)
+### 7.1 Color Tokens (`styles/globals.css`)
 
-Ethereal Glass dark theme (default):
-- Background: `#050505` (OLED black)
-- Cards: `#080808` with `rgba(255,255,255,0.02)` surfaces
-- Borders: `rgba(255,255,255,0.04–0.06)`
-- Text: `rgba(255,255,255,0.9)` primary, `0.55` secondary, `0.35` tertiary
-- Accent: `rgba(139,92,246,0.15)` (purple)
-- Radius: `0.625rem` base, `1.25rem–2rem` for cards
+#### Dark Mode (default — `.dark` / `:root`)
 
-Light mode: inverts to `#fafafa` background, tokens in `:root.light`.
+| Token | Value | Usage |
+|---|---|---|
+| `--background` | `#050505` | Page background — OLED black |
+| `--foreground` | `#fafafa` | Primary text |
+| `--card` | `#0a0a0a` | Card surfaces and inner cores |
+| `--popover` | `#0a0a0a` | Dropdown/popover backgrounds |
+| `--primary` | `#fafafa` | Primary button/CTA text |
+| `--primary-foreground` | `#0a0a0a` | Primary button/CTA background |
+| `--secondary` | `#141414` | Subtle surface — outer shells, input backgrounds |
+| `--muted` | `#111111` | Hover states, interactive surfaces — darker than secondary |
+| `--muted-foreground` | `rgba(255,255,255,0.45)` | Secondary text, labels |
+| `--accent` | `rgba(139,92,246,0.15)` | Accent tinted surfaces (purple) |
+| `--accent-foreground` | `rgba(139,92,246,0.6)` | Accent text |
+| `--border` | `rgba(255,255,255,0.06)` | Hairline borders, card rings |
+| `--input` | `rgba(255,255,255,0.08)` | Input field borders, stronger rings |
+| `--ring` | `rgba(255,255,255,0.12)` | Focus rings |
+| `--destructive` | `rgba(255,100,80,0.7)` | Error text / destructive actions |
+| `--radius` | `0.625rem` | Base border radius |
+
+**Surface hierarchy (darkest → lightest):** `background` → `card`/`popover` → `muted` → `secondary`
+
+#### Light Mode (`.light`)
+
+| Token | Value | Usage |
+|---|---|---|
+| `--background` | `#fcfcfc` | Page background — very slightly off-white |
+| `--foreground` | `#09090b` | Primary text — near-black, slightly cool |
+| `--card` | `#ffffff` | Card surfaces — pure white, pops off background |
+| `--popover` | `#ffffff` | Dropdown/popover backgrounds |
+| `--primary` | `#09090b` | Primary button/CTA text |
+| `--primary-foreground` | `#fcfcfc` | Primary button/CTA background |
+| `--secondary` | `#f5f4f6` | Subtle surface — warm gray with violet undertone |
+| `--muted` | `#eeeef0` | Hover states, interactive surfaces — perceptibly darker than secondary |
+| `--muted-foreground` | `rgba(0,0,0,0.5)` | Secondary text, labels |
+| `--accent` | `rgba(120,80,240,0.08)` | Accent tinted surfaces (purple) |
+| `--accent-foreground` | `rgba(120,80,240,0.6)` | Accent text |
+| `--border` | `rgba(0,0,0,0.06)` | Hairline borders, card rings |
+| `--input` | `rgba(0,0,0,0.1)` | Input field borders, stronger rings |
+| `--ring` | `rgba(0,0,0,0.12)` | Focus rings |
+| `--destructive` | `rgba(255,100,80,0.9)` | Error text / destructive actions |
+| `--radius` | `0.625rem` | Base border radius |
+
+**Surface hierarchy (lightest → darkest):** `card`/`popover` → `background` → `secondary` → `muted`
+
+#### Tailwind Mapping (`@theme inline`)
+
+All tokens are mapped to Tailwind utilities via `@theme inline` in `globals.css`. Components should **never** use hardcoded colors — always use semantic classes:
+
+```css
+/* DO */
+bg-card              text-foreground      border-border
+bg-secondary         text-muted-foreground ring-border
+bg-muted             text-muted-foreground/55
+bg-popover
+
+/* DON'T */
+bg-[#080808]         text-white/90        ring-white/[0.04]
+bg-white/[0.02]      text-white/50        border-white/[0.06]
+```
+
+Opacity modifiers on `text-*` tokens provide the granularity previously achieved with `text-white/NN`:
+
+| Before (hardcoded) | After (token-based) | Visual |
+|---|---|---|
+| `text-white/90` | `text-foreground` | Primary text |
+| `text-white/70` | `text-foreground/75` | Strong secondary |
+| `text-white/50` | `text-muted-foreground` | Muted text |
+| `text-white/25` | `text-muted-foreground/55` | Placeholder / subtle |
+| `text-white/15` | `text-muted-foreground/35` | Very faint |
 
 ### 7.2 Patterns
 

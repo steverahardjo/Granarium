@@ -27,7 +27,7 @@ let highlighterPromise: Promise<Highlighter> | null = null;
 function getHighlighter(): Promise<Highlighter> {
   if (!highlighterPromise) {
     highlighterPromise = createHighlighter({
-      themes: ["github-dark-default"],
+      themes: ["github-dark-default", "github-light-default"],
       langs: [
         "typescript", "tsx", "javascript", "jsx", "css", "html", "json",
         "yaml", "toml", "markdown", "mdx", "rust", "go", "python",
@@ -60,10 +60,13 @@ export function CodeViewer({
   useEffect(() => {
     if (!highlighter) return;
     const lang = forcedLang ?? extensionToLang(filename) ?? "text";
+    const theme = document.documentElement.classList.contains("dark")
+      ? "github-dark-default"
+      : "github-light-default";
     try {
       const result = highlighter.codeToHtml(content, {
         lang: highlighter.getLoadedLanguages().includes(lang) ? lang : "text",
-        theme: "github-dark-default",
+        theme,
       });
       setHtml(result);
     } catch {
@@ -77,25 +80,25 @@ export function CodeViewer({
     return (
       <div className="animate-pulse space-y-1 p-6">
         {Array.from({ length: 10 }).map((_, i) => (
-          <div key={i} className="h-4 bg-white/[0.03] rounded" style={{ width: `${60 + (i % 4) * 15}%` }} />
+          <div key={i} className="h-4 bg-secondary rounded" style={{ width: `${60 + (i % 4) * 15}%` }} />
         ))}
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl bg-[#0a0a0a] ring-1 ring-white/[0.05] overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-white/[0.04] bg-white/[0.02]">
-        <div className="flex items-center gap-2 text-xs text-white/40">
+    <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-secondary">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground/85">
           <Code weight="bold" className="w-3.5 h-3.5" />
           <span className="font-mono text-[11px]">{filename}</span>
         </div>
-        <span className="text-[10px] text-white/20 font-mono">
+        <span className="text-[10px] text-muted-foreground/45 font-mono">
           {lineCount} {lineCount === 1 ? "line" : "lines"}
         </span>
       </div>
       <div
-        className="overflow-auto max-h-[600px] text-[13px] leading-relaxed"
+        className="overflow-auto max-h-[600px] text-[13px] leading-relaxed [&_.shiki]:!bg-card"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     </div>

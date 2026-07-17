@@ -1,4 +1,4 @@
-import { GitCommit, GitBranch, Clock } from "@phosphor-icons/react";
+import { GitCommit, Clock } from "@phosphor-icons/react";
 import { useRef, useCallback, useEffect, useState } from "react";
 
 type Commit = {
@@ -37,15 +37,15 @@ export function CommitCard({ commit }: { commit: Commit }) {
       rel="noreferrer"
       className="block group"
     >
-      <div className="rounded-xl bg-white/[0.02] ring-1 ring-white/[0.04] hover:bg-white/[0.04] hover:ring-white/[0.08] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] p-[1px]">
-        <div className="rounded-[calc(1rem-1px)] bg-[#080808] p-4">
+      <div className="rounded-xl bg-secondary ring-1 ring-border hover:bg-muted hover:ring-input transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] p-[1px]">
+        <div className="rounded-[calc(1rem-1px)] bg-card p-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
-              <p className="text-sm text-white/85 font-medium leading-snug truncate mb-2">
+              <p className="text-sm text-foreground/85 font-medium leading-snug truncate mb-2">
                 {subject}
               </p>
-              <div className="flex items-center gap-3 text-xs text-white/35 flex-wrap">
-                <span className="font-mono text-[11px] text-white/20 truncate max-w-[120px]" title={commit.sha}>
+              <div className="flex items-center gap-3 text-xs text-muted-foreground/75 flex-wrap">
+                <span className="font-mono text-[11px] text-muted-foreground/45 truncate max-w-[120px]" title={commit.sha}>
                   {commit.sha.slice(0, 7)}
                 </span>
                 {commit.committer?.login ? (
@@ -53,7 +53,7 @@ export function CommitCard({ commit }: { commit: Commit }) {
                     <img
                       src={commit.committer.avatar_url}
                       alt={commit.committer.login}
-                      className="w-3.5 h-3.5 rounded-full ring-1 ring-white/10"
+                      className="w-3.5 h-3.5 rounded-full ring-1 ring-border"
                     />
                     {commit.committer.login}
                   </span>
@@ -67,7 +67,7 @@ export function CommitCard({ commit }: { commit: Commit }) {
                   </span>
                 )}
                 {commit.parents.length > 1 && (
-                  <span className="text-white/20">· merge</span>
+                  <span className="text-muted-foreground/45">· merge</span>
                 )}
               </div>
             </div>
@@ -145,9 +145,9 @@ export function InfiniteCommitList({ owner, repo, branch }: { owner: string; rep
   return (
     <div>
       <div className="flex items-center gap-2 mb-4 px-1">
-        <GitCommit weight="bold" className="w-4 h-4 text-white/30" />
-        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-[0.1em]">Commits</h2>
-        <span className="text-xs text-white/20 font-mono ml-auto">
+        <GitCommit weight="bold" className="w-4 h-4 text-muted-foreground/65" />
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-[0.1em]">Commits</h2>
+        <span className="text-xs text-muted-foreground/45 font-mono ml-auto">
           {commits.length} loaded
         </span>
       </div>
@@ -167,9 +167,9 @@ export function InfiniteCommitList({ owner, repo, branch }: { owner: string; rep
       {loading && (
         <div className="space-y-2 mt-2">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="rounded-xl bg-white/[0.02] p-4 animate-pulse">
-              <div className="h-4 bg-white/[0.04] rounded w-3/4 mb-3" />
-              <div className="h-3 bg-white/[0.02] rounded w-1/3" />
+            <div key={i} className="rounded-xl bg-secondary p-4 animate-pulse">
+              <div className="h-4 bg-muted rounded w-3/4 mb-3" />
+              <div className="h-3 bg-secondary rounded w-1/3" />
             </div>
           ))}
         </div>

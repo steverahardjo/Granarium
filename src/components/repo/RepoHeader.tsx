@@ -25,9 +25,9 @@ type RepoMeta = {
 
 function StatItem({ icon, label, value }: { icon: ReactNode; label: string; value: string | number }) {
   return (
-    <div className="flex items-center gap-2 text-white/50 text-sm group hover:text-white/80 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
-      <span className="text-white/40 group-hover:text-white/70 transition-colors duration-500">{icon}</span>
-      <span className="text-white/70 font-medium">{value.toLocaleString()}</span>
+    <div className="flex items-center gap-2 text-muted-foreground text-sm group hover:text-foreground/75 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
+      <span className="text-muted-foreground/80 group-hover:text-foreground/70 transition-colors duration-500">{icon}</span>
+      <span className="text-foreground/75 font-medium">{value.toLocaleString()}</span>
       <span>{label}</span>
     </div>
   );
@@ -59,9 +59,9 @@ function LanguageBar({ languages }: { languages: Record<string, number> }) {
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {top.map(([lang, count]) => (
-          <span key={lang} className="text-xs text-white/40 flex items-center gap-1.5">
+          <span key={lang} className="text-xs text-muted-foreground/80 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: colors[lang] ?? "#6b7280" }} />
-            {lang} <span className="text-white/25">{((count / total) * 100).toFixed(1)}%</span>
+            {lang} <span className="text-muted-foreground/55">{((count / total) * 100).toFixed(1)}%</span>
           </span>
         ))}
       </div>
@@ -76,8 +76,8 @@ export function RepoHeader({ meta }: { meta: RepoMeta }) {
 
   return (
     <div className="relative">
-      <div className="rounded-[1.25rem] bg-white/[0.03] ring-1 ring-white/[0.06] p-[1px]">
-        <div className="rounded-[calc(1.25rem-1px)] bg-[#080808] p-6">
+      <div className="rounded-[1.25rem] bg-card ring-1 ring-border p-[1px]">
+        <div className="rounded-[calc(1.25rem-1px)] bg-card p-6">
           <div className="flex items-start gap-4">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 mb-2 flex-wrap">
@@ -90,23 +90,23 @@ export function RepoHeader({ meta }: { meta: RepoMeta }) {
                   <img
                     src={meta.owner.avatar_url}
                     alt={meta.owner.login}
-                    className="w-5 h-5 rounded-full ring-1 ring-white/10"
+                    className="w-5 h-5 rounded-full ring-1 ring-border"
                   />
-                  <span className="text-white/50 text-sm font-medium group-hover/owner:text-white/80 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
+                  <span className="text-muted-foreground text-sm font-medium group-hover/owner:text-foreground/85 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
                     {meta.owner.login}
                   </span>
                 </a>
-                <span className="text-white/20">/</span>
-                <h1 className="text-2xl font-bold text-white/90 tracking-tight truncate">
+                <span className="text-muted-foreground/45">/</span>
+                <h1 className="text-2xl font-bold text-foreground tracking-tight truncate">
                   {meta.full_name.split("/")[1]}
                 </h1>
-                <span className="text-[10px] uppercase tracking-[0.15em] text-white/25 bg-white/[0.04] rounded-full px-2.5 py-0.5 font-medium border border-white/[0.05]">
+                <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground/55 bg-secondary rounded-full px-2.5 py-0.5 font-medium border border-border">
                   {meta.owner.type === "Organization" ? "ORG" : "USER"}
                 </span>
               </div>
 
               {meta.description && (
-                <p className="text-white/55 text-sm leading-relaxed mb-4 max-w-3xl">
+                <p className="text-muted-foreground text-sm leading-relaxed mb-4 max-w-3xl">
                   {meta.description}
                 </p>
               )}
@@ -135,7 +135,7 @@ export function RepoHeader({ meta }: { meta: RepoMeta }) {
                   {meta.topics.slice(0, 8).map((t) => (
                     <span
                       key={t}
-                      className="text-[11px] text-white/30 bg-white/[0.03] rounded-md px-2 py-0.5 border border-white/[0.04] transition-colors duration-500 hover:text-white/50 hover:border-white/[0.08] cursor-default"
+                      className="text-[11px] text-muted-foreground/65 bg-secondary rounded-md px-2 py-0.5 border border-border transition-colors duration-500 hover:text-foreground/50 hover:border-input cursor-default"
                     >
                       {t}
                     </span>

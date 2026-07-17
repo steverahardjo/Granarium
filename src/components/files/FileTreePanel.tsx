@@ -116,7 +116,7 @@ export function FileTreePanel({
     >
       <FileTree
         model={model}
-        className="[--trees-bg-override:transparent] [--trees-fg-override:rgba(255,255,255,0.65)] [--trees-fg-muted-override:rgba(255,255,255,0.35)] [--trees-accent-override:rgba(139,92,246,0.6)] [--trees-bg-muted-override:rgba(255,255,255,0.04)] [--trees-selected-bg-override:rgba(255,255,255,0.07)] [--trees-selected-fg-override:rgba(255,255,255,0.9)] [--trees-border-color-override:rgba(255,255,255,0.05)] [--trees-input-bg-override:rgba(255,255,255,0.04)] [--trees-search-bg-override:rgba(255,255,255,0.04)] [--trees-search-fg-override:rgba(255,255,255,0.65)] [--trees-font-family-override:var(--font-mono)] [--trees-font-size-override:13px] [--trees-scrollbar-thumb-override:rgba(255,255,255,0.08)] [--trees-focus-ring-color-override:rgba(139,92,246,0.4)] [--trees-focus-ring-width-override:1px] [--trees-padding-inline-override:12px] [--trees-border-radius-override:6px] [--trees-level-gap-override:10px] [--trees-item-row-gap-override:4px] [--trees-icon-width-override:16px] [--trees-item-padding-x-override:6px] [--trees-item-margin-x-override:2px]"
+        className="[--trees-bg-override:transparent] [--trees-accent-override:rgba(139,92,246,0.6)] [--trees-focus-ring-color-override:rgba(139,92,246,0.4)] [--trees-focus-ring-width-override:1px] [--trees-font-family-override:var(--font-mono)] [--trees-font-size-override:13px] [--trees-padding-inline-override:12px] [--trees-border-radius-override:6px] [--trees-level-gap-override:10px] [--trees-item-row-gap-override:4px] [--trees-icon-width-override:16px] [--trees-item-padding-x-override:6px] [--trees-item-margin-x-override:2px]"
         style={{ height: "100%", width: "100%" }}
       />
     </div>

@@ -152,13 +152,13 @@ export function RepoBrowser({
       <main className="relative z-10 max-w-screen-2xl mx-auto px-6 py-8">
         <section className="animate-fade-up mb-8">
           {metaLoading && (
-            <div className="rounded-[1.25rem] bg-white/[0.03] p-8 animate-pulse">
-              <div className="h-8 bg-white/[0.04] rounded w-1/3 mb-4" />
-              <div className="h-4 bg-white/[0.02] rounded w-2/3 mb-6" />
+            <div className="rounded-[1.25rem] bg-card p-8 animate-pulse">
+              <div className="h-8 bg-secondary rounded w-1/3 mb-4" />
+              <div className="h-4 bg-secondary rounded w-2/3 mb-6" />
               <div className="flex gap-6">
-                <div className="h-4 bg-white/[0.02] rounded w-20" />
-                <div className="h-4 bg-white/[0.02] rounded w-20" />
-                <div className="h-4 bg-white/[0.02] rounded w-20" />
+                <div className="h-4 bg-secondary rounded w-20" />
+                <div className="h-4 bg-secondary rounded w-20" />
+                <div className="h-4 bg-secondary rounded w-20" />
               </div>
             </div>
           )}
@@ -172,8 +172,8 @@ export function RepoBrowser({
 
         <div className="grid grid-cols-[300px_1fr] gap-8 animate-fade-up" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>
           <aside className="flex flex-col gap-4">
-            <div className="rounded-2xl bg-white/[0.02] ring-1 ring-white/[0.04] p-[1px]">
-              <div className="rounded-[calc(1rem-1px)] bg-[#080808] p-3">
+            <div className="rounded-2xl bg-card ring-1 ring-border p-[1px]">
+              <div className="rounded-[calc(1rem-1px)] bg-card p-3">
                 <BranchTagSelector
                   owner={owner}
                   repo={repo}
@@ -183,8 +183,8 @@ export function RepoBrowser({
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white/[0.02] ring-1 ring-white/[0.04] p-[1px] flex-1 min-h-0">
-              <div className="rounded-[calc(1rem-1px)] bg-[#080808] p-3 h-full flex flex-col min-h-0">
+            <div className="rounded-2xl bg-card ring-1 ring-border p-[1px] flex-1 min-h-0">
+              <div className="rounded-[calc(1rem-1px)] bg-card p-3 h-full flex flex-col min-h-0">
                 <FileTreePanel
                   owner={owner}
                   repo={repo}
@@ -198,10 +198,10 @@ export function RepoBrowser({
           <div className="flex flex-col gap-6">
             <div className="min-h-[400px]">
               {fileLoading && (
-                <div className="rounded-xl bg-[#0a0a0a] ring-1 ring-white/[0.05] p-8 animate-pulse space-y-3">
-                  <div className="h-4 bg-white/[0.03] rounded w-1/3" />
+                <div className="rounded-xl bg-card ring-1 ring-border p-8 animate-pulse space-y-3">
+                  <div className="h-4 bg-secondary rounded w-1/3" />
                   {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="h-3 bg-white/[0.02] rounded" style={{ width: `${50 + (i % 5) * 10}%` }} />
+                    <div key={i} className="h-3 bg-secondary rounded" style={{ width: `${50 + (i % 5) * 10}%` }} />
                   ))}
                 </div>
               )}
@@ -209,14 +209,14 @@ export function RepoBrowser({
                 <CodeViewer content={fileState.content} filename={fileState.filename} />
               )}
               {!fileLoading && fileState?.mode === "pdf" && fileState.pdfUrl && (
-                <div className="rounded-xl bg-[#0a0a0a] ring-1 ring-white/[0.05] overflow-hidden h-full min-h-[500px]">
-                  <div className="flex items-center gap-2 px-4 py-2 border-b border-white/[0.04] bg-white/[0.02]">
-                    <span className="text-xs text-white/40 font-mono">{fileState.filename}</span>
+                <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden h-full min-h-[500px]">
+                  <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-secondary">
+                    <span className="text-xs text-muted-foreground/85 font-mono">{fileState.filename}</span>
                     <a
                       href={fileState.pdfUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="ml-auto text-xs text-white/25 hover:text-white/50 transition-colors"
+                      className="ml-auto text-xs text-muted-foreground/55 hover:text-muted-foreground transition-colors"
                     >
                       Open in new tab
                     </a>
@@ -230,14 +230,14 @@ export function RepoBrowser({
                 </div>
               )}
               {!fileLoading && fileState?.mode === "binary" && (
-                <div className="rounded-xl bg-[#0a0a0a] ring-1 ring-white/[0.05] p-12 flex flex-col items-center justify-center gap-3">
-                  <span className="text-white/15 text-sm">Binary file — cannot preview</span>
-                  <span className="text-white/20 text-xs font-mono">{fileState.filename}</span>
+                <div className="rounded-xl bg-card ring-1 ring-border p-12 flex flex-col items-center justify-center gap-3">
+                  <span className="text-muted-foreground/35 text-sm">Binary file — cannot preview</span>
+                  <span className="text-muted-foreground/45 text-xs font-mono">{fileState.filename}</span>
                 </div>
               )}
               {!fileLoading && !fileState && (
-                <div className="rounded-xl bg-[#0a0a0a] ring-1 ring-white/[0.05] p-12 flex items-center justify-center">
-                  <p className="text-white/15 text-sm">
+                <div className="rounded-xl bg-card ring-1 ring-border p-12 flex items-center justify-center">
+                  <p className="text-muted-foreground/35 text-sm">
                     Select a file from the tree to view its contents
                   </p>
                 </div>
@@ -245,8 +245,8 @@ export function RepoBrowser({
             </div>
 
             <LazySection>
-              <div className="rounded-2xl bg-white/[0.02] ring-1 ring-white/[0.04] p-[1px]">
-                <div className="rounded-[calc(1rem-1px)] bg-[#080808] p-5">
+              <div className="rounded-2xl bg-card ring-1 ring-border p-[1px]">
+                <div className="rounded-[calc(1rem-1px)] bg-card p-5">
                   <InfiniteCommitList owner={owner} repo={repo} branch={branch} />
                 </div>
               </div>
