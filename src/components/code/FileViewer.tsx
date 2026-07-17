@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { createHighlighter, type Highlighter } from "shiki";
 import { Code, CaretDown, Palette, Copy, Check } from "@phosphor-icons/react";
 
-const THEMES = [
+export const THEMES = [
   { id: "github-dark-default", label: "GitHub Dark", kind: "dark" },
   { id: "github-light-default", label: "GitHub Light", kind: "light" },
   { id: "catppuccin-mocha", label: "Catppuccin Mocha", kind: "dark" },
@@ -83,12 +83,14 @@ export function CodeViewer({
   content,
   filename,
   language: forcedLang,
+  mode,
   theme,
   onThemeChange,
 }: {
   content: string;
   filename: string;
   language?: string;
+  mode: "dark" | "light";
   theme: ThemeId;
   onThemeChange: (theme: ThemeId) => void;
 }) {
@@ -150,7 +152,7 @@ export function CodeViewer({
   }
 
   return (
-    <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden">
+    <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden relative">
       <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-secondary">
         <div className="flex items-center gap-2 text-xs text-muted-foreground/85">
           <Code weight="bold" className="w-3.5 h-3.5" />
@@ -168,26 +170,7 @@ export function CodeViewer({
             </button>
             {themeOpen && (
               <div className="absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-lg bg-popover ring-1 ring-border shadow-lg py-1 max-h-[260px] overflow-y-auto">
-                <div className="px-2 py-1 text-[9px] font-semibold text-muted-foreground/40 uppercase tracking-wider">
-                  Dark
-                </div>
-                {THEMES.filter((t) => t.kind === "dark").map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => { onThemeChange(t.id as ThemeId); setThemeOpen(false); }}
-                    className={`w-full text-left px-3 py-1.5 text-[11px] transition-colors ${
-                      theme === t.id
-                        ? "text-foreground bg-muted"
-                        : "text-muted-foreground/70 hover:bg-muted hover:text-foreground"
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-                <div className="px-2 py-1 text-[9px] font-semibold text-muted-foreground/40 uppercase tracking-wider border-t border-border mt-1 pt-2">
-                  Light
-                </div>
-                {THEMES.filter((t) => t.kind === "light").map((t) => (
+                {THEMES.filter((t) => t.kind === mode).map((t) => (
                   <button
                     key={t.id}
                     onClick={() => { onThemeChange(t.id as ThemeId); setThemeOpen(false); }}
@@ -209,24 +192,24 @@ export function CodeViewer({
         </div>
       </div>
       <div
-        className="code-viewer overflow-x-auto overflow-y-auto max-h-[600px] min-w-0 text-[13px] leading-relaxed relative"
+        className="code-viewer overflow-x-auto overflow-y-auto max-h-[600px] min-w-0 text-[13px] leading-relaxed"
       >
         <style>{codeViewerStyles}</style>
         <div
           dangerouslySetInnerHTML={{ __html: html }}
         />
-        <button
-          onClick={handleCopy}
-          className="absolute bottom-3 right-3 z-10 p-1.5 rounded-md bg-card/80 ring-1 ring-border backdrop-blur-sm hover:bg-secondary transition-colors"
-          title="Copy to clipboard"
-        >
-          {copied ? (
-            <Check weight="bold" className="w-3.5 h-3.5 text-green-500" />
-          ) : (
-            <Copy className="w-3.5 h-3.5 text-muted-foreground/70" />
-          )}
-        </button>
       </div>
+      <button
+        onClick={handleCopy}
+        className="absolute bottom-3 right-3 z-10 p-1.5 rounded-md bg-card/80 ring-1 ring-border backdrop-blur-sm hover:bg-secondary transition-colors"
+        title="Copy to clipboard"
+      >
+        {copied ? (
+          <Check weight="bold" className="w-3.5 h-3.5 text-green-500" />
+        ) : (
+          <Copy className="w-3.5 h-3.5 text-muted-foreground/70" />
+        )}
+      </button>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { RepoHeader } from "../components/repo/RepoHeader";
 import { InfiniteCommitList } from "../components/commits/CommitList";
 import { BranchTagSelector } from "../components/repo/BranchTagSelector";
 import { FileTreePanel } from "../components/files/FileTreePanel";
-import { CodeViewer } from "../components/code/FileViewer";
+import { CodeViewer, THEMES } from "../components/code/FileViewer";
 import { AppShell } from "../components/layout/AppShell";
 import { LazySection } from "../components/ui/LazySection";
 import { getFileViewMode, type FileState } from "../lib/fileHandler";
@@ -37,10 +37,16 @@ export function RepoBrowser({
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [fileState, setFileState] = useState<FileState>(null);
   const [fileLoading, setFileLoading] = useState(false);
-  const [codeTheme, setCodeTheme] = useState<string>(
-    theme === "dark" ? "github-dark-default" : "github-light-default"
-  );
+  const [darkTheme, setDarkTheme] = useState<string>("github-dark-default");
+  const [lightTheme, setLightTheme] = useState<string>("github-light-default");
+  const codeTheme = theme === "dark" ? darkTheme : lightTheme;
   const fileAbortRef = useRef<AbortController | null>(null);
+
+  const handleCodeThemeChange = useCallback((newTheme: string) => {
+    const info = THEMES.find((t) => t.id === newTheme);
+    if (info?.kind === "dark") setDarkTheme(newTheme);
+    else setLightTheme(newTheme);
+  }, []);
 
   const handleFileSelect = useCallback(async (path: string) => {
     fileAbortRef.current?.abort();
@@ -209,7 +215,7 @@ export function RepoBrowser({
                 </div>
               )}
               {!fileLoading && fileState?.mode === "code" && (
-                <CodeViewer content={fileState.content} filename={fileState.filename} theme={codeTheme} onThemeChange={setCodeTheme} />
+                <CodeViewer content={fileState.content} filename={fileState.filename} mode={theme} theme={codeTheme} onThemeChange={handleCodeThemeChange} />
               )}
               {!fileLoading && fileState?.mode === "pdf" && fileState.pdfUrl && (
                 <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden h-full min-h-[500px]">
