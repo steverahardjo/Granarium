@@ -1,0 +1,114 @@
+import { octokit, getDefaultBranch, parseOwnerRepo } from "./server";
+
+export async function getRepoMetadata(owner: string, repo: string) {
+  const [{ data: repoData }, { data: langs }, { data: contributors }] = await Promise.all([
+    octokit.rest.repos.get({ owner, repo }),
+    octokit.rest.repos.listLanguages({ owner, repo }),
+    octokit.rest.repos.listContributors({ owner, repo, per_page: 10, anon: false }),
+  ]);
+
+  return {
+    ...repoData,
+    languages: langs,
+    top_contributors: contributors
+      .filter((c) => c.type !== "Anonymous")
+      .map((c) => ({
+        login: c.login,
+        avatar_url: c.avatar_url,
+        contributions: c.contributions,
+      })),
+  };
+}
+
+export async function getRepoReadme(owner: string, repo: string, ref?: string) {
+  try {
+    const { data } = await octokit.rest.repos.getReadme({
+      owner,
+      repo,
+      ref,
+    });
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function getRepoTree(owner: string, repo: string, branch: string) {
+  const branchData = await octokit.rest.repos.getBranch({ owner, repo, branch });
+  const sha = branchData.data.commit.sha;
+
+  const { data } = await octokit.rest.git.getTree({
+    owner,
+    repo,
+    tree_sha: sha,
+    recursive: "true",
+  });
+
+  const paths = data.tree
+    .filter((item) => item.path)
+    .map((item) => ({
+      path: item.path!,
+      type: item.type as "blob" | "tree",
+      sha: item.sha ?? "",
+      size: item.size ?? 0,
+    }));
+
+  return {
+    sha: data.sha,
+    truncated: data.truncated,
+    paths,
+  };
+}
+
+export async function getFileContent(
+  owner: string,
+  repo: string,
+  path: string,
+  ref?: string,
+) {
+  const { data } = await octokit.rest.repos.getContent({
+    owner,
+    repo,
+    path,
+    ref,
+  });
+
+  if (Array.isArray(data)) {
+    const items = data.map((item) => ({
+      name: item.name,
+      path: item.path,
+      type: item.type,
+      sha: item.sha,
+      size: item.size,
+    }));
+    return { type: "dir" as const, items };
+  }
+
+  if (data.type !== "file") {
+    return { type: "other" as const, content: data };
+  }
+
+  const encoding = data.encoding as string;
+  let content = data.content;
+  let decoded = "";
+
+  if (encoding === "base64" && content) {
+    decoded = Buffer.from(content, "base64").toString("utf-8");
+  }
+
+  return {
+    type: "file",
+    path: data.path,
+    name: data.name,
+    sha: data.sha,
+    size: data.size,
+    content: decoded,
+    encoding,
+    url: data.html_url,
+  };
+}
+
+export async function getRepoFileTree(owner: string, repo: string, branch?: string) {
+  const b = branch ?? (await getDefaultBranch(owner, repo));
+  return getRepoTree(owner, repo, b);
+}
