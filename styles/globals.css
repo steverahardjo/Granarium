@@ -120,33 +120,6 @@
   }
 }
 
-/* Shiki overrides */
-.shiki {
-  padding: 1rem 1.25rem;
-  background: var(--card) !important;
-  font-family: var(--font-mono) !important;
-  tab-size: 4;
-  counter-reset: step;
-  counter-increment: step 0;
-}
-
-.shiki .line {
-  min-height: 1.5rem;
-  line-height: 1.5rem;
-}
-
-.shiki .line::before {
-  content: counter(step);
-  counter-increment: step;
-  width: 2rem;
-  margin-right: 1rem;
-  display: inline-block;
-  text-align: right;
-  color: var(--muted-foreground);
-  opacity: 0.3;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 4px;

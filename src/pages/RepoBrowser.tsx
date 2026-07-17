@@ -37,6 +37,9 @@ export function RepoBrowser({
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [fileState, setFileState] = useState<FileState>(null);
   const [fileLoading, setFileLoading] = useState(false);
+  const [codeTheme, setCodeTheme] = useState<string>(
+    theme === "dark" ? "github-dark-default" : "github-light-default"
+  );
   const fileAbortRef = useRef<AbortController | null>(null);
 
   const handleFileSelect = useCallback(async (path: string) => {
@@ -206,7 +209,7 @@ export function RepoBrowser({
                 </div>
               )}
               {!fileLoading && fileState?.mode === "code" && (
-                <CodeViewer content={fileState.content} filename={fileState.filename} />
+                <CodeViewer content={fileState.content} filename={fileState.filename} theme={codeTheme} onThemeChange={setCodeTheme} />
               )}
               {!fileLoading && fileState?.mode === "pdf" && fileState.pdfUrl && (
                 <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden h-full min-h-[500px]">
