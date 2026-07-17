@@ -1,4 +1,5 @@
 import { octokit, getDefaultBranch, parseOwnerRepo } from "./server";
+import { prepareFileTreeInput } from "@pierre/trees";
 
 export async function getRepoMetadata(owner: string, repo: string) {
   const [{ data: repoData }, { data: langs }, { data: contributors }] = await Promise.all([
@@ -44,19 +45,18 @@ export async function getRepoTree(owner: string, repo: string, branch: string) {
     recursive: "true",
   });
 
-  const paths = data.tree
-    .filter((item) => item.path)
-    .map((item) => ({
-      path: item.path!,
-      type: item.type as "blob" | "tree",
-      sha: item.sha ?? "",
-      size: item.size ?? 0,
-    }));
+  const blobPaths = data.tree
+    .filter((item) => item.type === "blob" && item.path)
+    .map((item) => item.path!);
+
+  const preparedInput = prepareFileTreeInput(blobPaths);
 
   return {
     sha: data.sha,
     truncated: data.truncated,
-    paths,
+    blobPaths,
+    preparedInput,
+    total: blobPaths.length,
   };
 }
 

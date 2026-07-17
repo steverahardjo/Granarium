@@ -1,8 +1,10 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useFileTree, FileTree, useFileTreeSelection } from "@pierre/trees/react";
 
-function useTreePaths(owner: string, repo: string, branch: string) {
-  const [paths, setPaths] = useState<string[]>([]);
+type PreparedInput = Record<string, unknown> & { paths: readonly string[] };
+
+function useTreePreparedInput(owner: string, repo: string, branch: string) {
+  const [preparedInput, setPreparedInput] = useState<PreparedInput | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -15,8 +17,7 @@ function useTreePaths(owner: string, repo: string, branch: string) {
       .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then((d) => {
         if (cancelled) return;
-        const items = (d.paths ?? []) as Array<{ path: string; type: string }>;
-        setPaths(items.filter((i) => i.type === "blob").map((i) => i.path).sort());
+        setPreparedInput(d.preparedInput as PreparedInput);
         setLoading(false);
       })
       .catch((e) => {
@@ -26,7 +27,7 @@ function useTreePaths(owner: string, repo: string, branch: string) {
     return () => { cancelled = true; };
   }, [owner, repo, branch]);
 
-  return { paths, loading, error };
+  return { preparedInput, loading, error };
 }
 
 export function FileTreePanel({
@@ -40,28 +41,30 @@ export function FileTreePanel({
   branch: string;
   onFileSelect: (path: string) => void;
 }) {
-  const { paths, loading, error } = useTreePaths(owner, repo, branch);
+  const { preparedInput, loading, error } = useTreePreparedInput(owner, repo, branch);
   const hostRef = useRef<HTMLDivElement>(null);
   const prevPathRef = useRef<string>("");
 
   const modelResult = useFileTree({
-    paths,
+    preparedInput: preparedInput ?? { paths: [] },
     icons: { set: "complete", colored: true },
     search: true,
     density: "compact",
     initialExpansion: 1,
+    initialVisibleRowCount: 25,
+    overscan: 8,
     fileTreeSearchMode: "hide-non-matches",
     searchBlurBehavior: "retain",
-  });
+  } as Parameters<typeof useFileTree>[0]);
 
   const { model } = modelResult;
   const selection = useFileTreeSelection(model);
 
   useEffect(() => {
-    if (paths.length > 0) {
-      model.resetPaths(paths);
+    if (preparedInput) {
+      model.resetPaths({ preparedInput } as any);
     }
-  }, [paths, model]);
+  }, [preparedInput, model]);
 
   useEffect(() => {
     if (selection.length === 0) return;
