@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { createHighlighter, type Highlighter } from "shiki";
-import { Code, CaretDown, Palette } from "@phosphor-icons/react";
+import { Code, CaretDown, Palette, Copy, Check } from "@phosphor-icons/react";
 
 const THEMES = [
   { id: "github-dark-default", label: "GitHub Dark", kind: "dark" },
@@ -95,6 +95,7 @@ export function CodeViewer({
   const [html, setHtml] = useState("");
   const [highlighter, setHighlighter] = useState<Highlighter | null>(null);
   const [themeOpen, setThemeOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const themeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -126,6 +127,14 @@ export function CodeViewer({
       setHtml(`<pre>${escapeHtml(content)}</pre>`);
     }
   }, [content, filename, forcedLang, highlighter, theme]);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  }
 
   const lineCount = content.split("\n").length;
   const currentTheme = THEMES.find((t) => t.id === theme) ?? THEMES[0];
@@ -200,12 +209,23 @@ export function CodeViewer({
         </div>
       </div>
       <div
-        className="code-viewer overflow-x-auto overflow-y-auto max-h-[600px] min-w-0 text-[13px] leading-relaxed"
+        className="code-viewer overflow-x-auto overflow-y-auto max-h-[600px] min-w-0 text-[13px] leading-relaxed relative"
       >
         <style>{codeViewerStyles}</style>
         <div
           dangerouslySetInnerHTML={{ __html: html }}
         />
+        <button
+          onClick={handleCopy}
+          className="absolute bottom-3 right-3 z-10 p-1.5 rounded-md bg-card/80 ring-1 ring-border backdrop-blur-sm hover:bg-secondary transition-colors"
+          title="Copy to clipboard"
+        >
+          {copied ? (
+            <Check weight="bold" className="w-3.5 h-3.5 text-green-500" />
+          ) : (
+            <Copy className="w-3.5 h-3.5 text-muted-foreground/70" />
+          )}
+        </button>
       </div>
     </div>
   );
