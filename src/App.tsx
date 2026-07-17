@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { MagnifyingGlass, CaretRight, Sun, Moon, ArrowSquareOut } from "@phosphor-icons/react";
 import { RepoHeader } from "./components/repo/RepoHeader";
 import { InfiniteCommitList } from "./components/commits/CommitList";
-import { BranchTreeView } from "./components/branches/BranchTreeView";
+import { BranchTagSelector } from "./components/repo/BranchTagSelector";
 import { FileTreePanel } from "./components/files/FileTreePanel";
 import { CodeViewer } from "./components/code/FileViewer";
 import { useApi } from "./lib/useApi";
@@ -160,60 +160,58 @@ function App() {
           {repoMeta && <RepoHeader meta={repoMeta} />}
         </section>
 
-        <div className="grid grid-cols-[260px_1fr] gap-8 animate-fade-up" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>
-          <aside className="flex flex-col gap-6">
+        <div className="grid grid-cols-[300px_1fr] gap-8 animate-fade-up" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>
+          <aside className="flex flex-col gap-4">
             <div className="rounded-2xl bg-white/[0.02] ring-1 ring-white/[0.04] p-[1px]">
-              <div className="rounded-[calc(1rem-1px)] bg-[#080808] p-4">
-                <BranchTreeView
+              <div className="rounded-[calc(1rem-1px)] bg-[#080808] p-3">
+                <BranchTagSelector
                   owner={ownerRepo.owner}
                   repo={ownerRepo.repo}
-                  onBranchSelect={(b) => {
-                    setBranch(b);
+                  selectedRef={branch}
+                  onSelect={(ref) => {
+                    setBranch(ref);
                     setSelectedFile(null);
                     setFileContent(null);
                   }}
-                  selectedBranch={branch}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white/[0.02] ring-1 ring-white/[0.04] p-[1px] flex-1 min-h-0">
+              <div className="rounded-[calc(1rem-1px)] bg-[#080808] p-3 h-full flex flex-col min-h-0">
+                <FileTreePanel
+                  owner={ownerRepo.owner}
+                  repo={ownerRepo.repo}
+                  branch={branch}
+                  onFileSelect={handleFileSelect}
                 />
               </div>
             </div>
           </aside>
 
           <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-[300px_1fr] gap-6">
-              <div className="rounded-2xl bg-white/[0.02] ring-1 ring-white/[0.04] p-[1px]">
-                <div className="rounded-[calc(1rem-1px)] bg-[#080808] p-4">
-                  <FileTreePanel
-                    owner={ownerRepo.owner}
-                    repo={ownerRepo.repo}
-                    branch={branch}
-                    onFileSelect={handleFileSelect}
-                  />
+            <div className="min-h-[400px]">
+              {fileLoading && (
+                <div className="rounded-xl bg-[#0a0a0a] ring-1 ring-white/[0.05] p-8 animate-pulse space-y-3">
+                  <div className="h-4 bg-white/[0.03] rounded w-1/3" />
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <div key={i} className="h-3 bg-white/[0.02] rounded" style={{ width: `${50 + (i % 5) * 10}%` }} />
+                  ))}
                 </div>
-              </div>
-
-              <div className="min-h-[400px]">
-                {fileLoading && (
-                  <div className="rounded-xl bg-[#0a0a0a] ring-1 ring-white/[0.05] p-8 animate-pulse space-y-3">
-                    <div className="h-4 bg-white/[0.03] rounded w-1/3" />
-                    {Array.from({ length: 8 }).map((_, i) => (
-                      <div key={i} className="h-3 bg-white/[0.02] rounded" style={{ width: `${50 + (i % 5) * 10}%` }} />
-                    ))}
-                  </div>
-                )}
-                {!fileLoading && fileContent && (
-                  <CodeViewer
-                    content={fileContent.content}
-                    filename={fileContent.filename}
-                  />
-                )}
-                {!fileLoading && !fileContent && (
-                  <div className="rounded-xl bg-[#0a0a0a] ring-1 ring-white/[0.05] p-12 flex items-center justify-center">
-                    <p className="text-white/15 text-sm">
-                      Select a file from the tree to view its contents
-                    </p>
-                  </div>
-                )}
-              </div>
+              )}
+              {!fileLoading && fileContent && (
+                <CodeViewer
+                  content={fileContent.content}
+                  filename={fileContent.filename}
+                />
+              )}
+              {!fileLoading && !fileContent && (
+                <div className="rounded-xl bg-[#0a0a0a] ring-1 ring-white/[0.05] p-12 flex items-center justify-center">
+                  <p className="text-white/15 text-sm">
+                    Select a file from the tree to view its contents
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="rounded-2xl bg-white/[0.02] ring-1 ring-white/[0.04] p-[1px]">

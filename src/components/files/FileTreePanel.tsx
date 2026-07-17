@@ -1,10 +1,9 @@
 import { useEffect, useState, useRef } from "react";
 import { useFileTree, FileTree, useFileTreeSelection } from "@pierre/trees/react";
-
-type PreparedInput = Record<string, unknown> & { paths: readonly string[] };
+import { prepareFileTreeInput } from "@pierre/trees";
 
 function useTreePreparedInput(owner: string, repo: string, branch: string) {
-  const [preparedInput, setPreparedInput] = useState<PreparedInput | null>(null);
+  const [preparedInput, setPreparedInput] = useState<ReturnType<typeof prepareFileTreeInput> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,7 +16,9 @@ function useTreePreparedInput(owner: string, repo: string, branch: string) {
       .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then((d) => {
         if (cancelled) return;
-        setPreparedInput(d.preparedInput as PreparedInput);
+        const paths: string[] = d.blobPaths ?? [];
+        const prepared = prepareFileTreeInput(paths);
+        setPreparedInput(prepared);
         setLoading(false);
       })
       .catch((e) => {
@@ -46,7 +47,8 @@ export function FileTreePanel({
   const prevPathRef = useRef<string>("");
 
   const modelResult = useFileTree({
-    preparedInput: preparedInput ?? { paths: [] },
+    preparedInput: preparedInput ?? undefined,
+    paths: preparedInput ? undefined : [],
     icons: { set: "complete", colored: true },
     search: true,
     density: "compact",
@@ -55,7 +57,7 @@ export function FileTreePanel({
     overscan: 8,
     fileTreeSearchMode: "hide-non-matches",
     searchBlurBehavior: "retain",
-  } as Parameters<typeof useFileTree>[0]);
+  });
 
   const { model } = modelResult;
   const selection = useFileTreeSelection(model);
@@ -104,7 +106,7 @@ export function FileTreePanel({
     <div
       ref={hostRef}
       style={{
-        height: "500px",
+        height: "100%",
         width: "100%",
         overflow: "hidden",
         background: "transparent",

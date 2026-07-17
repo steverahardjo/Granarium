@@ -1,5 +1,4 @@
 import { octokit, getDefaultBranch, parseOwnerRepo } from "./server";
-import { prepareFileTreeInput } from "@pierre/trees";
 
 export async function getRepoMetadata(owner: string, repo: string) {
   const [{ data: repoData }, { data: langs }, { data: contributors }] = await Promise.all([
@@ -49,13 +48,10 @@ export async function getRepoTree(owner: string, repo: string, branch: string) {
     .filter((item) => item.type === "blob" && item.path)
     .map((item) => item.path!);
 
-  const preparedInput = prepareFileTreeInput(blobPaths);
-
   return {
     sha: data.sha,
     truncated: data.truncated,
     blobPaths,
-    preparedInput,
     total: blobPaths.length,
   };
 }
@@ -111,4 +107,39 @@ export async function getFileContent(
 export async function getRepoFileTree(owner: string, repo: string, branch?: string) {
   const b = branch ?? (await getDefaultBranch(owner, repo));
   return getRepoTree(owner, repo, b);
+}
+
+export async function getTags(owner: string, repo: string) {
+  const { data } = await octokit.rest.repos.listTags({
+    owner,
+    repo,
+    per_page: 100,
+  });
+
+  return data.map((t) => ({
+    name: t.name,
+    sha: t.commit.sha,
+    zipball_url: t.zipball_url,
+    tarball_url: t.tarball_url,
+  }));
+}
+
+export async function getBranchesAndTags(owner: string, repo: string) {
+  const [branches, tags] = await Promise.all([
+    octokit.rest.repos.listBranches({ owner, repo, per_page: 100 })
+      .then(({ data }) => data.map((b) => ({
+        name: b.name,
+        sha: b.commit.sha,
+        kind: "branch" as const,
+        protected: b.protected,
+      }))),
+    octokit.rest.repos.listTags({ owner, repo, per_page: 100 })
+      .then(({ data }) => data.map((t) => ({
+        name: t.name,
+        sha: t.commit.sha,
+        kind: "tag" as const,
+      }))),
+  ]);
+
+  return { branches, tags };
 }

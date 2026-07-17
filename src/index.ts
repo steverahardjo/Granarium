@@ -18,6 +18,7 @@ import {
   getPullCommits,
   getBranches,
   getBranchesTree,
+  getBranchesAndTags,
 } from "./lib/github";
 
 function apiError(message: string, status: number = 500) {
@@ -270,6 +271,18 @@ const server = serve({
           const page = intParam(url.searchParams.get("page"), 1);
           const perPage = intParam(url.searchParams.get("per_page"), 50);
           const result = await getBranches(owner, repo, page, perPage);
+          return Response.json(result);
+        } catch (e: any) {
+          return apiError(e.message, e.status ?? 500);
+        }
+      },
+    },
+
+    "/api/github/:owner/:repo/refs": {
+      async GET(req) {
+        try {
+          const { owner, repo } = req.params;
+          const result = await getBranchesAndTags(owner, repo);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
