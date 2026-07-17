@@ -16,7 +16,7 @@ function useTreePaths(owner: string, repo: string, branch: string) {
       .then((d) => {
         if (cancelled) return;
         const items = (d.paths ?? []) as Array<{ path: string; type: string }>;
-        setPaths(items.map((i) => i.path).sort());
+        setPaths(items.filter((i) => i.type === "blob").map((i) => i.path).sort());
         setLoading(false);
       })
       .catch((e) => {
