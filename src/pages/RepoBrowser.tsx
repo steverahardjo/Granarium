@@ -1,13 +1,12 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { RepoHeader } from "../components/repo/RepoHeader";
 import { LatestCommitBar } from "../components/commits/CommitList";
 import { BranchTagSelector } from "../components/repo/BranchTagSelector";
 import { FileTreePanel } from "../components/files/FileTreePanel";
-import { ImageViewer } from "../components/files/ImageViewer";
-import { AudioViewer } from "../components/files/AudioViewer";
-import { CodeViewer, THEMES } from "../components/code/FileViewer";
+import { FileViewerRouter } from "../components/files/FileViewerRouter";
 import { AppShell } from "../components/layout/AppShell";
-import { getFileViewMode, type FileState } from "../lib/fileHandler";
+import { useCodeTheme } from "../lib/hooks/useCodeTheme";
+import { useFileSelection } from "../lib/hooks/useFileSelection";
 
 export function RepoBrowser({
   owner,
@@ -35,93 +34,13 @@ export function RepoBrowser({
   onToggleTheme: () => void;
 }) {
   const [branch, setBranch] = useState<string>("main");
-  const [selectedFile, setSelectedFile] = useState<string | null>(null);
-  const [fileState, setFileState] = useState<FileState>(null);
-  const [fileLoading, setFileLoading] = useState(false);
-  const [darkTheme, setDarkTheme] = useState<string>("github-dark-default");
-  const [lightTheme, setLightTheme] = useState<string>("github-light-default");
-  const codeTheme = theme === "dark" ? darkTheme : lightTheme;
-  const fileAbortRef = useRef<AbortController | null>(null);
-
-  const handleCodeThemeChange = useCallback((newTheme: string) => {
-    const info = THEMES.find((t) => t.id === newTheme);
-    if (info?.kind === "dark") setDarkTheme(newTheme);
-    else setLightTheme(newTheme);
-  }, []);
-
-  const handleFileSelect = useCallback(async (path: string) => {
-    fileAbortRef.current?.abort();
-    setSelectedFile(path);
-
-    const viewMode = getFileViewMode(path, owner, repo, branch);
-
-    if (viewMode.mode === "pdf") {
-      setFileState({ content: "", filename: viewMode.filename, mode: "pdf", pdfUrl: viewMode.url });
-      return;
-    }
-
-    if (viewMode.mode === "image") {
-      setFileState({ content: "", filename: viewMode.filename, mode: "image", rawUrl: viewMode.url });
-      return;
-    }
-
-    if (viewMode.mode === "audio") {
-      setFileState({ content: "", filename: viewMode.filename, mode: "audio", rawUrl: viewMode.url });
-      return;
-    }
-
-    if (viewMode.mode === "binary") {
-      setFileState({ content: "", filename: viewMode.filename, mode: "binary" });
-      return;
-    }
-
-    setFileLoading(true);
-  }, [owner, repo, branch]);
+  const { codeTheme, setCodeTheme } = useCodeTheme(theme);
+  const { fileState, fileLoading, handleFileSelect, clearSelection } = useFileSelection(owner, repo, branch);
 
   const handleBranchChange = useCallback((ref: string) => {
-    fileAbortRef.current?.abort();
+    clearSelection();
     setBranch(ref);
-    setFileState(null);
-    setFileLoading(false);
-  }, []);
-
-  useEffect(() => {
-    if (!selectedFile || !branch) return;
-    const viewMode = getFileViewMode(selectedFile, owner, repo, branch);
-    if (viewMode.mode !== "code") return;
-
-    const controller = new AbortController();
-    fileAbortRef.current?.abort();
-    fileAbortRef.current = controller;
-
-    setFileLoading(true);
-    setFileState(null);
-
-    fetch(`/api/github/${owner}/${repo}/blob/${branch}/${selectedFile}`, {
-      signal: controller.signal,
-    })
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        if (data.type === "file" && data.content) {
-          setFileState({
-            content: data.content,
-            filename: data.name ?? selectedFile.split("/").pop() ?? selectedFile,
-            mode: "code",
-          });
-        }
-        setFileLoading(false);
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted && e.name !== "AbortError") {
-          setFileState(null);
-          setSelectedFile(null);
-          setFileLoading(false);
-        }
-      });
-
-    return () => controller.abort();
-  }, [owner, repo, branch, selectedFile]);
+  }, [clearSelection]);
 
   const ghUrl = repoMeta?.html_url ?? `https://github.com/${owner}/${repo}`;
 
@@ -198,57 +117,13 @@ export function RepoBrowser({
 
           <div className="flex flex-col gap-6 min-w-0">
             <div className="min-h-[400px] min-w-0">
-              {fileLoading && (
-                <div className="rounded-xl bg-card ring-1 ring-border p-8 animate-pulse space-y-3">
-                  <div className="h-4 bg-secondary rounded w-1/3" />
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="h-3 bg-secondary rounded" style={{ width: `${50 + (i % 5) * 10}%` }} />
-                  ))}
-                </div>
-              )}
-              {!fileLoading && fileState?.mode === "code" && (
-                <CodeViewer content={fileState.content} filename={fileState.filename} mode={theme} theme={codeTheme} onThemeChange={handleCodeThemeChange} />
-              )}
-              {!fileLoading && fileState?.mode === "pdf" && fileState.pdfUrl && (
-                <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden">
-                  <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-secondary">
-                    <span className="text-xs text-muted-foreground/85 font-mono">{fileState.filename}</span>
-                    <a
-                      href={fileState.pdfUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="ml-auto text-xs text-muted-foreground/65 hover:text-muted-foreground transition-colors"
-                    >
-                      Open raw
-                    </a>
-                  </div>
-                  <iframe
-                    src={`https://docs.google.com/viewer?url=${encodeURIComponent(fileState.pdfUrl)}&embedded=true`}
-                    className="w-full border-none"
-                    style={{ height: "75vh" }}
-                    title={fileState.filename}
-                  />
-                </div>
-              )}
-              {!fileLoading && fileState?.mode === "image" && fileState.rawUrl && (
-                <ImageViewer src={fileState.rawUrl} filename={fileState.filename} />
-              )}
-              {!fileLoading && fileState?.mode === "audio" && fileState.rawUrl && (
-                <AudioViewer src={fileState.rawUrl} filename={fileState.filename} />
-              )}
-              {!fileLoading && fileState?.mode === "binary" && (
-                <div className="rounded-xl bg-card ring-1 ring-border p-12 flex flex-col items-center justify-center gap-3">
-                  <span className="text-muted-foreground/60 text-sm">Binary file — cannot preview</span>
-                  <span className="text-muted-foreground/65 text-xs font-mono">{fileState.filename}</span>
-                </div>
-              )}
-              {!fileLoading && !fileState && (
-                <div className="rounded-xl bg-card ring-1 ring-border p-12 flex items-center justify-center">
-                  <p className="text-muted-foreground/60 text-sm">
-                    Select a file from the tree to view its contents
-                  </p>
-                </div>
-              )}
+              <FileViewerRouter
+                fileState={fileState}
+                fileLoading={fileLoading}
+                codeTheme={codeTheme}
+                onCodeThemeChange={setCodeTheme}
+                appTheme={theme}
+              />
             </div>
           </div>
         </div>

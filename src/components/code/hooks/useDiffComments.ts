@@ -18,19 +18,34 @@ export function useDiffComments() {
   const [comments, setComments] = useState<Map<string, DiffComment[]>>(new Map());
   const [pendingComment, setPendingComment] = useState<PendingComment | null>(null);
 
-  const lineAnnotations = useCallback((): DiffLineAnnotation<DiffComment>[] => {
-    const annotations: DiffLineAnnotation<DiffComment>[] = [];
+  const lineAnnotations = useCallback((): DiffLineAnnotation<DiffComment[]>[] => {
+    const seen = new Set<string>();
+    const annotations: DiffLineAnnotation<DiffComment[]>[] = [];
+
     comments.forEach((list, key) => {
       const [side, lineStr] = key.split(":");
       const lineNumber = parseInt(lineStr!, 10);
+      seen.add(key);
       annotations.push({
         side: side as AnnotationSide,
         lineNumber,
-        metadata: list[list.length - 1]!,
+        metadata: list,
       });
     });
+
+    if (pendingComment) {
+      const key = `${pendingComment.side}:${pendingComment.lineNumber}`;
+      if (!seen.has(key)) {
+        annotations.push({
+          side: pendingComment.side,
+          lineNumber: pendingComment.lineNumber,
+          metadata: comments.get(key) ?? [],
+        });
+      }
+    }
+
     return annotations;
-  }, [comments]);
+  }, [comments, pendingComment]);
 
   const startComment = useCallback((side: AnnotationSide, lineNumber: number) => {
     setPendingComment({ side, lineNumber });
