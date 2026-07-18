@@ -1,5 +1,6 @@
-import { GitCommit, Clock } from "@phosphor-icons/react";
+import { GitCommit, Clock, CaretRight, Spinner } from "@phosphor-icons/react";
 import { useRef, useCallback, useEffect, useState } from "react";
+import { Overlay } from "../ui/Overlay";
 
 type Commit = {
   sha: string;
@@ -80,6 +81,7 @@ export function LatestCommitBar({ owner, repo, branch }: { owner: string; repo: 
   const [commit, setCommit] = useState<Commit | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showOverlay, setShowOverlay] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -121,47 +123,58 @@ export function LatestCommitBar({ owner, repo, branch }: { owner: string; repo: 
   const subject = commit.message.split("\n")[0] ?? commit.message;
 
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-secondary/50 ring-1 ring-border text-xs min-w-0">
-      <span className="font-semibold text-muted-foreground/65 uppercase tracking-[0.08em] text-[10px] shrink-0">
-        Latest
-      </span>
-      <a
-        href={commit.html_url}
-        target="_blank"
-        rel="noreferrer"
-        className="flex-1 min-w-0 font-medium text-foreground/80 truncate hover:text-foreground transition-colors"
+    <>
+      <button
+        onClick={() => setShowOverlay(true)}
+        className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg bg-secondary/50 ring-1 ring-border text-xs min-w-0 hover:bg-muted transition-colors duration-300"
       >
-        {subject}
-      </a>
-      <span className="font-mono text-[11px] text-muted-foreground/65 shrink-0" title={commit.sha}>
-        {commit.sha.slice(0, 7)}
-      </span>
-      {commit.committer?.login ? (
-        <span className="flex items-center gap-1.5 text-muted-foreground/65 shrink-0">
-          <img
-            src={commit.committer.avatar_url}
-            alt={commit.committer.login}
-            className="w-3.5 h-3.5 rounded-full ring-1 ring-border"
-          />
-          {commit.committer.login}
+        <span className="font-semibold text-muted-foreground/65 uppercase tracking-[0.08em] text-[10px] shrink-0">
+          Latest
         </span>
-      ) : (
-        commit.author?.name && (
-          <span className="text-muted-foreground/65 shrink-0">{commit.author.name}</span>
-        )
-      )}
-      {commit.committer?.date && (
-        <span className="text-muted-foreground/65 shrink-0">
-          {timeAgo(commit.committer.date)}
+        <a
+          href={commit.html_url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="flex-1 min-w-0 font-medium text-foreground/80 truncate hover:text-foreground transition-colors"
+        >
+          {subject}
+        </a>
+        <span className="font-mono text-[11px] text-muted-foreground/65 shrink-0" title={commit.sha}>
+          {commit.sha.slice(0, 7)}
         </span>
-      )}
-      {commit.stats && (
-        <span className="flex items-center gap-2 font-mono text-[11px] shrink-0">
-          <span className="text-emerald-400/70 tabular-nums">+{commit.stats.additions}</span>
-          <span className="text-red-400/60 tabular-nums">−{commit.stats.deletions}</span>
-        </span>
-      )}
-    </div>
+        {commit.committer?.login ? (
+          <span className="flex items-center gap-1.5 text-muted-foreground/65 shrink-0">
+            <img
+              src={commit.committer.avatar_url}
+              alt={commit.committer.login}
+              className="w-3.5 h-3.5 rounded-full ring-1 ring-border"
+            />
+            {commit.committer.login}
+          </span>
+        ) : (
+          commit.author?.name && (
+            <span className="text-muted-foreground/65 shrink-0">{commit.author.name}</span>
+          )
+        )}
+        {commit.committer?.date && (
+          <span className="text-muted-foreground/65 shrink-0">
+            {timeAgo(commit.committer.date)}
+          </span>
+        )}
+        {commit.stats && (
+          <span className="flex items-center gap-2 font-mono text-[11px] shrink-0">
+            <span className="text-emerald-400/70 tabular-nums">+{commit.stats.additions}</span>
+            <span className="text-red-400/60 tabular-nums">−{commit.stats.deletions}</span>
+          </span>
+        )}
+        <CaretRight weight="bold" className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0" />
+      </button>
+
+      <Overlay open={showOverlay} onClose={() => setShowOverlay(false)} title="Commits" maxWidth="max-w-2xl">
+        <InfiniteCommitList owner={owner} repo={repo} branch={branch} />
+      </Overlay>
+    </>
   );
 }
 
@@ -172,6 +185,7 @@ export function InfiniteCommitList({ owner, repo, branch }: { owner: string; rep
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const observerRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const fetchCommits = useCallback(async (pageNum: number) => {
@@ -209,23 +223,24 @@ export function InfiniteCommitList({ owner, repo, branch }: { owner: string; rep
   }, [owner, repo, branch, fetchCommits]);
 
   useEffect(() => {
-    const el = observerRef.current;
-    if (!el) return;
+    const sentinel = observerRef.current;
+    const root = scrollRef.current;
+    if (!sentinel || !root) return;
     const obs = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting && hasNext && !loading) {
           fetchCommits(page + 1);
         }
       },
-      { rootMargin: "200px" },
+      { root, rootMargin: "100px" },
     );
-    obs.observe(el);
+    obs.observe(sentinel);
     return () => obs.disconnect();
   }, [hasNext, loading, page, fetchCommits]);
 
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-4 px-1">
+    <div ref={scrollRef} className="max-h-[60vh] overflow-y-auto">
+      <div className="flex items-center gap-2 mb-3 px-1 sticky top-0 bg-card pb-2 pt-1 z-10">
         <GitCommit weight="bold" className="w-4 h-4 text-muted-foreground/65" />
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-[0.1em]">Commits</h2>
         <span className="text-xs text-muted-foreground/65 font-mono ml-auto">
@@ -246,12 +261,11 @@ export function InfiniteCommitList({ owner, repo, branch }: { owner: string; rep
       </div>
 
       {loading && (
-        <div className="space-y-1 mt-1">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="rounded-lg bg-secondary/50 px-4 py-2.5 animate-pulse">
-              <div className="h-3 bg-muted rounded w-3/4" />
-            </div>
-          ))}
+        <div className="mt-3 flex items-center justify-center gap-2 py-3">
+          <Spinner weight="bold" className="w-3.5 h-3.5 animate-spin text-muted-foreground/50" />
+          <span className="text-[11px] text-muted-foreground/50 font-mono animate-pulse">
+            Loading commits…
+          </span>
         </div>
       )}
 
