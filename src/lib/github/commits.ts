@@ -7,6 +7,9 @@ export async function getCommits(
   page: number,
   perPage: number,
   token?: string,
+  author?: string,
+  since?: string,
+  until?: string,
 ) {
   const api = createOctokit(token);
   try {
@@ -17,6 +20,9 @@ export async function getCommits(
       sha,
       page,
       per_page: perPage,
+      ...(author ? { author } : {}),
+      ...(since ? { since } : {}),
+      ...(until ? { until } : {}),
     });
 
     const linkHeader = headers.link ?? "";

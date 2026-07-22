@@ -1,5 +1,5 @@
-import { GitCommit, Clock, CaretRight, Spinner } from "@phosphor-icons/react";
-import { useRef, useCallback, useEffect, useState } from "react";
+import { GitCommit, Clock, CaretRight, Spinner, MagnifyingGlass, Funnel, X } from "@phosphor-icons/react";
+import { useRef, useCallback, useEffect, useState, useMemo } from "react";
 import { Overlay } from "../ui/Overlay";
 
 type Commit = {
@@ -14,6 +14,15 @@ type Commit = {
   html_url: string;
   parents: Array<{ sha: string; html_url?: string }>;
 };
+
+const DATE_PRESETS = [
+  { label: "All time", value: null },
+  { label: "Last week", days: 7 },
+  { label: "Last month", days: 30 },
+  { label: "Last 3 months", days: 90 },
+  { label: "Last 6 months", days: 180 },
+  { label: "Last year", days: 365 },
+] as const;
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -210,11 +219,23 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
   const [hasNext, setHasNext] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [authorFilter, setAuthorFilter] = useState("");
+  const [authorInput, setAuthorInput] = useState("");
+  const [dateDays, setDateDays] = useState<number | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
   const observerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const fetchCommits = useCallback(async (pageNum: number) => {
+  const sinceParam = useMemo(() => {
+    if (dateDays == null) return undefined;
+    const d = new Date();
+    d.setDate(d.getDate() - dateDays);
+    return d.toISOString();
+  }, [dateDays]);
+
+  const fetchCommits = useCallback(async (pageNum: number, author: string, since?: string) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -223,8 +244,11 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
     setError(null);
     try {
       const b = branch ?? "main";
+      const params = new URLSearchParams({ branch: b, page: String(pageNum), per_page: "20" });
+      if (author) params.set("author", author);
+      if (since) params.set("since", since);
       const res = await fetch(
-        `/api/github/${owner}/${repo}/commits?branch=${b}&page=${pageNum}&per_page=20`,
+        `/api/github/${owner}/${repo}/commits?${params}`,
         { signal: controller.signal },
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -240,13 +264,43 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
     }
   }, [owner, repo, branch]);
 
+  const applyFilters = useCallback(() => {
+    setAuthorFilter(authorInput);
+    setCommits([]);
+    setPage(1);
+    setHasNext(true);
+  }, [authorInput]);
+
+  const clearFilters = useCallback(() => {
+    setAuthorInput("");
+    setAuthorFilter("");
+    setDateDays(null);
+    setCommits([]);
+    setPage(1);
+    setHasNext(true);
+  }, []);
+
+  const handleAuthorKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      applyFilters();
+    }
+  }, [applyFilters]);
+
   useEffect(() => {
     setCommits([]);
     setPage(1);
     setHasNext(true);
-    fetchCommits(1);
+    fetchCommits(1, authorFilter, sinceParam);
     return () => abortRef.current?.abort();
-  }, [owner, repo, branch, fetchCommits]);
+  }, [authorFilter, sinceParam, fetchCommits]);
+
+  const handleDateChange = useCallback((days: number | null) => {
+    setDateDays(days);
+    setCommits([]);
+    setPage(1);
+    setHasNext(true);
+  }, []);
 
   useEffect(() => {
     const sentinel = observerRef.current;
@@ -255,14 +309,16 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
     const obs = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting && hasNext && !loading) {
-          fetchCommits(page + 1);
+          fetchCommits(page + 1, authorFilter, sinceParam);
         }
       },
       { root, rootMargin: "100px" },
     );
     obs.observe(sentinel);
     return () => obs.disconnect();
-  }, [hasNext, loading, page, fetchCommits]);
+  }, [hasNext, loading, page, fetchCommits, authorFilter, sinceParam]);
+
+  const hasActiveFilters = authorFilter || dateDays != null;
 
   return (
     <div ref={scrollRef} className="max-h-[60vh] overflow-y-auto">
@@ -272,6 +328,79 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
         <span className="text-xs text-muted-foreground/65 font-mono ml-auto">
           {commits.length} loaded
         </span>
+      </div>
+
+      <div className="px-1 mb-2 space-y-2">
+        <button
+          onClick={() => setShowFilters(!showFilters)}
+          className={`flex items-center gap-1.5 text-[11px] transition-colors ${
+            hasActiveFilters ? "text-accent-foreground" : "text-muted-foreground/50 hover:text-muted-foreground/70"
+          }`}
+        >
+          <Funnel weight="bold" className="w-3 h-3" />
+          <span className="uppercase tracking-[0.08em] font-medium">
+            Filters
+            {hasActiveFilters && " · active"}
+          </span>
+          <CaretRight
+            weight="bold"
+            className={`w-2.5 h-2.5 transition-transform ${showFilters ? "rotate-90" : ""}`}
+          />
+        </button>
+
+        {showFilters && (
+          <div className="space-y-2 p-2 rounded-lg bg-secondary/30 ring-1 ring-border/40">
+            <div className="flex items-center gap-2">
+              <div className="flex-1 relative">
+                <MagnifyingGlass weight="bold" className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/50" />
+                <input
+                  type="text"
+                  value={authorInput}
+                  onChange={(e) => setAuthorInput(e.target.value)}
+                  onKeyDown={handleAuthorKeyDown}
+                  placeholder="Author name or username…"
+                  className="w-full bg-secondary border border-border rounded-md pl-7 pr-3 py-1.5 text-[11px] text-foreground/85 placeholder:text-muted-foreground/40 focus:outline-none focus:border-input transition-colors font-mono"
+                />
+              </div>
+              <button
+                onClick={applyFilters}
+                className="text-[10px] px-2.5 py-1.5 rounded-md bg-accent/20 text-accent-foreground hover:bg-accent/30 transition-colors shrink-0 font-medium"
+              >
+                Apply
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {DATE_PRESETS.map((p) => {
+                const active = (p.days ?? null) === dateDays ||
+                  (p.value === null && dateDays === null);
+                return (
+                  <button
+                    key={p.label}
+                    onClick={() => handleDateChange("days" in p ? p.days : null)}
+                    className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors ${
+                      active
+                        ? "bg-accent/20 text-accent-foreground border-accent/30"
+                        : "border-border/50 text-muted-foreground/60 hover:text-muted-foreground hover:border-border"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {hasActiveFilters && (
+              <button
+                onClick={clearFilters}
+                className="flex items-center gap-1 text-[10px] text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+              >
+                <X weight="bold" className="w-2.5 h-2.5" />
+                Clear all filters
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {error && (

@@ -235,8 +235,11 @@ const server = serve({
           const branch = url.searchParams.get("branch") ?? "";
           const page = intParam(url.searchParams.get("page"), 1);
           const perPage = intParam(url.searchParams.get("per_page"), 30);
+          const author = url.searchParams.get("author") ?? undefined;
+          const since = url.searchParams.get("since") ?? undefined;
+          const until = url.searchParams.get("until") ?? undefined;
           const token = getAuthToken(req);
-          const result = await getCommits(owner, repo, branch, page, perPage, token);
+          const result = await getCommits(owner, repo, branch, page, perPage, token, author, since, until);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
