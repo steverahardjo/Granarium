@@ -1,11 +1,9 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { HomePage } from "./pages/HomePage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RepoBrowser } from "./pages/RepoBrowser";
-import { PullRequestPage } from "./pages/PullRequestPage";
-import { CommitPage } from "./pages/CommitPage";
 import { AuthGate } from "./components/layout/AuthGate";
 import { useApi } from "./lib/useApi";
 import { useKeyboardGuide, type ShortcutContext } from "./lib/hooks/useKeyboardGuide";
@@ -13,6 +11,22 @@ import { useNavigation } from "./lib/hooks/useNavigation";
 import { useEscapeGuide } from "./lib/hooks/useEscapeGuide";
 import { ShortcutOverlay } from "./components/ui/ShortcutOverlay";
 import "./index.css";
+
+const PullRequestPage = lazy(() =>
+  import("./pages/PullRequestPage").then((m) => ({ default: m.PullRequestPage })),
+);
+const CommitPage = lazy(() =>
+  import("./pages/CommitPage").then((m) => ({ default: m.CommitPage })),
+);
+
+const PageFallback = () => (
+  <div className="min-h-screen bg-background flex items-center justify-center">
+    <div className="fluid-mesh-bg" />
+    <div className="relative z-10">
+      <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
+    </div>
+  </div>
+);
 
 function App() {
   const [input, setInput] = useState("facebook/react");
@@ -95,22 +109,26 @@ function App() {
           onSearch={goHome}
         />
       ) : route.pullNumber !== null ? (
-        <PullRequestPage
-          owner={route.owner}
-          repo={route.repo}
-          pullNumber={route.pullNumber}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBack={() => navigateToRepo(route.owner, route.repo)}
-        />
+        <Suspense fallback={<PageFallback />}>
+          <PullRequestPage
+            owner={route.owner}
+            repo={route.repo}
+            pullNumber={route.pullNumber}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onBack={() => navigateToRepo(route.owner, route.repo)}
+          />
+        </Suspense>
       ) : route.commitSha !== null ? (
-        <CommitPage
-          owner={route.owner}
-          repo={route.repo}
-          sha={route.commitSha}
-          theme={theme}
-          onBack={() => navigateToRepo(route.owner, route.repo)}
-        />
+        <Suspense fallback={<PageFallback />}>
+          <CommitPage
+            owner={route.owner}
+            repo={route.repo}
+            sha={route.commitSha}
+            theme={theme}
+            onBack={() => navigateToRepo(route.owner, route.repo)}
+          />
+        </Suspense>
       ) : (
         <RepoBrowser
           owner={route.owner}

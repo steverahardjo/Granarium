@@ -1,8 +1,14 @@
-import { CodeViewer } from "../code/FileViewer";
-import { MarkdownViewer } from "../markdown/MarkdownViewer";
+import { lazy, Suspense } from "react";
 import { ImageViewer } from "../files/ImageViewer";
 import { AudioViewer } from "../files/AudioViewer";
 import type { FileState } from "../../lib/fileHandler";
+
+const CodeViewer = lazy(() =>
+  import("../code/FileViewer").then((m) => ({ default: m.CodeViewer })),
+);
+const MarkdownViewer = lazy(() =>
+  import("../markdown/MarkdownViewer").then((m) => ({ default: m.MarkdownViewer })),
+);
 
 export function FileViewerRouter({
   fileState,
@@ -17,16 +23,16 @@ export function FileViewerRouter({
   onCodeThemeChange: (theme: string) => void;
   appTheme: "dark" | "light";
 }) {
-  if (fileLoading) {
-    return (
-      <div className="rounded-xl bg-card ring-1 ring-border p-8 animate-pulse space-y-3">
-        <div className="h-4 bg-secondary rounded w-1/3" />
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="h-3 bg-secondary rounded" style={{ width: `${50 + (i % 5) * 10}%` }} />
-        ))}
-      </div>
-    );
-  }
+  const loadingFallback = (
+    <div className="rounded-xl bg-card ring-1 ring-border p-8 animate-pulse space-y-3">
+      <div className="h-4 bg-secondary rounded w-1/3" />
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="h-3 bg-secondary rounded" style={{ width: `${50 + (i % 5) * 10}%` }} />
+      ))}
+    </div>
+  );
+
+  if (fileLoading) return loadingFallback;
 
   if (!fileState) {
     return (
@@ -41,21 +47,25 @@ export function FileViewerRouter({
   switch (fileState.mode) {
     case "code":
       return (
-        <CodeViewer
-          content={fileState.content}
-          filename={fileState.filename}
-          mode={appTheme}
-          theme={codeTheme}
-          onThemeChange={onCodeThemeChange}
-        />
+        <Suspense fallback={loadingFallback}>
+          <CodeViewer
+            content={fileState.content}
+            filename={fileState.filename}
+            mode={appTheme}
+            theme={codeTheme}
+            onThemeChange={onCodeThemeChange}
+          />
+        </Suspense>
       );
 
     case "markdown":
       return (
-        <MarkdownViewer
-          content={fileState.content}
-          filename={fileState.filename}
-        />
+        <Suspense fallback={loadingFallback}>
+          <MarkdownViewer
+            content={fileState.content}
+            filename={fileState.filename}
+          />
+        </Suspense>
       );
 
     case "pdf":

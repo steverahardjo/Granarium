@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { THEMES } from "../../components/code/FileViewer";
+import { THEMES } from "../../components/code/types";
 
 export function useCodeTheme(appTheme: "dark" | "light") {
   const [darkTheme, setDarkTheme] = useState<string>("github-dark-default");
