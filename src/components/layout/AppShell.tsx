@@ -1,4 +1,4 @@
-import { Sun, Moon, ArrowSquareOut, MagnifyingGlass } from "@phosphor-icons/react";
+import { Sun, Moon, ArrowSquareOut, MagnifyingGlass, SignOut, Info } from "@phosphor-icons/react";
 
 export function AppShell({
   input,
@@ -7,6 +7,9 @@ export function AppShell({
   theme,
   onToggleTheme,
   ghUrl,
+  authUser,
+  onLogout,
+  onOpenGuide,
 }: {
   input: string;
   onInputChange: (value: string) => void;
@@ -14,6 +17,9 @@ export function AppShell({
   theme: "dark" | "light";
   onToggleTheme: () => void;
   ghUrl: string;
+  authUser: { login: string; avatar_url: string } | null;
+  onLogout: () => void;
+  onOpenGuide: () => void;
 }) {
   return (
     <header className="sticky top-0 z-50 backdrop-blur-xl border-b border-border bg-background/80">
@@ -29,6 +35,18 @@ export function AppShell({
           />
         </form>
         <div className="flex items-center gap-3 ml-auto">
+          {authUser && (
+            <div className="flex items-center gap-2">
+              <img
+                src={authUser.avatar_url}
+                alt={authUser.login}
+                className="w-6 h-6 rounded-full ring-1 ring-border"
+              />
+              <span className="text-xs text-muted-foreground hidden sm:inline">
+                {authUser.login}
+              </span>
+            </div>
+          )}
           <a
             href={ghUrl}
             target="_blank"
@@ -38,6 +56,13 @@ export function AppShell({
           >
             <ArrowSquareOut weight="bold" className="w-4 h-4" />
           </a>
+          <button
+            onClick={onOpenGuide}
+            className="text-muted-foreground/65 hover:text-muted-foreground transition-colors duration-300"
+            title="Keyboard shortcuts (Esc)"
+          >
+            <Info weight="bold" className="w-4 h-4" />
+          </button>
           <button
             onClick={onToggleTheme}
             className="text-muted-foreground/65 hover:text-muted-foreground transition-colors duration-300"
@@ -49,6 +74,15 @@ export function AppShell({
               <Moon weight="bold" className="w-4 h-4" />
             )}
           </button>
+          {authUser && (
+            <button
+              onClick={onLogout}
+              className="text-muted-foreground/65 hover:text-muted-foreground transition-colors duration-300"
+              title="Logout"
+            >
+              <SignOut weight="bold" className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
     </header>

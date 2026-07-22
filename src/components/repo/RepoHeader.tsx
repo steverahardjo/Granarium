@@ -23,13 +23,16 @@ type RepoMeta = {
   html_url: string;
 };
 
-function StatItem({ icon, label, value }: { icon: ReactNode; label: string; value: string | number }) {
+function StatPill({ icon, value, label, accent }: { icon: ReactNode; value: string | number; label?: string; accent?: string }) {
   return (
-    <div className="flex items-center gap-2 text-muted-foreground text-sm group hover:text-foreground/75 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
-      <span className="text-muted-foreground/80 group-hover:text-foreground/70 transition-colors duration-500">{icon}</span>
-      <span className="text-foreground/75 font-medium">{value.toLocaleString()}</span>
-      <span>{label}</span>
-    </div>
+    <span
+      className="inline-flex items-center gap-1.5 text-xs font-medium rounded-full px-2.5 py-1 border transition-colors duration-300"
+      style={{ borderColor: accent ? `${accent}30` : undefined, background: accent ? `${accent}10` : undefined, color: accent ?? undefined }}
+    >
+      <span className="opacity-80">{icon}</span>
+      <span className="tabular-nums">{value.toLocaleString()}</span>
+      {label && <span className="text-muted-foreground/60 font-normal">{label}</span>}
+    </span>
   );
 }
 
@@ -59,9 +62,9 @@ function LanguageBar({ languages }: { languages: Record<string, number> }) {
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {top.map(([lang, count]) => (
-          <span key={lang} className="text-xs text-muted-foreground/80 flex items-center gap-1.5">
+          <span key={lang} className="text-[10px] text-muted-foreground/70 flex items-center gap-1.5 font-mono">
             <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: colors[lang] ?? "#6b7280" }} />
-            {lang} <span className="text-muted-foreground/70">{((count / total) * 100).toFixed(1)}%</span>
+            {lang} <span className="text-muted-foreground/50">{((count / total) * 100).toFixed(1)}%</span>
           </span>
         ))}
       </div>
@@ -73,90 +76,118 @@ export function RepoHeader({ meta, onFileSelect }: { meta: RepoMeta; onFileSelec
   const daysAgo = Math.floor(
     (Date.now() - new Date(meta.updated_at).getTime()) / (1000 * 60 * 60 * 24),
   );
+  const repoName = meta.full_name.split("/")[1] ?? meta.full_name;
 
   return (
-    <div className="relative">
-      <div className="rounded-[1.25rem] bg-card ring-1 ring-border p-[1px]">
-        <div className="rounded-[calc(1.25rem-1px)] bg-card p-6">
-          <div className="flex items-start gap-4">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-3 mb-2 flex-wrap">
-                <a
-                  href={`https://github.com/${meta.owner.login}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 group/owner"
-                >
-                  <img
-                    src={meta.owner.avatar_url}
-                    alt={meta.owner.login}
-                    className="w-5 h-5 rounded-full ring-1 ring-border"
-                  />
-                  <span className="text-muted-foreground/80 text-sm font-medium group-hover/owner:text-foreground/85 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
-                    {meta.owner.login}
-                  </span>
-                </a>
-                <span className="text-muted-foreground/65">/</span>
-                <h1 className="text-2xl font-bold text-foreground tracking-tight truncate">
-                  {meta.full_name.split("/")[1]}
-                </h1>
-                <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground/70 bg-secondary rounded-full px-2.5 py-0.5 font-medium border border-border">
-                  {meta.owner.type === "Organization" ? "ORG" : "USER"}
-                </span>
-              </div>
+    <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card via-card to-secondary/40">
+      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-primary/3 pointer-events-none" />
 
-              {meta.description && (
-                <p className="text-foreground/80 text-sm leading-relaxed mb-4 max-w-3xl">
-                  {meta.description}
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                {meta.language && (
-                  <StatItem
-                    icon={<Circle weight="fill" className="w-2.5 h-2.5" />}
-                    label=""
-                    value={meta.language}
-                  />
-                )}
-                <StatItem icon={<Star weight="bold" className="w-3.5 h-3.5" />} label="stars" value={meta.stargazers_count} />
-                <StatItem icon={<GitFork weight="bold" className="w-3.5 h-3.5" />} label="forks" value={meta.forks_count} />
-                <StatItem icon={<GitBranch weight="bold" className="w-3.5 h-3.5" />} label="branch" value={meta.default_branch} />
-                {meta.license && (
-                  onFileSelect ? (
-                    <button
-                      onClick={() => onFileSelect("LICENSE")}
-                      className="flex items-center gap-2 text-muted-foreground text-sm hover:text-foreground/75 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
-                    >
-                      <span className="text-muted-foreground/80 group-hover:text-foreground/70 transition-colors duration-500">
-                        <BookOpen weight="bold" className="w-3.5 h-3.5" />
-                      </span>
-                      <span className="text-foreground/75 font-medium">{meta.license.spdx_id}</span>
-                    </button>
-                  ) : (
-                    <StatItem icon={<BookOpen weight="bold" className="w-3.5 h-3.5" />} label="" value={meta.license.spdx_id} />
-                  )
-                )}
-                <StatItem icon={<Clock weight="bold" className="w-3.5 h-3.5" />} label={`${daysAgo}d ago`} value="" />
-              </div>
-
-              <LanguageBar languages={meta.languages} />
-
-              {meta.topics && meta.topics.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-4">
-                  {meta.topics.slice(0, 8).map((t) => (
-                    <span
-                      key={t}
-                      className="text-[11px] text-muted-foreground/75 bg-secondary rounded-md px-2 py-0.5 border border-border transition-colors duration-500 hover:text-foreground/50 hover:border-input cursor-default"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              )}
+      <div className="relative p-6">
+        <div className="flex items-start gap-5">
+          <a
+            href={`https://github.com/${meta.owner.login}`}
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 group/avatar"
+          >
+            <div className="w-14 h-14 rounded-2xl ring-1 ring-border ring-offset-2 ring-offset-background overflow-hidden bg-secondary shadow-sm transition-shadow duration-300 group-hover/avatar:shadow-md">
+              <img
+                src={meta.owner.avatar_url}
+                alt={meta.owner.login}
+                className="w-full h-full object-cover"
+              />
             </div>
+          </a>
+
+          <div className="flex-1 min-w-0 pt-0.5">
+            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+              <a
+                href={`https://github.com/${meta.owner.login}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm font-semibold text-muted-foreground/80 hover:text-foreground/85 transition-colors duration-300 tracking-tight"
+              >
+                {meta.owner.login}
+              </a>
+              <span className="text-muted-foreground/30 text-sm font-light select-none">/</span>
+              <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground/50 bg-secondary/80 rounded-md px-2 py-0.5 font-semibold border border-border/60">
+                {meta.owner.type === "Organization" ? "org" : "user"}
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight leading-tight break-words">
+              {repoName}
+            </h1>
+
+            {meta.description && (
+              <p className="text-sm text-muted-foreground/75 leading-relaxed mt-2 max-w-2xl">
+                {meta.description}
+              </p>
+            )}
           </div>
         </div>
+
+        <div className="h-px bg-gradient-to-r from-border via-border/50 to-transparent mt-5 mb-4" />
+
+        <div className="flex flex-wrap items-center gap-2">
+          {meta.language && (
+            <StatPill
+              icon={<Circle weight="fill" className="w-2 h-2" />}
+              value={meta.language}
+            />
+          )}
+          <StatPill
+            icon={<Star weight="bold" className="w-3 h-3" />}
+            value={meta.stargazers_count}
+            label="stars"
+            accent="#eab308"
+          />
+          <StatPill
+            icon={<GitFork weight="bold" className="w-3 h-3" />}
+            value={meta.forks_count}
+            label="forks"
+            accent="#60a5fa"
+          />
+          <StatPill
+            icon={<GitBranch weight="bold" className="w-3 h-3" />}
+            value={meta.default_branch}
+          />
+          {meta.license && (
+            onFileSelect ? (
+              <button
+                onClick={() => onFileSelect("LICENSE")}
+                className="inline-flex items-center gap-1.5 text-xs rounded-full px-2.5 py-1 border border-border text-muted-foreground/70 hover:text-foreground/80 hover:border-muted-foreground/30 transition-colors duration-300"
+              >
+                <BookOpen weight="bold" className="w-3 h-3" />
+                <span className="tabular-nums">{meta.license.spdx_id}</span>
+              </button>
+            ) : (
+              <StatPill
+                icon={<BookOpen weight="bold" className="w-3 h-3" />}
+                value={meta.license.spdx_id}
+              />
+            )
+          )}
+          <StatPill
+            icon={<Clock weight="bold" className="w-3 h-3" />}
+            value={daysAgo === 0 ? "today" : daysAgo === 1 ? "1d ago" : `${daysAgo}d ago`}
+          />
+        </div>
+
+        <LanguageBar languages={meta.languages} />
+
+        {meta.topics && meta.topics.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-4">
+            {meta.topics.slice(0, 8).map((t) => (
+              <span
+                key={t}
+                className="text-[10px] text-muted-foreground/60 bg-background/60 rounded-md px-2 py-0.5 border border-border/50 hover:text-muted-foreground/80 hover:border-border transition-colors duration-300 cursor-default font-medium"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
