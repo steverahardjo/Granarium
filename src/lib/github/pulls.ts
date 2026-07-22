@@ -1,4 +1,4 @@
-import { octokit } from "./server";
+import { createOctokit } from "./server";
 
 export async function getPulls(
   owner: string,
@@ -6,8 +6,10 @@ export async function getPulls(
   state: string,
   page: number,
   perPage: number,
+  token?: string,
 ) {
-  const { data, headers } = await octokit.rest.pulls.list({
+  const api = createOctokit(token);
+  const { data, headers } = await api.rest.pulls.list({
     owner,
     repo,
     state: (state || "open") as "open" | "closed" | "all",
@@ -62,8 +64,10 @@ export async function getSinglePull(
   owner: string,
   repo: string,
   pullNumber: number,
+  token?: string,
 ) {
-  const { data } = await octokit.rest.pulls.get({
+  const api = createOctokit(token);
+  const { data } = await api.rest.pulls.get({
     owner,
     repo,
     pull_number: pullNumber,
@@ -113,8 +117,10 @@ export async function getPullFiles(
   owner: string,
   repo: string,
   pullNumber: number,
+  token?: string,
 ) {
-  const { data } = await octokit.rest.pulls.listFiles({
+  const api = createOctokit(token);
+  const { data } = await api.rest.pulls.listFiles({
     owner,
     repo,
     pull_number: pullNumber,
@@ -140,8 +146,10 @@ export async function getPullCommits(
   pullNumber: number,
   page: number,
   perPage: number,
+  token?: string,
 ) {
-  const { data, headers } = await octokit.rest.pulls.listCommits({
+  const api = createOctokit(token);
+  const { data, headers } = await api.rest.pulls.listCommits({
     owner,
     repo,
     pull_number: pullNumber,

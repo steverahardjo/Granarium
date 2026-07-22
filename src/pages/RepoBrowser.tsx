@@ -20,6 +20,9 @@ export function RepoBrowser({
   onNavigateRepo,
   theme,
   onToggleTheme,
+  authUser,
+  onLogout,
+  onOpenGuide,
 }: {
   owner: string;
   repo: string;
@@ -32,6 +35,9 @@ export function RepoBrowser({
   onNavigateRepo: (owner: string, repo: string) => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
+  authUser: { login: string; avatar_url: string } | null;
+  onLogout: () => void;
+  onOpenGuide: () => void;
 }) {
   const [branch, setBranch] = useState<string>("main");
   const { codeTheme, setCodeTheme } = useCodeTheme(theme);
@@ -63,6 +69,9 @@ export function RepoBrowser({
         theme={theme}
         onToggleTheme={onToggleTheme}
         ghUrl={ghUrl}
+        authUser={authUser}
+        onLogout={onLogout}
+        onOpenGuide={onOpenGuide}
       />
 
       <main className="relative z-10 max-w-screen-2xl mx-auto px-6 py-8">

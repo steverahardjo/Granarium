@@ -1,13 +1,15 @@
-import { octokit, getDefaultBranch } from "./server";
+import { createOctokit, getDefaultBranch } from "./server";
 
 export async function getBranches(
   owner: string,
   repo: string,
   page: number,
   perPage: number,
+  token?: string,
 ) {
-  const defBranch = await getDefaultBranch(owner, repo);
-  const { data, headers } = await octokit.rest.repos.listBranches({
+  const api = createOctokit(token);
+  const defBranch = await getDefaultBranch(owner, repo, token);
+  const { data, headers } = await api.rest.repos.listBranches({
     owner,
     repo,
     page,
@@ -33,14 +35,15 @@ export async function getBranches(
   };
 }
 
-export async function getBranchesTree(owner: string, repo: string) {
-  const { data } = await octokit.rest.repos.listBranches({
+export async function getBranchesTree(owner: string, repo: string, token?: string) {
+  const api = createOctokit(token);
+  const { data } = await api.rest.repos.listBranches({
     owner,
     repo,
     per_page: 100,
   });
 
-  const defBranch = await getDefaultBranch(owner, repo);
+  const defBranch = await getDefaultBranch(owner, repo, token);
 
   const branchNames = data.map((b) => ({
     name: b.name,

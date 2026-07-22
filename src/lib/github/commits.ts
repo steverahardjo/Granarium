@@ -1,4 +1,4 @@
-import { octokit, getDefaultBranch } from "./server";
+import { createOctokit, getDefaultBranch } from "./server";
 
 export async function getCommits(
   owner: string,
@@ -6,10 +6,12 @@ export async function getCommits(
   branch: string,
   page: number,
   perPage: number,
+  token?: string,
 ) {
+  const api = createOctokit(token);
   try {
-    const sha = branch || (await getDefaultBranch(owner, repo));
-    const { data, headers } = await octokit.rest.repos.listCommits({
+    const sha = branch || (await getDefaultBranch(owner, repo, token));
+    const { data, headers } = await api.rest.repos.listCommits({
       owner,
       repo,
       sha,
@@ -48,8 +50,9 @@ export async function getCommits(
   }
 }
 
-export async function getSingleCommit(owner: string, repo: string, sha: string) {
-  const { data } = await octokit.rest.repos.getCommit({ owner, repo, ref: sha });
+export async function getSingleCommit(owner: string, repo: string, sha: string, token?: string) {
+  const api = createOctokit(token);
+  const { data } = await api.rest.repos.getCommit({ owner, repo, ref: sha });
 
   return {
     sha: data.sha,
@@ -84,8 +87,9 @@ export async function getSingleCommit(owner: string, repo: string, sha: string) 
   };
 }
 
-export async function getCommitDiff(owner: string, repo: string, sha: string) {
-  const { data } = await octokit.rest.repos.getCommit({ owner, repo, ref: sha });
+export async function getCommitDiff(owner: string, repo: string, sha: string, token?: string) {
+  const api = createOctokit(token);
+  const { data } = await api.rest.repos.getCommit({ owner, repo, ref: sha });
 
   return (data.files ?? []).map((f) => ({
     filename: f.filename,

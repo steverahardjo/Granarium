@@ -1,4 +1,4 @@
-import { octokit } from "./server";
+import { createOctokit } from "./server";
 
 export async function getIssues(
   owner: string,
@@ -6,8 +6,10 @@ export async function getIssues(
   state: string,
   page: number,
   perPage: number,
+  token?: string,
 ) {
-  const { data, headers } = await octokit.rest.issues.listForRepo({
+  const api = createOctokit(token);
+  const { data, headers } = await api.rest.issues.listForRepo({
     owner,
     repo,
     state: (state || "all") as "open" | "closed" | "all",
@@ -20,7 +22,7 @@ export async function getIssues(
   const hasNext = linkHeader.includes('rel="next"');
 
   const issues = data
-    .filter((i) => !i.pull_request) // Exclude PRs
+    .filter((i) => !i.pull_request)
     .map((i) => ({
       number: i.number,
       title: i.title,
@@ -54,8 +56,10 @@ export async function getSingleIssue(
   owner: string,
   repo: string,
   issueNumber: number,
+  token?: string,
 ) {
-  const { data } = await octokit.rest.issues.get({
+  const api = createOctokit(token);
+  const { data } = await api.rest.issues.get({
     owner,
     repo,
     issue_number: issueNumber,
@@ -96,8 +100,10 @@ export async function getIssueComments(
   issueNumber: number,
   page: number,
   perPage: number,
+  token?: string,
 ) {
-  const { data, headers } = await octokit.rest.issues.listComments({
+  const api = createOctokit(token);
+  const { data, headers } = await api.rest.issues.listComments({
     owner,
     repo,
     issue_number: issueNumber,
@@ -129,8 +135,10 @@ export async function getIssueTimeline(
   issueNumber: number,
   page: number,
   perPage: number,
+  token?: string,
 ) {
-  const { data, headers } = await octokit.rest.issues.listEventsForTimeline({
+  const api = createOctokit(token);
+  const { data, headers } = await api.rest.issues.listEventsForTimeline({
     owner,
     repo,
     issue_number: issueNumber,

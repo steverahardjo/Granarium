@@ -1,10 +1,13 @@
 import { Octokit } from "@octokit/rest";
 
-const octokit = new Octokit({
-  auth: process.env.GITHUB_TOKEN,
-  userAgent: "granarium",
-});
+export function createOctokit(token?: string): Octokit {
+  return new Octokit({
+    auth: token || process.env.GITHUB_TOKEN,
+    userAgent: "granarium",
+  });
+}
 
+const octokit = createOctokit();
 export { octokit };
 
 export type OwnerRepo = { owner: string; repo: string };
@@ -13,8 +16,9 @@ export function parseOwnerRepo(params: { owner: string; repo: string }): OwnerRe
   return { owner: params.owner, repo: params.repo };
 }
 
-export async function getDefaultBranch(owner: string, repo: string): Promise<string> {
-  const { data } = await octokit.rest.repos.get({ owner, repo });
+export async function getDefaultBranch(owner: string, repo: string, token?: string): Promise<string> {
+  const api = createOctokit(token);
+  const { data } = await api.rest.repos.get({ owner, repo });
   return data.default_branch;
 }
 

@@ -19,7 +19,18 @@ import {
   getBranches,
   getBranchesTree,
   getBranchesAndTags,
+  createOctokit,
 } from "./lib/github";
+import {
+  getAuthRedirectUrl,
+  generateState,
+  exchangeCodeForToken,
+  fetchGitHubUser,
+  createSessionCookie,
+  clearSessionCookie,
+  getSessionFromCookie,
+  getAuthToken,
+} from "./lib/auth";
 
 function apiError(message: string, status: number = 500) {
   return Response.json({ error: message }, { status });
@@ -31,6 +42,8 @@ function intParam(value: string | null | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+const STATE_COOKIE = "granarium_oauth_state";
+
 const port = Number(process.env.PORT) || 3000;
 const server = serve({
   port,
@@ -41,12 +54,125 @@ const server = serve({
       },
     },
 
+    "/api/auth/session": {
+      async GET(req) {
+        const session = getSessionFromCookie(req);
+        if (!session) return Response.json({ user: null });
+        return Response.json({
+          user: {
+            login: session.userLogin,
+            avatar_url: session.avatarUrl,
+          },
+        });
+      },
+    },
+
+    "/api/auth/login": {
+      async GET() {
+        const state = generateState();
+        const url = getAuthRedirectUrl(state);
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: url,
+            "Set-Cookie": `${STATE_COOKIE}=${state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`,
+          },
+        });
+      },
+    },
+
+    "/api/auth/callback": {
+      async GET(req) {
+        const url = new URL(req.url);
+        const code = url.searchParams.get("code");
+        const state = url.searchParams.get("state");
+
+        if (!code) return apiError("Missing code parameter", 400);
+
+        const cookie = req.headers.get("cookie") || "";
+        const stateMatch = cookie.match(new RegExp(`(?:^|;\\s*)${STATE_COOKIE}=([^;]*)`));
+        const savedState = stateMatch?.[1];
+
+        if (!state || state !== savedState) {
+          return apiError("Invalid state parameter", 400);
+        }
+
+        const token = await exchangeCodeForToken(code);
+        if (!token) return apiError("Failed to exchange code for token", 400);
+
+        const ghUser = await fetchGitHubUser(token);
+        if (!ghUser) return apiError("Failed to fetch GitHub user", 500);
+
+        const sessionCookie = createSessionCookie({
+          accessToken: token,
+          userLogin: ghUser.login,
+          avatarUrl: ghUser.avatar_url,
+        });
+
+        const clearStateCookie = `${STATE_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+
+        const headers = new Headers();
+        headers.set("Location", "/");
+        headers.append("Set-Cookie", sessionCookie);
+        headers.append("Set-Cookie", clearStateCookie);
+        return new Response(null, { status: 302, headers });
+      },
+    },
+
+    "/api/auth/logout": {
+      async GET() {
+        const headers = new Headers();
+        headers.set("Location", "/");
+        headers.append("Set-Cookie", clearSessionCookie());
+        return new Response(null, { status: 302, headers });
+      },
+    },
+
+    "/api/user/repos": {
+      async GET(req) {
+        const token = getAuthToken(req);
+        if (!token) return apiError("Not authenticated", 401);
+        try {
+          const url = new URL(req.url);
+          const page = intParam(url.searchParams.get("page"), 1);
+          const perPage = intParam(url.searchParams.get("per_page"), 30);
+          const sort = url.searchParams.get("sort") ?? "updated";
+          const api = createOctokit(token);
+          const { data, headers } = await api.rest.repos.listForAuthenticatedUser({
+            per_page: perPage,
+            page,
+            sort: sort as "created" | "updated" | "pushed" | "full_name",
+          });
+          const linkHeader = headers.link ?? "";
+          const hasNext = linkHeader.includes('rel="next"');
+          const repos = data.map((r) => ({
+            id: r.id,
+            name: r.name,
+            full_name: r.full_name,
+            description: r.description,
+            private: r.private,
+            stargazers_count: r.stargazers_count,
+            forks_count: r.forks_count,
+            language: r.language,
+            updated_at: r.updated_at,
+            html_url: r.html_url,
+            owner: { login: r.owner.login, avatar_url: r.owner.avatar_url },
+          }));
+          return Response.json({ repos, hasNext, page });
+        } catch (e: any) {
+          return apiError(e.message, e.status ?? 500);
+        }
+      },
+    },
+
     "/api/github/:owner/:repo/readme": {
       async GET(req) {
         try {
           const { owner, repo } = req.params;
-          const branch = new URL(req.url).searchParams.get("ref") ?? undefined;
-          const readme = await getRepoReadme(owner, repo, branch);
+          const url = new URL(req.url);
+          const branch = url.searchParams.get("ref") ?? undefined;
+          const token = getAuthToken(req);
+          const readme = await getRepoReadme(owner, repo, branch, token);
           if (!readme) return apiError("No README found", 404);
           return Response.json(readme);
         } catch (e: any) {
@@ -59,7 +185,8 @@ const server = serve({
       async GET(req) {
         try {
           const { owner, repo, branch } = req.params;
-          const tree = await getRepoTree(owner, repo, branch);
+          const token = getAuthToken(req);
+          const tree = await getRepoTree(owner, repo, branch, token);
           return Response.json(tree);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -78,7 +205,8 @@ const server = serve({
           const branch = segments[blobIdx + 1];
           const filePath = segments.slice(blobIdx + 2).join("/");
           if (!branch || !filePath) return apiError("File path required", 400);
-          const file = await getFileContent(owner, repo, filePath, branch);
+          const token = getAuthToken(req);
+          const file = await getFileContent(owner, repo, filePath, branch, token);
           return Response.json(file);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -90,7 +218,8 @@ const server = serve({
       async GET(req) {
         try {
           const { owner, repo, sha } = req.params;
-          const commit = await getSingleCommit(owner, repo, sha);
+          const token = getAuthToken(req);
+          const commit = await getSingleCommit(owner, repo, sha, token);
           return Response.json(commit);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -106,7 +235,8 @@ const server = serve({
           const branch = url.searchParams.get("branch") ?? "";
           const page = intParam(url.searchParams.get("page"), 1);
           const perPage = intParam(url.searchParams.get("per_page"), 30);
-          const result = await getCommits(owner, repo, branch, page, perPage);
+          const token = getAuthToken(req);
+          const result = await getCommits(owner, repo, branch, page, perPage, token);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -118,7 +248,8 @@ const server = serve({
       async GET(req) {
         try {
           const { owner, repo, sha } = req.params;
-          const diff = await getCommitDiff(owner, repo, sha);
+          const token = getAuthToken(req);
+          const diff = await getCommitDiff(owner, repo, sha, token);
           return Response.json(diff);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -135,7 +266,8 @@ const server = serve({
           const perPage = intParam(url.searchParams.get("per_page"), 30);
           const num = intParam(number, 0);
           if (!num) return apiError("Invalid issue number", 400);
-          const result = await getIssueTimeline(owner, repo, num, page, perPage);
+          const token = getAuthToken(req);
+          const result = await getIssueTimeline(owner, repo, num, page, perPage, token);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -152,7 +284,8 @@ const server = serve({
           const perPage = intParam(url.searchParams.get("per_page"), 30);
           const num = intParam(number, 0);
           if (!num) return apiError("Invalid issue number", 400);
-          const result = await getIssueComments(owner, repo, num, page, perPage);
+          const token = getAuthToken(req);
+          const result = await getIssueComments(owner, repo, num, page, perPage, token);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -166,7 +299,8 @@ const server = serve({
           const { owner, repo, number } = req.params;
           const num = intParam(number, 0);
           if (!num) return apiError("Invalid issue number", 400);
-          const issue = await getSingleIssue(owner, repo, num);
+          const token = getAuthToken(req);
+          const issue = await getSingleIssue(owner, repo, num, token);
           return Response.json(issue);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -182,7 +316,8 @@ const server = serve({
           const state = url.searchParams.get("state") ?? "all";
           const page = intParam(url.searchParams.get("page"), 1);
           const perPage = intParam(url.searchParams.get("per_page"), 30);
-          const result = await getIssues(owner, repo, state, page, perPage);
+          const token = getAuthToken(req);
+          const result = await getIssues(owner, repo, state, page, perPage, token);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -196,7 +331,8 @@ const server = serve({
           const { owner, repo, number } = req.params;
           const num = intParam(number, 0);
           if (!num) return apiError("Invalid PR number", 400);
-          const files = await getPullFiles(owner, repo, num);
+          const token = getAuthToken(req);
+          const files = await getPullFiles(owner, repo, num, token);
           return Response.json(files);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -213,7 +349,8 @@ const server = serve({
           const perPage = intParam(url.searchParams.get("per_page"), 30);
           const num = intParam(number, 0);
           if (!num) return apiError("Invalid PR number", 400);
-          const result = await getPullCommits(owner, repo, num, page, perPage);
+          const token = getAuthToken(req);
+          const result = await getPullCommits(owner, repo, num, page, perPage, token);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -227,7 +364,8 @@ const server = serve({
           const { owner, repo, number } = req.params;
           const num = intParam(number, 0);
           if (!num) return apiError("Invalid PR number", 400);
-          const pr = await getSinglePull(owner, repo, num);
+          const token = getAuthToken(req);
+          const pr = await getSinglePull(owner, repo, num, token);
           return Response.json(pr);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -243,7 +381,8 @@ const server = serve({
           const state = url.searchParams.get("state") ?? "open";
           const page = intParam(url.searchParams.get("page"), 1);
           const perPage = intParam(url.searchParams.get("per_page"), 30);
-          const result = await getPulls(owner, repo, state, page, perPage);
+          const token = getAuthToken(req);
+          const result = await getPulls(owner, repo, state, page, perPage, token);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -255,7 +394,8 @@ const server = serve({
       async GET(req) {
         try {
           const { owner, repo } = req.params;
-          const result = await getBranchesTree(owner, repo);
+          const token = getAuthToken(req);
+          const result = await getBranchesTree(owner, repo, token);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -270,7 +410,8 @@ const server = serve({
           const url = new URL(req.url);
           const page = intParam(url.searchParams.get("page"), 1);
           const perPage = intParam(url.searchParams.get("per_page"), 50);
-          const result = await getBranches(owner, repo, page, perPage);
+          const token = getAuthToken(req);
+          const result = await getBranches(owner, repo, page, perPage, token);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -282,7 +423,8 @@ const server = serve({
       async GET(req) {
         try {
           const { owner, repo } = req.params;
-          const result = await getBranchesAndTags(owner, repo);
+          const token = getAuthToken(req);
+          const result = await getBranchesAndTags(owner, repo, token);
           return Response.json(result);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
@@ -294,7 +436,8 @@ const server = serve({
       async GET(req) {
         try {
           const { owner, repo } = req.params;
-          const metadata = await getRepoMetadata(owner, repo);
+          const token = getAuthToken(req);
+          const metadata = await getRepoMetadata(owner, repo, token);
           return Response.json(metadata);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);

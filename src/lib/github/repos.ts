@@ -1,10 +1,11 @@
-import { octokit, getDefaultBranch, parseOwnerRepo } from "./server";
+import { createOctokit, getDefaultBranch } from "./server";
 
-export async function getRepoMetadata(owner: string, repo: string) {
+export async function getRepoMetadata(owner: string, repo: string, token?: string) {
+  const api = createOctokit(token);
   const [repoResult, langResult, contribResult] = await Promise.allSettled([
-    octokit.rest.repos.get({ owner, repo }),
-    octokit.rest.repos.listLanguages({ owner, repo }),
-    octokit.rest.repos.listContributors({ owner, repo, per_page: 10, anon: false }),
+    api.rest.repos.get({ owner, repo }),
+    api.rest.repos.listLanguages({ owner, repo }),
+    api.rest.repos.listContributors({ owner, repo, per_page: 10, anon: false }),
   ]);
 
   const repoData = repoResult.status === "fulfilled" ? repoResult.value.data : null;
@@ -25,9 +26,10 @@ export async function getRepoMetadata(owner: string, repo: string) {
   };
 }
 
-export async function getRepoReadme(owner: string, repo: string, ref?: string) {
+export async function getRepoReadme(owner: string, repo: string, ref?: string, token?: string) {
+  const api = createOctokit(token);
   try {
-    const { data } = await octokit.rest.repos.getReadme({
+    const { data } = await api.rest.repos.getReadme({
       owner,
       repo,
       ref,
@@ -38,11 +40,12 @@ export async function getRepoReadme(owner: string, repo: string, ref?: string) {
   }
 }
 
-export async function getRepoTree(owner: string, repo: string, branch: string) {
-  const branchData = await octokit.rest.repos.getBranch({ owner, repo, branch });
+export async function getRepoTree(owner: string, repo: string, branch: string, token?: string) {
+  const api = createOctokit(token);
+  const branchData = await api.rest.repos.getBranch({ owner, repo, branch });
   const sha = branchData.data.commit.sha;
 
-  const { data } = await octokit.rest.git.getTree({
+  const { data } = await api.rest.git.getTree({
     owner,
     repo,
     tree_sha: sha,
@@ -66,8 +69,10 @@ export async function getFileContent(
   repo: string,
   path: string,
   ref?: string,
+  token?: string,
 ) {
-  const { data } = await octokit.rest.repos.getContent({
+  const api = createOctokit(token);
+  const { data } = await api.rest.repos.getContent({
     owner,
     repo,
     path,
@@ -109,13 +114,14 @@ export async function getFileContent(
   };
 }
 
-export async function getRepoFileTree(owner: string, repo: string, branch?: string) {
-  const b = branch ?? (await getDefaultBranch(owner, repo));
-  return getRepoTree(owner, repo, b);
+export async function getRepoFileTree(owner: string, repo: string, branch?: string, token?: string) {
+  const b = branch ?? (await getDefaultBranch(owner, repo, token));
+  return getRepoTree(owner, repo, b, token);
 }
 
-export async function getTags(owner: string, repo: string) {
-  const { data } = await octokit.rest.repos.listTags({
+export async function getTags(owner: string, repo: string, token?: string) {
+  const api = createOctokit(token);
+  const { data } = await api.rest.repos.listTags({
     owner,
     repo,
     per_page: 100,
@@ -129,16 +135,17 @@ export async function getTags(owner: string, repo: string) {
   }));
 }
 
-export async function getBranchesAndTags(owner: string, repo: string) {
+export async function getBranchesAndTags(owner: string, repo: string, token?: string) {
+  const api = createOctokit(token);
   const [branches, tags] = await Promise.all([
-    octokit.rest.repos.listBranches({ owner, repo, per_page: 100 })
+    api.rest.repos.listBranches({ owner, repo, per_page: 100 })
       .then(({ data }) => data.map((b) => ({
         name: b.name,
         sha: b.commit.sha,
         kind: "branch" as const,
         protected: b.protected,
       }))),
-    octokit.rest.repos.listTags({ owner, repo, per_page: 100 })
+    api.rest.repos.listTags({ owner, repo, per_page: 100 })
       .then(({ data }) => data.map((t) => ({
         name: t.name,
         sha: t.commit.sha,
