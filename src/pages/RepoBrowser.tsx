@@ -18,6 +18,7 @@ export function RepoBrowser({
   onInputChange,
   onSearch,
   onNavigateRepo,
+  onNavigateUrl,
   theme,
   onToggleTheme,
   authUser,
@@ -33,6 +34,7 @@ export function RepoBrowser({
   onInputChange: (value: string) => void;
   onSearch: (e: React.FormEvent) => void;
   onNavigateRepo: (owner: string, repo: string) => void;
+  onNavigateUrl: (url: string) => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
   authUser: { login: string; avatar_url: string } | null;
@@ -47,6 +49,10 @@ export function RepoBrowser({
     clearSelection();
     setBranch(ref);
   }, [clearSelection]);
+
+  const handleNavigateCommit = useCallback((sha: string) => {
+    onNavigateUrl(`${owner}/${repo}/commit/${sha}`);
+  }, [owner, repo, onNavigateUrl]);
 
   const ghUrl = repoMeta?.html_url ?? `https://github.com/${owner}/${repo}`;
 
@@ -96,7 +102,7 @@ export function RepoBrowser({
         </section>
 
         <section className="animate-fade-up mb-8 px-1" style={{ animationDelay: "0.05s", animationFillMode: "both" }}>
-          <LatestCommitBar owner={owner} repo={repo} branch={branch} />
+          <LatestCommitBar owner={owner} repo={repo} branch={branch} onNavigateCommit={handleNavigateCommit} />
         </section>
 
         <div className="grid grid-cols-[300px_1fr] gap-8 animate-fade-up" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>

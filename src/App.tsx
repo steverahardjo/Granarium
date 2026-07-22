@@ -5,6 +5,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RepoBrowser } from "./pages/RepoBrowser";
 import { PullRequestPage } from "./pages/PullRequestPage";
+import { CommitPage } from "./pages/CommitPage";
 import { useApi } from "./lib/useApi";
 import { useKeyboardGuide, type ShortcutContext } from "./lib/hooks/useKeyboardGuide";
 import { ShortcutOverlay } from "./components/ui/ShortcutOverlay";
@@ -16,9 +17,34 @@ function parseRoute(input: string): {
   owner: string;
   repo: string;
   pullNumber: number | null;
+  commitSha: string | null;
 } | null {
-  const trimmed = input.trim();
+  let trimmed = input.trim();
   if (!trimmed) return null;
+
+  const ghMatch = trimmed.match(
+    /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+(?:\/[\w.-]+)*?)(?:\/(pull|commit|tree)\/([\w.-]+(?:\/[\w.-]+)*))?(?:\/.*)?$/,
+  );
+  if (ghMatch) {
+    const owner = ghMatch[1]!;
+    const repoPath = ghMatch[2]!;
+    const action = ghMatch[3];
+    const actionId = ghMatch[4];
+
+    const repo = repoPath;
+    if (action === "pull" && actionId) {
+      const num = parseInt(actionId, 10);
+      if (Number.isFinite(num) && num > 0) {
+        return { owner, repo, pullNumber: num, commitSha: null };
+      }
+    }
+    if (action === "commit" && actionId) {
+      if (actionId.length >= 7) {
+        return { owner, repo, pullNumber: null, commitSha: actionId };
+      }
+    }
+    return { owner, repo, pullNumber: null, commitSha: null };
+  }
 
   const parts = trimmed.split("/");
   if (parts.length < 2) return null;
@@ -29,16 +55,23 @@ function parseRoute(input: string): {
   if (parts.length >= 4 && parts[2] === "pull") {
     const num = parseInt(parts[3]!, 10);
     if (Number.isFinite(num) && num > 0) {
-      return { owner, repo, pullNumber: num };
+      return { owner, repo, pullNumber: num, commitSha: null };
     }
   }
 
-  return { owner, repo, pullNumber: null };
+  if (parts.length >= 4 && parts[2] === "commit") {
+    const rest = parts.slice(3).join("/");
+    if (rest.length >= 7) {
+      return { owner, repo, pullNumber: null, commitSha: rest };
+    }
+  }
+
+  return { owner, repo, pullNumber: null, commitSha: null };
 }
 
 function App() {
   const [input, setInput] = useState("facebook/react");
-  const [route, setRoute] = useState<{ owner: string; repo: string; pullNumber: number | null } | null>(null);
+  const [route, setRoute] = useState<{ owner: string; repo: string; pullNumber: number | null; commitSha: string | null } | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [authUser, setAuthUser] = useState<{ login: string; avatar_url: string } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -105,8 +138,16 @@ function App() {
   }, [input]);
 
   const navigateToRepo = useCallback((owner: string, repo: string) => {
-    setRoute({ owner, repo, pullNumber: null });
+    setRoute({ owner, repo, pullNumber: null, commitSha: null });
     setInput(`${owner}/${repo}`);
+  }, []);
+
+  const navigateToUrl = useCallback((url: string) => {
+    const parsed = parseRoute(url);
+    if (parsed) {
+      setRoute(parsed);
+      setInput(url);
+    }
   }, []);
 
   const goHome = useCallback(() => {
@@ -185,6 +226,18 @@ function App() {
       );
     }
 
+    if (route.commitSha !== null) {
+      return (
+        <CommitPage
+          owner={route.owner}
+          repo={route.repo}
+          sha={route.commitSha}
+          theme={theme}
+          onBack={() => navigateToRepo(route.owner, route.repo)}
+        />
+      );
+    }
+
     return (
       <RepoBrowser
         owner={route.owner}
@@ -196,6 +249,7 @@ function App() {
         onInputChange={setInput}
         onSearch={handleSearch}
         onNavigateRepo={navigateToRepo}
+        onNavigateUrl={navigateToUrl}
         theme={theme}
         onToggleTheme={toggleTheme}
         authUser={authUser}
@@ -206,7 +260,7 @@ function App() {
   }, [
     authChecked, loggedIn, route, authUser, statusCode,
     metaLoading, metaError, repoMeta, input, theme,
-    handleSearch, navigateToRepo, goHome, toggleTheme, handleLogout, toggleGuide,
+    handleSearch, navigateToRepo, navigateToUrl, goHome, toggleTheme, handleLogout, toggleGuide,
   ]);
 
   return (

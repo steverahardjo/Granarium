@@ -366,7 +366,10 @@ function FileDiffSection({
                 options={{
                   theme,
                   themeType: mode,
+                  diffStyle: "split",
                   overflow: "scroll",
+                  diffIndicators: "bars",
+                  lineDiffType: "word",
                   enableGutterUtility: true,
                   lineHoverHighlight: "line",
                   onGutterUtilityClick: (range: SelectedLineRange) => {

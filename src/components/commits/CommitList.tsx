@@ -28,16 +28,11 @@ function timeAgo(dateStr: string): string {
   return `${months}mo ago`;
 }
 
-export function CommitCard({ commit }: { commit: Commit }) {
+export function CommitCard({ commit, onClick }: { commit: Commit; onClick?: () => void }) {
   const subject = commit.message.split("\n")[0] ?? commit.message;
 
-  return (
-    <a
-      href={commit.html_url}
-      target="_blank"
-      rel="noreferrer"
-      className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-secondary/50 hover:bg-muted hover:ring-1 hover:ring-border transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] text-xs min-w-0"
-    >
+  const inner = (
+    <>
       <span className="flex-1 min-w-0 font-medium text-foreground/80 truncate">
         {subject}
       </span>
@@ -73,11 +68,33 @@ export function CommitCard({ commit }: { commit: Commit }) {
           <span className="text-red-400/60 tabular-nums">−{commit.stats.deletions}</span>
         </span>
       )}
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        onClick={onClick}
+        className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-secondary/50 hover:bg-muted hover:ring-1 hover:ring-border transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] text-xs min-w-0 w-full text-left"
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return (
+    <a
+      href={commit.html_url}
+      target="_blank"
+      rel="noreferrer"
+      className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-secondary/50 hover:bg-muted hover:ring-1 hover:ring-border transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] text-xs min-w-0"
+    >
+      {inner}
     </a>
   );
 }
 
-export function LatestCommitBar({ owner, repo, branch }: { owner: string; repo: string; branch?: string }) {
+export function LatestCommitBar({ owner, repo, branch, onNavigateCommit }: { owner: string; repo: string; branch?: string; onNavigateCommit?: (sha: string) => void }) {
   const [commit, setCommit] = useState<Commit | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -131,15 +148,24 @@ export function LatestCommitBar({ owner, repo, branch }: { owner: string; repo: 
         <span className="font-semibold text-muted-foreground/65 uppercase tracking-[0.08em] text-[10px] shrink-0">
           Latest
         </span>
-        <a
-          href={commit.html_url}
-          target="_blank"
-          rel="noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          className="flex-1 min-w-0 font-medium text-foreground/80 truncate hover:text-foreground transition-colors"
+        <span
+          onClick={(e) => {
+            e.stopPropagation();
+            if (onNavigateCommit) onNavigateCommit(commit.sha);
+          }}
+          className="flex-1 min-w-0 font-medium text-foreground/80 truncate hover:text-foreground transition-colors text-left cursor-pointer"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.stopPropagation();
+              e.preventDefault();
+              if (onNavigateCommit) onNavigateCommit(commit.sha);
+            }
+          }}
         >
           {subject}
-        </a>
+        </span>
         <span className="font-mono text-[11px] text-muted-foreground/65 shrink-0" title={commit.sha}>
           {commit.sha.slice(0, 7)}
         </span>
@@ -172,13 +198,13 @@ export function LatestCommitBar({ owner, repo, branch }: { owner: string; repo: 
       </button>
 
       <Overlay open={showOverlay} onClose={() => setShowOverlay(false)} title="Commits" maxWidth="max-w-2xl">
-        <InfiniteCommitList owner={owner} repo={repo} branch={branch} />
+        <InfiniteCommitList owner={owner} repo={repo} branch={branch} onNavigateCommit={onNavigateCommit} />
       </Overlay>
     </>
   );
 }
 
-export function InfiniteCommitList({ owner, repo, branch }: { owner: string; repo: string; branch?: string }) {
+export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { owner: string; repo: string; branch?: string; onNavigateCommit?: (sha: string) => void }) {
   const [commits, setCommits] = useState<Commit[]>([]);
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(true);
@@ -256,7 +282,11 @@ export function InfiniteCommitList({ owner, repo, branch }: { owner: string; rep
 
       <div className="space-y-1">
         {commits.map((c) => (
-          <CommitCard key={c.sha} commit={c} />
+          <CommitCard
+            key={c.sha}
+            commit={c}
+            onClick={onNavigateCommit ? () => onNavigateCommit(c.sha) : undefined}
+          />
         ))}
       </div>
 
