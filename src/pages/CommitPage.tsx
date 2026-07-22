@@ -2,84 +2,155 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { PatchDiff } from "@pierre/diffs/react";
 import { CodeViewer } from "../components/code/FileViewer";
 import { ViewerToolbar } from "../components/code/ViewerToolbar";
+import { FileTree, useFileTree } from "@pierre/trees/react";
+import type { FileTreeRowDecorationContext } from "@pierre/trees";
 import { useApi } from "../lib/useApi";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
-import {
-  GitCommit,
-  ArrowLeft,
-  CaretRight,
-  File,
-  FilePlus,
-  FileMinus,
-  FileDashed,
-} from "@phosphor-icons/react";
+import { ensurePatchHeaders } from "../components/code/utils";
+import { GitCommit, ArrowLeft } from "@phosphor-icons/react";
+import type { CommitFile, CommitData } from "./types/commit";
 
-interface CommitFile {
-  filename: string;
-  status: string;
-  additions: number;
-  deletions: number;
-  changes: number;
-  patch: string | null;
-  previous_filename: string | null;
-  raw_url: string;
-  blob_url: string;
+const GIT_STATUS_MAP: Record<string, "added" | "deleted" | "renamed" | "modified"> = {
+  added: "added",
+  removed: "deleted",
+  renamed: "renamed",
+  modified: "modified",
+};
+
+const TREE_STYLE_DARK = {
+  colorScheme: "dark",
+  "--trees-bg-override": "oklch(20.5% 0 0)",
+  "--trees-fg-override": "oklch(98.5% 0 0)",
+  "--trees-fg-muted-override": "oklch(75% 0 0)",
+  "--trees-bg-muted-override": "oklch(26.9% 0 0)",
+  "--trees-search-fg-override": "oklch(85% 0 0)",
+  "--trees-search-bg-override": "oklch(20% 0 0)",
+  "--trees-border-color-override": "oklch(100% 0 0 / 0.12)",
+  "--trees-selected-fg-override": "oklch(97% 0.04 250)",
+  "--trees-selected-bg-override": "oklch(35% 0.08 250)",
+  "--trees-selected-border-color-override": "oklch(65% 0.2 250)",
+  "--trees-selected-focused-border-color-override": "oklch(75% 0.2 250)",
+  "--trees-focus-ring-color-override": "oklch(70% 0.15 250)",
+  "--trees-font-family-override": "var(--font-sans, inherit)",
+  "--trees-font-size-override": "12px",
+  "--trees-density-override": "0.92",
+  "--trees-item-margin-x-override": "4px",
+  "--trees-padding-inline-override": "8px",
+} as React.CSSProperties;
+
+const TREE_STYLE_LIGHT = {
+  colorScheme: "light",
+  "--trees-bg-override": "oklch(98.5% 0 0)",
+  "--trees-fg-override": "oklch(14.5% 0 0)",
+  "--trees-fg-muted-override": "oklch(45% 0 0)",
+  "--trees-bg-muted-override": "oklch(96% 0 0)",
+  "--trees-search-fg-override": "oklch(30% 0 0)",
+  "--trees-search-bg-override": "oklch(100% 0 0)",
+  "--trees-border-color-override": "oklch(92% 0 0)",
+  "--trees-selected-fg-override": "oklch(20% 0.08 250)",
+  "--trees-selected-bg-override": "oklch(92% 0.06 250)",
+  "--trees-selected-border-color-override": "oklch(65% 0.15 250)",
+  "--trees-selected-focused-border-color-override": "oklch(55% 0.2 250)",
+  "--trees-focus-ring-color-override": "oklch(50% 0.15 250)",
+  "--trees-font-family-override": "var(--font-sans, inherit)",
+  "--trees-font-size-override": "12px",
+  "--trees-density-override": "0.92",
+  "--trees-item-margin-x-override": "4px",
+  "--trees-padding-inline-override": "8px",
+} as React.CSSProperties;
+
+function statusToGitStatus(status: string): "added" | "deleted" | "renamed" | "modified" | undefined {
+  return GIT_STATUS_MAP[status];
 }
 
-interface CommitData {
-  sha: string;
-  message: string;
-  author: { name?: string; email?: string; date?: string } | null;
-  committer: {
-    name?: string; email?: string; date?: string;
-    avatar_url?: string; login?: string;
-  } | null;
-  stats: { additions: number; deletions: number; total: number } | null;
-  files: CommitFile[];
-  parents: { sha: string; html_url?: string }[];
-  html_url: string;
+function makeRowDecoration(
+  files: CommitFile[],
+): (ctx: FileTreeRowDecorationContext) => { text: string } | null {
+  const byPath = new Map(files.map((f) => [f.filename, f]));
+  return (ctx) => {
+    const file = byPath.get(ctx.item.path);
+    if (!file) return null;
+    const parts: string[] = [];
+    if (file.additions > 0) parts.push(`+${file.additions}`);
+    if (file.deletions > 0) parts.push(`\u2212${file.deletions}`);
+    return parts.length ? { text: parts.join(" ") } : null;
+  };
 }
 
-interface TreeNode {
-  name: string;
-  path: string;
-  isDir: boolean;
-  children: TreeNode[];
-  file?: CommitFile;
-}
+function CommitTreeSidebar({
+  commit,
+  loading,
+  onSelectFile,
+  appTheme,
+}: {
+  commit: CommitData | null;
+  loading: boolean;
+  onSelectFile: (path: string) => void;
+  appTheme: "dark" | "light";
+}) {
+  const paths = useMemo(() => commit?.files?.map((f) => f.filename) ?? [], [commit?.files]);
 
-function buildFileTree(files: CommitFile[]): TreeNode[] {
-  const root: TreeNode[] = [];
-  for (const file of files) {
-    const parts = file.filename.split("/");
-    let current = root;
-    for (let i = 0; i < parts.length; i++) {
-      const name = parts[i]!;
-      const isLast = i === parts.length - 1;
-      let node = current.find((n) => n.name === name);
-      if (!node) {
-        node = {
-          name,
-          path: parts.slice(0, i + 1).join("/"),
-          isDir: !isLast,
-          children: [],
-          file: isLast ? file : undefined,
-        };
-        current.push(node);
-      }
-      current = node.children;
-    }
-  }
-  return sortTree(root);
-}
+  const gitStatus = useMemo(
+    () =>
+      commit?.files
+        ?.map((f) => {
+          const status = statusToGitStatus(f.status);
+          return status ? { path: f.filename, status } : null;
+        })
+        .filter(Boolean) as { path: string; status: "added" | "deleted" | "renamed" | "modified" }[] | undefined,
+    [commit?.files],
+  );
 
-function sortTree(nodes: TreeNode[]): TreeNode[] {
-  return nodes
-    .map((n) => ({ ...n, children: sortTree(n.children) }))
-    .sort((a, b) => {
-      if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
+  const rowDecoration = useMemo(
+    () => (commit?.files ? makeRowDecoration(commit.files) : undefined),
+    [commit?.files],
+  );
+
+  const handleSelectionChange = useCallback(
+    (selected: readonly string[]) => {
+      if (selected.length > 0) onSelectFile(selected[0]!);
+    },
+    [onSelectFile],
+  );
+
+  const treeStyle = appTheme === "dark" ? TREE_STYLE_DARK : TREE_STYLE_LIGHT;
+
+  const { model } = useFileTree({
+    paths,
+    sort: "default",
+    gitStatus,
+    renderRowDecoration: rowDecoration,
+    onSelectionChange: handleSelectionChange,
+  });
+
+  return (
+    <aside className="w-[220px] shrink-0 border-r border-border bg-card/40 overflow-hidden flex flex-col">
+      <div className="sticky top-0 z-10 px-3 py-2 border-b border-border/60 bg-card/60 backdrop-blur-sm shrink-0">
+        <h3 className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-[0.12em]">
+          Files
+        </h3>
+        {commit && (
+          <span className="text-[10px] text-muted-foreground/50 font-mono">
+            {commit.files.length} · +{commit.stats?.additions ?? 0}/\u2212{commit.stats?.deletions ?? 0}
+          </span>
+        )}
+      </div>
+
+      {loading && (
+        <div className="p-3 space-y-1.5 animate-pulse">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="h-3 bg-secondary rounded" style={{ width: `${60 + (i % 4) * 15}%` }} />
+          ))}
+        </div>
+      )}
+
+      <div className="flex-1 min-h-0">
+        {!loading && (
+          <FileTree model={model} className="h-full" style={treeStyle} />
+        )}
+      </div>
+    </aside>
+  );
 }
 
 export function CommitPage({
@@ -96,7 +167,7 @@ export function CommitPage({
   onBack: () => void;
 }) {
   const commitUrl = `/api/github/${owner}/${repo}/commits/${sha}`;
-  const { data: commit, loading, error } = useApi<CommitData>(commitUrl);
+  const { data: commit, loading } = useApi<CommitData>(commitUrl);
 
   const { codeTheme, setCodeTheme } = useCodeTheme(appTheme);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -104,12 +175,6 @@ export function CommitPage({
   const [viewMode, setViewMode] = useState<"diff" | "single">("diff");
   const [fileContents, setFileContents] = useState<Map<string, string>>(new Map());
   const [contentLoading, setContentLoading] = useState(false);
-  const [expandedDirs, setExpandedDirs] = useState<Set<string>>(new Set([""]));
-
-  const fileTree = useMemo(
-    () => (commit?.files ? buildFileTree(commit.files) : []),
-    [commit?.files],
-  );
 
   const selected = useMemo(
     () => commit?.files?.find((f) => f.filename === selectedFile) ?? null,
@@ -117,15 +182,6 @@ export function CommitPage({
   );
 
   const fileContent = selectedFile ? fileContents.get(selectedFile) ?? null : null;
-
-  const toggleDir = useCallback((path: string) => {
-    setExpandedDirs((prev) => {
-      const next = new Set(prev);
-      if (next.has(path)) next.delete(path);
-      else next.add(path);
-      return next;
-    });
-  }, []);
 
   useEffect(() => {
     if (!selectedFile) return;
@@ -183,34 +239,12 @@ export function CommitPage({
       </header>
 
       <div className="flex-1 flex min-h-0">
-        <aside className="w-[220px] shrink-0 border-r border-border bg-card/40 overflow-y-auto">
-          <div className="sticky top-0 z-10 px-3 py-2 border-b border-border/60 bg-card/60 backdrop-blur-sm">
-            <h3 className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-[0.12em]">
-              Files
-            </h3>
-            {commit && (
-              <span className="text-[10px] text-muted-foreground/50 font-mono">
-                {commit.files.length} · +{commit.stats?.additions ?? 0}/−{commit.stats?.deletions ?? 0}
-              </span>
-            )}
-          </div>
-
-          {loading && (
-            <div className="p-3 space-y-1.5 animate-pulse">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-3 bg-secondary rounded" style={{ width: `${60 + (i % 4) * 15}%` }} />
-              ))}
-            </div>
-          )}
-
-          <TreeNodes
-            nodes={fileTree}
-            expandedDirs={expandedDirs}
-            onToggleDir={toggleDir}
-            selectedFile={selectedFile}
-            onSelectFile={setSelectedFile}
-          />
-        </aside>
+        <CommitTreeSidebar
+          commit={commit}
+          loading={loading}
+          onSelectFile={setSelectedFile}
+          appTheme={appTheme}
+        />
 
         <main className="flex-1 min-w-0 overflow-hidden flex flex-col bg-background">
           {selectedFile ? (
@@ -265,95 +299,4 @@ export function CommitPage({
       </div>
     </div>
   );
-}
-
-function TreeNodes({
-  nodes,
-  expandedDirs,
-  onToggleDir,
-  selectedFile,
-  onSelectFile,
-  depth = 0,
-}: {
-  nodes: TreeNode[];
-  expandedDirs: Set<string>;
-  onToggleDir: (path: string) => void;
-  selectedFile: string | null;
-  onSelectFile: (path: string) => void;
-  depth?: number;
-}) {
-  return (
-    <>
-      {nodes.map((node) => (
-        <div key={node.path}>
-          {node.isDir ? (
-            <>
-              <button
-                onClick={() => onToggleDir(node.path)}
-                className="w-full flex items-center gap-1 px-2 py-1 text-left hover:bg-muted/30 transition-colors"
-                style={{ paddingLeft: `${8 + depth * 12}px` }}
-              >
-                <CaretRight
-                  weight="bold"
-                  className={`w-3 h-3 text-muted-foreground/40 shrink-0 transition-transform ${
-                    expandedDirs.has(node.path) ? "rotate-90" : ""
-                  }`}
-                />
-                <span className="text-[11px] text-muted-foreground/65 font-medium truncate">
-                  {node.name}
-                </span>
-              </button>
-              {expandedDirs.has(node.path) && (
-                <TreeNodes
-                  nodes={node.children}
-                  expandedDirs={expandedDirs}
-                  onToggleDir={onToggleDir}
-                  selectedFile={selectedFile}
-                  onSelectFile={onSelectFile}
-                  depth={depth + 1}
-                />
-              )}
-            </>
-          ) : (
-            <button
-              onClick={() => onSelectFile(node.path)}
-              className={`w-full flex items-center gap-1 px-2 py-1 text-left transition-colors ${
-                selectedFile === node.path
-                  ? "bg-accent/15 text-foreground"
-                  : "hover:bg-muted/30 text-muted-foreground/65"
-              }`}
-              style={{ paddingLeft: `${8 + depth * 12}px` }}
-            >
-              {node.file && statusIcon(node.file.status)}
-              <span className="text-[11px] truncate">{node.name}</span>
-              {node.file && (
-                <span className="ml-auto text-[9px] font-mono text-muted-foreground/50 tabular-nums shrink-0">
-                  {node.file.additions > 0 && (
-                    <span className="text-emerald-400/70">+{node.file.additions}</span>
-                  )}
-                  {node.file.deletions > 0 && (
-                    <span className="text-red-400/60 ml-1">−{node.file.deletions}</span>
-                  )}
-                </span>
-              )}
-            </button>
-          )}
-        </div>
-      ))}
-    </>
-  );
-}
-
-function statusIcon(s: string) {
-  switch (s) {
-    case "added": return <FilePlus weight="bold" className="w-3 h-3 text-emerald-400/70 shrink-0" />;
-    case "removed": return <FileMinus weight="bold" className="w-3 h-3 text-red-400/60 shrink-0" />;
-    case "renamed": return <FileDashed weight="bold" className="w-3 h-3 text-amber-400/70 shrink-0" />;
-    default: return <File weight="bold" className="w-3 h-3 text-muted-foreground/60 shrink-0" />;
-  }
-}
-
-function ensurePatchHeaders(patch: string, filename: string): string {
-  if (patch.startsWith("diff --git") || patch.startsWith("--- ")) return patch;
-  return `--- a/${filename}\n+++ b/${filename}\n${patch}`;
 }

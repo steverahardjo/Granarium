@@ -121,3 +121,8 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+export function ensurePatchHeaders(patch: string, filename: string): string {
+  if (patch.startsWith("diff --git") || patch.startsWith("--- ")) return patch;
+  return `--- a/${filename}\n+++ b/${filename}\n${patch}`;
+}
