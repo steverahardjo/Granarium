@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { GithubLogo, FolderOpen, Lock, Star, GitFork, Circle, Info } from "@phosphor-icons/react";
+import { FolderOpen, Lock, Star, GitFork, Circle, Info } from "@phosphor-icons/react";
 import { Listbox, ListboxButton, ListboxOptions, ListboxOption } from "@headlessui/react";
 
 interface Repo {

@@ -1,4 +1,5 @@
-import { GithubLogo, ArrowRight } from "@phosphor-icons/react";
+import { ArrowRight } from "@phosphor-icons/react";
+import githubSvg from "../github.svg";
 
 export function LoginPage({
   onContinueWithoutLogin,
@@ -12,7 +13,7 @@ export function LoginPage({
         <div className="bg-card border border-border rounded-2xl p-8 animate-fade-up">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-xl bg-accent/20 flex items-center justify-center">
-              <GithubLogo weight="fill" className="w-5 h-5 text-accent-foreground" />
+              <img src={githubSvg} alt="GitHub" className="w-5 h-5" />
             </div>
             <h1 className="text-xl font-semibold text-foreground tracking-tight">
               Granarium
@@ -31,7 +32,7 @@ export function LoginPage({
               href="/api/auth/login"
               className="flex items-center justify-center gap-3 w-full bg-foreground text-background hover:bg-foreground/90 rounded-xl px-5 py-3 text-sm font-medium transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]"
             >
-              <GithubLogo weight="fill" className="w-5 h-5" />
+              <img src={githubSvg} alt="GitHub" className="w-5 h-5" />
               Login with GitHub
               <ArrowRight weight="bold" className="w-3.5 h-3.5" />
             </a>
