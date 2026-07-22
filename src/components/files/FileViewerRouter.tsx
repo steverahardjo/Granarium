@@ -1,4 +1,5 @@
 import { CodeViewer } from "../code/FileViewer";
+import { MarkdownViewer } from "../markdown/MarkdownViewer";
 import { ImageViewer } from "../files/ImageViewer";
 import { AudioViewer } from "../files/AudioViewer";
 import type { FileState } from "../../lib/fileHandler";
@@ -46,6 +47,14 @@ export function FileViewerRouter({
           mode={appTheme}
           theme={codeTheme}
           onThemeChange={onCodeThemeChange}
+        />
+      );
+
+    case "markdown":
+      return (
+        <MarkdownViewer
+          content={fileState.content}
+          filename={fileState.filename}
         />
       );
 

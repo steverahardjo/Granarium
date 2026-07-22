@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { RepoHeader } from "../components/repo/RepoHeader";
 import { LatestCommitBar } from "../components/commits/CommitList";
 import { BranchTagSelector } from "../components/repo/BranchTagSelector";
@@ -44,6 +44,10 @@ export function RepoBrowser({
   const [branch, setBranch] = useState<string>("main");
   const { codeTheme, setCodeTheme } = useCodeTheme(theme);
   const { fileState, fileLoading, handleFileSelect, clearSelection } = useFileSelection(owner, repo, branch);
+
+  useEffect(() => {
+    handleFileSelect("README.md");
+  }, [owner, repo, branch]);
 
   const handleBranchChange = useCallback((ref: string) => {
     clearSelection();

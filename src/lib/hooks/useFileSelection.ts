@@ -45,7 +45,7 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
   useEffect(() => {
     if (!selectedFile || !branch) return;
     const viewMode = getFileViewMode(selectedFile, owner, repo, branch);
-    if (viewMode.mode !== "code") return;
+    if (viewMode.mode !== "code" && viewMode.mode !== "markdown") return;
 
     const controller = new AbortController();
     fileAbortRef.current?.abort();
@@ -64,7 +64,7 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
           setFileState({
             content: data.content,
             filename: data.name ?? selectedFile.split("/").pop() ?? selectedFile,
-            mode: "code",
+            mode: viewMode.mode,
           });
         }
         setFileLoading(false);

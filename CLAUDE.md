@@ -1,4 +1,6 @@
 
+- **NEVER run `bun run dev` or start the dev server unless the user explicitly asks you to.** Build verification should use `bun build` or static analysis only.
+
 Default to using Bun instead of Node.js.
 
 - Use `bun <file>` instead of `node <file>` or `ts-node <file>`

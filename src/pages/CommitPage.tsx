@@ -1,13 +1,15 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { PatchDiff } from "@pierre/diffs/react";
 import { CodeViewer } from "../components/code/FileViewer";
 import { ViewerToolbar } from "../components/code/ViewerToolbar";
 import { FileTree, useFileTree } from "@pierre/trees/react";
+import { prepareFileTreeInput } from "@pierre/trees";
 import type { FileTreeRowDecorationContext } from "@pierre/trees";
 import { useApi } from "../lib/useApi";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { ensurePatchHeaders } from "../components/code/utils";
 import { GitCommit, ArrowLeft } from "@phosphor-icons/react";
+import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
 import type { CommitFile, CommitData } from "./types/commit";
 
 const GIT_STATUS_MAP: Record<string, "added" | "deleted" | "renamed" | "modified"> = {
@@ -59,24 +61,6 @@ const TREE_STYLE_LIGHT = {
   "--trees-padding-inline-override": "8px",
 } as React.CSSProperties;
 
-function statusToGitStatus(status: string): "added" | "deleted" | "renamed" | "modified" | undefined {
-  return GIT_STATUS_MAP[status];
-}
-
-function makeRowDecoration(
-  files: CommitFile[],
-): (ctx: FileTreeRowDecorationContext) => { text: string } | null {
-  const byPath = new Map(files.map((f) => [f.filename, f]));
-  return (ctx) => {
-    const file = byPath.get(ctx.item.path);
-    if (!file) return null;
-    const parts: string[] = [];
-    if (file.additions > 0) parts.push(`+${file.additions}`);
-    if (file.deletions > 0) parts.push(`\u2212${file.deletions}`);
-    return parts.length ? { text: parts.join(" ") } : null;
-  };
-}
-
 function CommitTreeSidebar({
   commit,
   loading,
@@ -90,21 +74,33 @@ function CommitTreeSidebar({
 }) {
   const paths = useMemo(() => commit?.files?.map((f) => f.filename) ?? [], [commit?.files]);
 
+  const preparedInput = useMemo(
+    () => (paths.length > 0 ? prepareFileTreeInput(paths, { sort: "default" }) : undefined),
+    [paths],
+  );
+
   const gitStatus = useMemo(
     () =>
       commit?.files
         ?.map((f) => {
-          const status = statusToGitStatus(f.status);
+          const status = GIT_STATUS_MAP[f.status];
           return status ? { path: f.filename, status } : null;
         })
         .filter(Boolean) as { path: string; status: "added" | "deleted" | "renamed" | "modified" }[] | undefined,
     [commit?.files],
   );
 
-  const rowDecoration = useMemo(
-    () => (commit?.files ? makeRowDecoration(commit.files) : undefined),
-    [commit?.files],
-  );
+  const filesRef = useRef(commit?.files ?? []);
+  filesRef.current = commit?.files ?? [];
+
+  const rowDecoration = useCallback((ctx: FileTreeRowDecorationContext) => {
+    const file = filesRef.current.find((f) => f.filename === ctx.item.path);
+    if (!file) return null;
+    const parts: string[] = [];
+    if (file.additions > 0) parts.push(`+${file.additions}`);
+    if (file.deletions > 0) parts.push(`\u2212${file.deletions}`);
+    return parts.length ? { text: parts.join(" ") } : null;
+  }, []);
 
   const handleSelectionChange = useCallback(
     (selected: readonly string[]) => {
@@ -116,12 +112,20 @@ function CommitTreeSidebar({
   const treeStyle = appTheme === "dark" ? TREE_STYLE_DARK : TREE_STYLE_LIGHT;
 
   const { model } = useFileTree({
-    paths,
-    sort: "default",
-    gitStatus,
+    paths: [],
     renderRowDecoration: rowDecoration,
     onSelectionChange: handleSelectionChange,
   });
+
+  useEffect(() => {
+    if (preparedInput) {
+      model.resetPaths({ preparedInput });
+    }
+  }, [model, preparedInput]);
+
+  useEffect(() => {
+    model.setGitStatus(gitStatus);
+  }, [model, gitStatus]);
 
   return (
     <aside className="w-[220px] shrink-0 border-r border-border bg-card/40 overflow-hidden flex flex-col">
@@ -145,9 +149,7 @@ function CommitTreeSidebar({
       )}
 
       <div className="flex-1 min-h-0">
-        {!loading && (
-          <FileTree model={model} className="h-full" style={treeStyle} />
-        )}
+        <FileTree model={model} className="h-full" style={treeStyle} />
       </div>
     </aside>
   );
@@ -203,6 +205,8 @@ export function CommitPage({
       .finally(() => { if (!cancelled) setContentLoading(false); });
     return () => { cancelled = true; };
   }, [selectedFile, sha, owner, repo, fileContents]);
+
+  const isMarkdownFile = selectedFile?.toLowerCase().endsWith(".md") ?? false;
 
   return (
     <div className="h-screen bg-background text-foreground flex flex-col">
@@ -262,13 +266,19 @@ export function CommitPage({
                   }}
                 />
               ) : viewMode === "single" && fileContent ? (
-                <CodeViewer
-                  content={fileContent}
-                  filename={selectedFile}
-                  mode={appTheme}
-                  theme={codeTheme}
-                  onThemeChange={setCodeTheme}
-                />
+                isMarkdownFile ? (
+                  <div className="md-renderer rounded-xl bg-card ring-1 ring-border p-6 m-4">
+                    <MarkdownRenderer content={fileContent} />
+                  </div>
+                ) : (
+                  <CodeViewer
+                    content={fileContent}
+                    filename={selectedFile}
+                    mode={appTheme}
+                    theme={codeTheme}
+                    onThemeChange={setCodeTheme}
+                  />
+                )
               ) : contentLoading ? (
                 <div className="p-6 space-y-2 animate-pulse">
                   {Array.from({ length: 12 }).map((_, i) => (

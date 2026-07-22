@@ -1,4 +1,4 @@
-export type FileViewMode = "code" | "pdf" | "image" | "audio" | "binary";
+export type FileViewMode = "code" | "markdown" | "pdf" | "image" | "audio" | "binary";
 
 export interface FileViewResult {
   mode: FileViewMode;
@@ -13,6 +13,8 @@ export type FileState = {
   pdfUrl?: string;
   rawUrl?: string;
 } | null;
+
+const MARKDOWN_EXTENSIONS = new Set([".md", ".mdx", ".markdown"]);
 
 const IMAGE_EXTENSIONS = new Set([
   ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".bmp", ".tiff", ".tif",
@@ -46,6 +48,10 @@ export function getFileViewMode(
   const lower = path.toLowerCase();
   const ext = lower.includes(".") ? lower.slice(lower.lastIndexOf(".")) : "";
   const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`;
+
+  if (MARKDOWN_EXTENSIONS.has(ext)) {
+    return { mode: "markdown", filename };
+  }
 
   if (lower.endsWith(PDF_EXT)) {
     return { mode: "pdf", url: rawUrl, filename };
@@ -81,5 +87,5 @@ export function getFileViewMode(
 }
 
 export function shouldFetchContent(mode: FileViewMode): boolean {
-  return mode === "code";
+  return mode === "code" || mode === "markdown";
 }
