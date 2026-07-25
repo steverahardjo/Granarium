@@ -53,3 +53,18 @@ export function parseRoute(input: string): {
 
   return { owner, repo, pullNumber: null, commitSha: null };
 }
+
+export function routeToPath(route: {
+  owner: string;
+  repo: string;
+  pullNumber: number | null;
+  commitSha: string | null;
+}): string {
+  let path = `/${route.owner}/${route.repo}`;
+  if (route.pullNumber !== null) {
+    path += `/pull/${route.pullNumber}`;
+  } else if (route.commitSha !== null) {
+    path += `/commit/${route.commitSha}`;
+  }
+  return path;
+}

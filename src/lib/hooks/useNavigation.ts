@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { parseRoute } from "../parseRoute";
+import { parseRoute, routeToPath } from "../parseRoute";
 
 export function useNavigation(
   input: string,
@@ -9,12 +9,17 @@ export function useNavigation(
   const handleSearch = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     const parsed = parseRoute(input);
-    if (parsed) setRoute(parsed);
+    if (parsed) {
+      setRoute(parsed);
+      window.history.pushState({}, "", routeToPath(parsed));
+    }
   }, [input, setRoute]);
 
   const navigateToRepo = useCallback((owner: string, repo: string) => {
-    setRoute({ owner, repo, pullNumber: null, commitSha: null });
+    const route = { owner, repo, pullNumber: null, commitSha: null };
+    setRoute(route);
     setInput(`${owner}/${repo}`);
+    window.history.pushState({}, "", `/${owner}/${repo}`);
   }, [setRoute, setInput]);
 
   const navigateToUrl = useCallback((url: string) => {
@@ -22,11 +27,13 @@ export function useNavigation(
     if (parsed) {
       setRoute(parsed);
       setInput(url);
+      window.history.pushState({}, "", routeToPath(parsed));
     }
   }, [setRoute, setInput]);
 
   const goHome = useCallback(() => {
     setRoute(null);
+    window.history.pushState({}, "", "/");
   }, [setRoute]);
 
   return { handleSearch, navigateToRepo, navigateToUrl, goHome };

@@ -1,5 +1,5 @@
 import { ArrowRight } from "@phosphor-icons/react";
-import githubSvg from "../github.svg";
+import githubSvg from "../../public/github.svg";
 
 export function LoginPage({
   onContinueWithoutLogin,

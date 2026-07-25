@@ -265,7 +265,7 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
     setError(null);
     try {
       const b = branch ?? "main";
-      const params = new URLSearchParams({ page: String(pageNum), per_page: "20" });
+      const params = new URLSearchParams({ page: String(pageNum), per_page: "50" });
       const isSearch = message.length > 0;
       const category = isSearch ? "commits" : "commits";
 

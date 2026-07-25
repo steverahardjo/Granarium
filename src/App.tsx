@@ -7,6 +7,7 @@ import { RepoBrowser } from "./pages/RepoBrowser";
 import { AuthGate } from "./components/layout/AuthGate";
 import { useApi } from "./lib/useApi";
 import { setAuthFlag } from "./lib/cache";
+import { parseRoute } from "./lib/parseRoute";
 import { useKeyboardGuide, type ShortcutContext } from "./lib/hooks/useKeyboardGuide";
 import { useNavigation } from "./lib/hooks/useNavigation";
 import { useEscapeGuide } from "./lib/hooks/useEscapeGuide";
@@ -41,6 +42,38 @@ function App() {
   const { handleSearch, navigateToRepo, navigateToUrl, goHome } = useNavigation(input, setInput, setRoute);
 
   useEscapeGuide(guideOpen, toggleGuide, closeGuide);
+
+  useEffect(() => {
+    const path = window.location.pathname;
+    if (path === "/" || path === "") return;
+    if (path.startsWith("/api/")) return;
+
+    const parsed = parseRoute(path.slice(1));
+    if (parsed) {
+      setRoute(parsed);
+      setInput(`${parsed.owner}/${parsed.repo}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      if (path === "/" || path === "") {
+        setRoute(null);
+        return;
+      }
+      if (path.startsWith("/api/")) return;
+
+      const parsed = parseRoute(path.slice(1));
+      if (parsed) {
+        setRoute(parsed);
+        setInput(`${parsed.owner}/${parsed.repo}`);
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   const activeShortcutContext: ShortcutContext = useMemo(() => {
     if (!loggedIn) return "global";
