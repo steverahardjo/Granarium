@@ -8,10 +8,12 @@ import { AuthGate } from "./components/layout/AuthGate";
 import { useApi } from "./lib/useApi";
 import { setAuthFlag } from "./lib/cache";
 import { parseRoute } from "./lib/parseRoute";
+import { devtoolsClient } from "./devtools/eventClient";
 import { useKeyboardGuide, type ShortcutContext } from "./lib/hooks/useKeyboardGuide";
 import { useNavigation } from "./lib/hooks/useNavigation";
 import { useEscapeGuide } from "./lib/hooks/useEscapeGuide";
 import { ShortcutOverlay } from "./components/ui/ShortcutOverlay";
+import { ErrorBoundary, ErrorPage } from "./components/ui/ErrorPage";
 import "./index.css";
 
 const PullRequestPage = lazy(() =>
@@ -75,6 +77,14 @@ function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
+  useEffect(() => {
+    devtoolsClient.emit("route-state", {
+      route,
+      pathname: window.location.pathname,
+      input,
+    });
+  }, [route, input]);
+
   const activeShortcutContext: ShortcutContext = useMemo(() => {
     if (!loggedIn) return "global";
     if (route) return "repo";
@@ -121,6 +131,7 @@ function App() {
   };
 
   return (
+    <ErrorBoundary>
     <AuthGate authChecked={authChecked}>
       {!loggedIn ? (
         <LoginPage onContinueWithoutLogin={() => setLoggedIn(true)} />
@@ -191,6 +202,7 @@ function App() {
         onClose={closeGuide}
       />
     </AuthGate>
+    </ErrorBoundary>
   );
 }
 

@@ -5,6 +5,7 @@ import { BranchTagSelector } from "../components/repo/BranchTagSelector";
 import { FileTreePanel } from "../components/files/FileTreePanel";
 import { FileViewerRouter } from "../components/files/FileViewerRouter";
 import { AppShell } from "../components/layout/AppShell";
+import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { useFileSelection } from "../lib/hooks/useFileSelection";
 
@@ -43,7 +44,7 @@ export function RepoBrowser({
 }) {
   const [branch, setBranch] = useState<string>("main");
   const { codeTheme, setCodeTheme } = useCodeTheme(theme);
-  const { fileState, fileLoading, handleFileSelect, clearSelection } = useFileSelection(owner, repo, branch);
+  const { fileState, fileLoading, fileError, handleFileSelect, clearSelection } = useFileSelection(owner, repo, branch);
 
   useEffect(() => {
     handleFileSelect("README.md");
@@ -124,25 +125,47 @@ export function RepoBrowser({
 
             <div className="rounded-2xl bg-card ring-1 ring-border p-[1px] flex-1 min-h-0">
               <div className="rounded-[calc(1rem-1px)] bg-card p-3 h-full flex flex-col min-h-0">
-                <FileTreePanel
-                  owner={owner}
-                  repo={repo}
-                  branch={branch}
-                  onFileSelect={handleFileSelect}
-                />
+                <ErrorBoundary
+                  fallback={
+                    <div className="p-4 text-center text-sm text-muted-foreground/60">
+                      File tree failed to load.
+                    </div>
+                  }
+                >
+                  <FileTreePanel
+                    owner={owner}
+                    repo={repo}
+                    branch={branch}
+                    onFileSelect={handleFileSelect}
+                  />
+                </ErrorBoundary>
               </div>
             </div>
           </aside>
 
           <div className="flex flex-col gap-6 min-w-0">
             <div className="min-h-[400px] min-w-0">
-              <FileViewerRouter
-                fileState={fileState}
-                fileLoading={fileLoading}
-                codeTheme={codeTheme}
-                onCodeThemeChange={setCodeTheme}
-                appTheme={theme}
-              />
+              {fileError && (
+                <div className="rounded-xl bg-red-400/[0.04] border border-red-400/10 p-4 text-sm text-red-400/80 mb-4">
+                  Failed to load file: {fileError}
+                </div>
+              )}
+              <ErrorBoundary
+                fallback={
+                  <ErrorPage
+                    variant="error"
+                    message="The file viewer encountered an error. Try selecting a different file or refreshing."
+                  />
+                }
+              >
+                <FileViewerRouter
+                  fileState={fileState}
+                  fileLoading={fileLoading}
+                  codeTheme={codeTheme}
+                  onCodeThemeChange={setCodeTheme}
+                  appTheme={theme}
+                />
+              </ErrorBoundary>
             </div>
           </div>
         </div>

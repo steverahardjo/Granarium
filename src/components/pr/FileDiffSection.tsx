@@ -41,11 +41,13 @@ export function FileDiffSection({
   mode,
   theme,
   onThemeChange,
+  wrapEnabled,
 }: {
   file: PullFile;
   mode: "dark" | "light";
   theme: ThemeId;
   onThemeChange: (t: string) => void;
+  wrapEnabled?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -108,7 +110,7 @@ export function FileDiffSection({
                   theme,
                   themeType: mode,
                   diffStyle: "split",
-                  overflow: "scroll",
+                  overflow: wrapEnabled ? "wrap" : "scroll",
                   diffIndicators: "bars",
                   lineDiffType: "word",
                   enableGutterUtility: true,

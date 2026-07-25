@@ -6,12 +6,14 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [fileState, setFileState] = useState<FileState>(null);
   const [fileLoading, setFileLoading] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
   const fileAbortRef = useRef<AbortController | null>(null);
 
   const handleFileSelect = useCallback((path: string) => {
     fileAbortRef.current?.abort();
     setSelectedFile(path);
     setFileLoading(false);
+    setFileError(null);
 
     const viewMode = getFileViewMode(path, owner, repo, branch);
 
@@ -54,6 +56,7 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
 
     setFileLoading(true);
     setFileState(null);
+    setFileError(null);
 
     cachedFetch<{ type: string; content?: string; name?: string }>(
       `/api/github/${owner}/${repo}/blob/${branch}/${selectedFile}`,
@@ -73,6 +76,7 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
       })
       .catch((e) => {
         if (!controller.signal.aborted && e.name !== "AbortError") {
+          setFileError(e.message);
           setFileState(null);
           setSelectedFile(null);
           setFileLoading(false);
@@ -86,6 +90,7 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
     selectedFile,
     fileState,
     fileLoading,
+    fileError,
     handleFileSelect,
     clearSelection,
   };

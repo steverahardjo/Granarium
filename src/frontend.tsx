@@ -5,14 +5,23 @@
  * It is included in `src/index.html`.
  */
 
-import { StrictMode } from "react";
+import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+
+const DevtoolsProvider = lazy(() =>
+  import("./devtools/DevtoolsProvider").then((m) => ({ default: m.DevtoolsProvider })),
+);
 
 const elem = document.getElementById("root")!;
 const app = (
   <StrictMode>
     <App />
+    {process.env.NODE_ENV !== "production" && (
+      <Suspense>
+        <DevtoolsProvider />
+      </Suspense>
+    )}
   </StrictMode>
 );
 

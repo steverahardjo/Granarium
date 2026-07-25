@@ -11,6 +11,7 @@ import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { ensurePatchHeaders } from "../components/code/utils";
 import { GitCommit, ArrowLeft } from "@phosphor-icons/react";
 import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
+import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
 import type { CommitFile, CommitData } from "./types/commit";
 
 const GIT_STATUS_MAP: Record<string, "added" | "deleted" | "renamed" | "modified"> = {
@@ -170,7 +171,7 @@ export function CommitPage({
   onBack: () => void;
 }) {
   const commitUrl = `/api/github/${owner}/${repo}/commits/${sha}`;
-  const { data: commit, loading } = useApi<CommitData>(commitUrl, { cache: "commit_detail" });
+  const { data: commit, loading, error: commitError, statusCode } = useApi<CommitData>(commitUrl, { cache: "commit_detail" });
 
   const { codeTheme, setCodeTheme } = useCodeTheme(appTheme);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -178,6 +179,7 @@ export function CommitPage({
   const [viewMode, setViewMode] = useState<"diff" | "single">("diff");
   const [fileContents, setFileContents] = useState<Map<string, string>>(new Map());
   const [contentLoading, setContentLoading] = useState(false);
+  const [contentError, setContentError] = useState<string | null>(null);
 
   const selected = useMemo(
     () => commit?.files?.find((f) => f.filename === selectedFile) ?? null,
@@ -191,6 +193,7 @@ export function CommitPage({
     if (fileContents.has(selectedFile)) return;
     let cancelled = false;
     setContentLoading(true);
+    setContentError(null);
     cachedFetch<{ type: string; content: string; name: string; encoding: string }>(
       `/api/github/${owner}/${repo}/blob/${sha}/${selectedFile}`,
       "blob",
@@ -204,14 +207,40 @@ export function CommitPage({
           });
         }
       })
-      .catch(() => {})
+      .catch((e) => { if (!cancelled) setContentError(e.message); })
       .finally(() => { if (!cancelled) setContentLoading(false); });
     return () => { cancelled = true; };
   }, [selectedFile, sha, owner, repo, fileContents]);
 
   const isMarkdownFile = selectedFile?.toLowerCase().endsWith(".md") ?? false;
 
+  if (commitError || (!loading && !commit && statusCode && statusCode !== 200)) {
+    return (
+      <ErrorBoundary>
+        <div className="min-h-screen bg-background flex flex-col">
+          <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-border shrink-0">
+            <div className="px-3 sm:px-5 py-2 flex items-center gap-3">
+              <button
+                onClick={onBack}
+                className="flex items-center gap-1.5 text-sm text-muted-foreground/70 hover:text-foreground transition-colors shrink-0"
+              >
+                <ArrowLeft weight="bold" className="w-4 h-4" />
+                <span className="hidden sm:inline">{owner}/{repo}</span>
+              </button>
+            </div>
+          </header>
+          <ErrorPage
+            variant={statusCode === 404 ? "not-found-commit" : "error"}
+            detail={commitError ?? undefined}
+            onBack={onBack}
+          />
+        </div>
+      </ErrorBoundary>
+    );
+  }
+
   return (
+    <ErrorBoundary>
     <div className="h-screen bg-background text-foreground flex flex-col">
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-border shrink-0">
         <div className="px-3 sm:px-5 py-2 flex items-center gap-3">
@@ -311,5 +340,6 @@ export function CommitPage({
         </main>
       </div>
     </div>
+    </ErrorBoundary>
   );
 }
