@@ -6,6 +6,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { RepoBrowser } from "./pages/RepoBrowser";
 import { AuthGate } from "./components/layout/AuthGate";
 import { useApi } from "./lib/useApi";
+import { setAuthFlag } from "./lib/cache";
 import { useKeyboardGuide, type ShortcutContext } from "./lib/hooks/useKeyboardGuide";
 import { useNavigation } from "./lib/hooks/useNavigation";
 import { useEscapeGuide } from "./lib/hooks/useEscapeGuide";
@@ -59,6 +60,9 @@ function App() {
         if (data.user) {
           setAuthUser(data.user);
           setLoggedIn(true);
+          setAuthFlag(true);
+        } else {
+          setAuthFlag(false);
         }
         setAuthChecked(true);
       })
@@ -68,7 +72,7 @@ function App() {
   const apiUrl = route
     ? `/api/github/${route.owner}/${route.repo}`
     : null;
-  const { data: repoMeta, statusCode, loading: metaLoading, error: metaError } = useApi<any>(apiUrl);
+  const { data: repoMeta, statusCode, loading: metaLoading, error: metaError } = useApi<any>(apiUrl, { cache: "repo_meta" });
 
   const toggleTheme = () => {
     setTheme((prev) => {

@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { getFileViewMode, type FileState } from "../fileHandler";
+import { cachedFetch } from "../cachedFetch";
 
 export function useFileSelection(owner: string, repo: string, branch: string) {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -54,11 +55,12 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
     setFileLoading(true);
     setFileState(null);
 
-    fetch(`/api/github/${owner}/${repo}/blob/${branch}/${selectedFile}`, {
-      signal: controller.signal,
-    })
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((data) => {
+    cachedFetch<{ type: string; content?: string; name?: string }>(
+      `/api/github/${owner}/${repo}/blob/${branch}/${selectedFile}`,
+      "blob",
+      { signal: controller.signal },
+    )
+      .then(({ data }) => {
         if (controller.signal.aborted) return;
         if (data.type === "file" && data.content) {
           setFileState({

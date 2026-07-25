@@ -9,6 +9,7 @@
     "build": "bun run build.ts"
   },
   "dependencies": {
+    "@internationalized/date": "^3.12.2",
     "@octokit/rest": "^22.0.1",
     "@phosphor-icons/react": "^2.1.10",
     "@pierre/diffs": "^1.2.12",
@@ -24,6 +25,7 @@
     "marked": "^18.0.7",
     "mdast-util-to-hast": "^13.2.1",
     "react": "^19",
+    "react-aria-components": "^1.19.0",
     "react-dom": "^19",
     "rehype-raw": "^7.0.0",
     "rehype-sanitize": "^6.0.0",

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { GitBranch, TreeStructure } from "@phosphor-icons/react";
+import { cachedFetch } from "../../lib/cachedFetch";
 
 const BRANCH_COLORS = [
   "#818cf8", "#c084fc", "#e879f9", "#f472b6", "#fb7185",
@@ -141,11 +142,13 @@ export function BranchTreeView({
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/github/${owner}/${repo}/branches/tree`)
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((d) => {
-        setBranches(d.branches ?? []);
-        setDefaultBranch(d.default_branch ?? "main");
+    cachedFetch<{ branches: BranchInfo[]; default_branch: string }>(
+      `/api/github/${owner}/${repo}/branches/tree`,
+      "branches",
+    )
+      .then(({ data }) => {
+        setBranches(data.branches ?? []);
+        setDefaultBranch(data.default_branch ?? "main");
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));

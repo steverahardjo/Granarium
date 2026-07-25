@@ -56,6 +56,51 @@ export async function getCommits(
   }
 }
 
+export async function searchCommits(
+  owner: string,
+  repo: string,
+  query: string,
+  page: number,
+  perPage: number,
+  token?: string,
+) {
+  const api = createOctokit(token);
+  try {
+    const q = `repo:${owner}/${repo} ${query}`;
+    const { data } = await api.rest.search.commits({
+      q,
+      page,
+      per_page: perPage,
+    });
+
+    const hasNext = data.items.length === perPage && data.total_count > page * perPage;
+
+    const commits = data.items.map((c) => ({
+      sha: c.sha,
+      message: c.commit.message,
+      author: {
+        name: c.commit.author?.name,
+        email: c.commit.author?.email,
+        date: c.commit.author?.date,
+      },
+      committer: {
+        name: c.commit.committer?.name,
+        email: c.commit.committer?.email,
+        date: c.commit.committer?.date,
+        avatar_url: c.author?.avatar_url,
+        login: c.author?.login,
+      },
+      stats: null,
+      html_url: c.html_url,
+      parents: c.parents.map((p) => ({ sha: p.sha, html_url: p.html_url })),
+    }));
+
+    return { commits, hasNext, page };
+  } catch {
+    return { commits: [], hasNext: false, page };
+  }
+}
+
 export async function getSingleCommit(owner: string, repo: string, sha: string, token?: string) {
   const api = createOctokit(token);
   const { data } = await api.rest.repos.getCommit({ owner, repo, ref: sha });

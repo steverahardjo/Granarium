@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useApi } from "../lib/useApi";
+import { cachedFetch } from "../lib/cachedFetch";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { GitPullRequest, ArrowLeft } from "@phosphor-icons/react";
 import { PRHeader } from "../components/pr/PRHeader";
@@ -25,7 +26,7 @@ export function PullRequestPage({
   const pullUrl = `/api/github/${owner}/${repo}/pulls/${pullNumber}`;
   const filesUrl = `/api/github/${owner}/${repo}/pulls/${pullNumber}/files`;
 
-  const { data: pr, loading: prLoading, error: prError } = useApi<PullData>(pullUrl);
+  const { data: pr, loading: prLoading, error: prError } = useApi<PullData>(pullUrl, { cache: "pulls" });
   const [files, setFiles] = useState<PullFile[]>([]);
   const [filesLoading, setFilesLoading] = useState(false);
   const [filesError, setFilesError] = useState<string | null>(null);
@@ -37,9 +38,8 @@ export function PullRequestPage({
     if (filesFetched.current) return;
     filesFetched.current = true;
     setFilesLoading(true);
-    fetch(filesUrl)
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((data) => setFiles(data))
+    cachedFetch<PullFile[]>(filesUrl, "pulls")
+      .then(({ data }) => setFiles(data))
       .catch((e) => setFilesError(e.message))
       .finally(() => setFilesLoading(false));
   }, [filesUrl]);

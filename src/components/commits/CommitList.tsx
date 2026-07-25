@@ -1,6 +1,24 @@
-import { GitCommit, Clock, CaretRight, Spinner, MagnifyingGlass, Funnel, X } from "@phosphor-icons/react";
+import { GitCommit, Clock, CaretRight, Spinner, MagnifyingGlass, Funnel, X, CalendarDots } from "@phosphor-icons/react";
 import { useRef, useCallback, useEffect, useState, useMemo } from "react";
 import { Overlay } from "../ui/Overlay";
+import { cachedFetch } from "../../lib/cachedFetch";
+import {
+  Calendar,
+  CalendarCell,
+  CalendarGrid,
+  CalendarGridBody,
+  CalendarGridHeader,
+  CalendarHeaderCell,
+  DateInput,
+  DatePicker,
+  DateSegment,
+  Group,
+  Heading,
+  Label,
+  Popover,
+  type DateValue,
+  type CalendarDate,
+} from "react-aria-components";
 
 type Commit = {
   sha: string;
@@ -114,15 +132,12 @@ export function LatestCommitBar({ owner, repo, branch, onNavigateCommit }: { own
     setLoading(true);
     setError(null);
     const b = branch ?? "main";
-    fetch(
+    cachedFetch<{ commits: Commit[] }>(
       `/api/github/${owner}/${repo}/commits?branch=${b}&page=1&per_page=1`,
+      "commits",
       { signal: controller.signal },
     )
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
+      .then(({ data }) => {
         if (!controller.signal.aborted && data.commits?.length) {
           setCommit(data.commits[0]);
         }
@@ -219,23 +234,29 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
   const [hasNext, setHasNext] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchInput, setSearchInput] = useState("");
+  const [messageFilter, setMessageFilter] = useState("");
   const [authorFilter, setAuthorFilter] = useState("");
-  const [authorInput, setAuthorInput] = useState("");
-  const [dateDays, setDateDays] = useState<number | null>(null);
+  const [sinceDate, setSinceDate] = useState<DateValue | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const observerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sinceParam = useMemo(() => {
-    if (dateDays == null) return undefined;
-    const d = new Date();
-    d.setDate(d.getDate() - dateDays);
-    return d.toISOString();
-  }, [dateDays]);
+    if (!sinceDate) return undefined;
+    return sinceDate.toDate("UTC").toISOString();
+  }, [sinceDate]);
 
-  const fetchCommits = useCallback(async (pageNum: number, author: string, since?: string) => {
+  const parseSearch = useCallback((input: string) => {
+    const trimmed = input.trim();
+    if (trimmed.startsWith("@")) {
+      return { author: trimmed.slice(1), message: "" };
+    }
+    return { author: "", message: trimmed };
+  }, []);
+
+  const fetchCommits = useCallback(async (pageNum: number, author: string, message: string, since?: string) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -244,15 +265,23 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
     setError(null);
     try {
       const b = branch ?? "main";
-      const params = new URLSearchParams({ branch: b, page: String(pageNum), per_page: "20" });
-      if (author) params.set("author", author);
-      if (since) params.set("since", since);
-      const res = await fetch(
+      const params = new URLSearchParams({ page: String(pageNum), per_page: "20" });
+      const isSearch = message.length > 0;
+      const category = isSearch ? "commits" : "commits";
+
+      if (isSearch) {
+        params.set("q", message);
+      } else {
+        params.set("branch", b);
+        if (author) params.set("author", author);
+        if (since) params.set("since", since);
+      }
+
+      const { data } = await cachedFetch<{ commits: Commit[]; hasNext: boolean }>(
         `/api/github/${owner}/${repo}/commits?${params}`,
+        category,
         { signal: controller.signal },
       );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
       if (controller.signal.aborted) return;
       setCommits((prev) => (pageNum === 1 ? data.commits : [...prev, ...data.commits]));
       setHasNext(data.hasNext);
@@ -264,43 +293,39 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
     }
   }, [owner, repo, branch]);
 
-  const applyFilters = useCallback(() => {
-    setAuthorFilter(authorInput);
+  const applySearch = useCallback(() => {
+    const { author, message } = parseSearch(searchInput);
+    setAuthorFilter(author);
+    setMessageFilter(message);
     setCommits([]);
     setPage(1);
     setHasNext(true);
-  }, [authorInput]);
+  }, [searchInput, parseSearch]);
 
   const clearFilters = useCallback(() => {
-    setAuthorInput("");
+    setSearchInput("");
     setAuthorFilter("");
-    setDateDays(null);
+    setMessageFilter("");
+    setSinceDate(null);
     setCommits([]);
     setPage(1);
     setHasNext(true);
   }, []);
 
-  const handleAuthorKeyDown = useCallback((e: React.KeyboardEvent) => {
+  const handleSearchKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      applyFilters();
+      applySearch();
     }
-  }, [applyFilters]);
+  }, [applySearch]);
 
   useEffect(() => {
     setCommits([]);
     setPage(1);
     setHasNext(true);
-    fetchCommits(1, authorFilter, sinceParam);
+    fetchCommits(1, authorFilter, messageFilter, sinceParam);
     return () => abortRef.current?.abort();
-  }, [authorFilter, sinceParam, fetchCommits]);
-
-  const handleDateChange = useCallback((days: number | null) => {
-    setDateDays(days);
-    setCommits([]);
-    setPage(1);
-    setHasNext(true);
-  }, []);
+  }, [authorFilter, messageFilter, sinceParam, fetchCommits]);
 
   useEffect(() => {
     const sentinel = observerRef.current;
@@ -309,16 +334,16 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
     const obs = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting && hasNext && !loading) {
-          fetchCommits(page + 1, authorFilter, sinceParam);
+          fetchCommits(page + 1, authorFilter, messageFilter, sinceParam);
         }
       },
       { root, rootMargin: "100px" },
     );
     obs.observe(sentinel);
     return () => obs.disconnect();
-  }, [hasNext, loading, page, fetchCommits, authorFilter, sinceParam]);
+  }, [hasNext, loading, page, fetchCommits, authorFilter, messageFilter, sinceParam]);
 
-  const hasActiveFilters = authorFilter || dateDays != null;
+  const hasActiveFilters = authorFilter || messageFilter || sinceDate != null;
 
   return (
     <div ref={scrollRef} className="max-h-[60vh] overflow-y-auto">
@@ -352,43 +377,100 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
           <div className="space-y-2 p-2 rounded-lg bg-secondary/30 ring-1 ring-border/40">
             <div className="flex items-center gap-2">
               <div className="flex-1 relative">
-                <MagnifyingGlass weight="bold" className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/50" />
+                <MagnifyingGlass weight="bold" className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/50 z-10" />
                 <input
                   type="text"
-                  value={authorInput}
-                  onChange={(e) => setAuthorInput(e.target.value)}
-                  onKeyDown={handleAuthorKeyDown}
-                  placeholder="Author name or username…"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder="Search messages, or @username for author…"
                   className="w-full bg-secondary border border-border rounded-md pl-7 pr-3 py-1.5 text-[11px] text-foreground/85 placeholder:text-muted-foreground/40 focus:outline-none focus:border-input transition-colors font-mono"
                 />
               </div>
               <button
-                onClick={applyFilters}
+                onClick={applySearch}
                 className="text-[10px] px-2.5 py-1.5 rounded-md bg-accent/20 text-accent-foreground hover:bg-accent/30 transition-colors shrink-0 font-medium"
               >
                 Apply
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {DATE_PRESETS.map((p) => {
-                const active = (p.days ?? null) === dateDays ||
-                  (p.value === null && dateDays === null);
-                return (
+            <DatePicker
+              value={sinceDate}
+              onChange={(v) => setSinceDate(v)}
+              granularity="day"
+            >
+              <Label className="text-[10px] text-muted-foreground/60 uppercase tracking-[0.08em] font-medium">
+                Since date
+              </Label>
+              <Group className="flex items-center gap-2 rounded-md bg-secondary border border-border px-2.5 py-1.5 text-[11px] text-foreground/85 focus-within:border-input transition-colors font-mono cursor-pointer">
+                <CalendarDots weight="bold" className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0" />
+                <DateInput className="flex gap-0.5">
+                  {(segment) => (
+                    <DateSegment
+                      segment={segment}
+                      className="data-[placeholder]:text-muted-foreground/40 tabular-nums focus:outline-none focus:text-accent-foreground rounded-sm focus:bg-accent/10"
+                    />
+                  )}
+                </DateInput>
+                {sinceDate && (
                   <button
-                    key={p.label}
-                    onClick={() => handleDateChange("days" in p ? p.days : null)}
-                    className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors ${
-                      active
-                        ? "bg-accent/20 text-accent-foreground border-accent/30"
-                        : "border-border/50 text-muted-foreground/60 hover:text-muted-foreground hover:border-border"
-                    }`}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      setSinceDate(null);
+                    }}
+                    className="ml-auto shrink-0 text-muted-foreground/40 hover:text-muted-foreground"
                   >
-                    {p.label}
+                    <X weight="bold" className="w-3 h-3" />
                   </button>
-                );
-              })}
-            </div>
+                )}
+              </Group>
+              <Popover
+                UNSTABLE_portalContainer={document.body}
+                className="mt-1 z-[9999] rounded-lg bg-card ring-1 ring-border shadow-xl p-3 animate-in fade-in slide-in-from-top-2 duration-200"
+                placement="bottom start"
+                offset={4}
+              >
+                <Calendar
+                  className="text-xs"
+                  visibleDuration={{ months: 1 }}
+                >
+                  <header className="flex items-center justify-between mb-2">
+                    <button
+                      slot="previous"
+                      className="text-muted-foreground/50 hover:text-muted-foreground p-1"
+                    >
+                      <CaretRight weight="bold" className="w-3 h-3 rotate-180" />
+                    </button>
+                    <Heading className="text-[11px] font-semibold text-foreground/80 tabular-nums" />
+                    <button
+                      slot="next"
+                      className="text-muted-foreground/50 hover:text-muted-foreground p-1"
+                    >
+                      <CaretRight weight="bold" className="w-3 h-3" />
+                    </button>
+                  </header>
+                  <CalendarGrid className="w-full border-collapse" weekdayStyle="short">
+                    <CalendarGridHeader>
+                      {(day) => (
+                        <CalendarHeaderCell className="text-[10px] font-medium text-muted-foreground/50 uppercase pb-1 px-0.5">
+                          {day}
+                        </CalendarHeaderCell>
+                      )}
+                    </CalendarGridHeader>
+                    <CalendarGridBody>
+                      {(date) => (
+                        <CalendarCell
+                          date={date}
+                          className="relative w-7 h-7 flex items-center justify-center text-[11px] tabular-nums rounded cursor-pointer text-foreground/70 hover:bg-accent/20 data-[outside-month]:text-muted-foreground/25 data-[selected]:bg-accent/30 data-[selected]:text-accent-foreground data-[disabled]:text-muted-foreground/15 data-[today]:ring-1 data-[today]:ring-border/50 transition-colors"
+                        />
+                      )}
+                    </CalendarGridBody>
+                  </CalendarGrid>
+                </Calendar>
+              </Popover>
+            </DatePicker>
 
             {hasActiveFilters && (
               <button

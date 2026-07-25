@@ -6,6 +6,7 @@ import { FileTree, useFileTree } from "@pierre/trees/react";
 import { prepareFileTreeInput } from "@pierre/trees";
 import type { FileTreeRowDecorationContext } from "@pierre/trees";
 import { useApi } from "../lib/useApi";
+import { cachedFetch } from "../lib/cachedFetch";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { ensurePatchHeaders } from "../components/code/utils";
 import { GitCommit, ArrowLeft } from "@phosphor-icons/react";
@@ -169,7 +170,7 @@ export function CommitPage({
   onBack: () => void;
 }) {
   const commitUrl = `/api/github/${owner}/${repo}/commits/${sha}`;
-  const { data: commit, loading } = useApi<CommitData>(commitUrl);
+  const { data: commit, loading } = useApi<CommitData>(commitUrl, { cache: "commit_detail" });
 
   const { codeTheme, setCodeTheme } = useCodeTheme(appTheme);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -190,13 +191,15 @@ export function CommitPage({
     if (fileContents.has(selectedFile)) return;
     let cancelled = false;
     setContentLoading(true);
-    fetch(`/api/github/${owner}/${repo}/blob/${sha}/${selectedFile}`)
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((d) => {
+    cachedFetch<{ type: string; content: string; name: string; encoding: string }>(
+      `/api/github/${owner}/${repo}/blob/${sha}/${selectedFile}`,
+      "blob",
+    )
+      .then(({ data }) => {
         if (!cancelled) {
           setFileContents((prev) => {
             const next = new Map(prev);
-            next.set(selectedFile, d.content ?? "");
+            next.set(selectedFile, data.content ?? "");
             return next;
           });
         }

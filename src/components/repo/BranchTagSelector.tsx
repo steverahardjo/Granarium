@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { GitBranch, Tag, CaretDown, Circle } from "@phosphor-icons/react";
+import { cachedFetch } from "../../lib/cachedFetch";
 
 type RefItem = {
   name: string;
@@ -19,12 +20,15 @@ function useRefs(owner: string, repo: string) {
     setLoading(true);
     setError(null);
 
-    fetch(`/api/github/${owner}/${repo}/refs`, { signal: controller.signal })
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((d) => {
+    cachedFetch<{ branches: RefItem[]; tags: RefItem[] }>(
+      `/api/github/${owner}/${repo}/refs`,
+      "refs",
+      { signal: controller.signal },
+    )
+      .then(({ data }) => {
         if (controller.signal.aborted) return;
-        setBranches(d.branches ?? []);
-        setTags(d.tags ?? []);
+        setBranches(data.branches ?? []);
+        setTags(data.tags ?? []);
         setLoading(false);
       })
       .catch((e) => {

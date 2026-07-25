@@ -1,0 +1,238 @@
+# Caching Strategy — Granarium
+
+## 1. Data inventory (every object type rendered by the frontend)
+
+### 1.1 Auth session
+- **Endpoint:** `GET /api/auth/session`
+- **Shape:** `{ user: { login: string, avatar_url: string } | null }`
+- **Volatility:** Changes only on login/logout
+- **Cached:** No (must be fresh; logged-in flag stored in sessionStorage)
+
+### 1.2 User repositories
+- **Endpoint:** `GET /api/user/repos?per_page=50&sort=updated`
+- **Shape:** `{ repos: Repo[], hasNext: boolean, page: number }`
+- **Repo fields:** `id, name, full_name, description, private, stargazers_count, forks_count, language, updated_at, html_url, owner`
+- **Auth:** Requires user token (401 otherwise)
+- **Cache category:** `user_repos`
+
+### 1.3 Repository metadata
+- **Endpoint:** `GET /api/github/:owner/:repo`
+- **Shape:** Full repo object + `languages` (byte counts) + `top_contributors`
+- **Used fields:** `full_name, description, stargazers_count, forks_count, open_issues_count, default_branch, language, languages, license, updated_at, created_at, owner, subscribers_count, topics, html_url`
+- **Cache category:** `repo_meta`
+
+### 1.4 File tree
+- **Endpoint:** `GET /api/github/:owner/:repo/tree/:branch`
+- **Shape:** `{ sha: string, truncated: boolean, blobPaths: string[], total: number }`
+- **Cache category:** `tree`
+
+### 1.5 File blob
+- **Endpoint:** `GET /api/github/:owner/:repo/blob/:branch/**`
+- **Shape:** `{ type: "file"|"dir"|"other", path, name, sha, size, content, encoding, url }`
+- **Blobs are content-addressed by SHA** — immutable once written
+- **Cache category:** `blob` (longest TTL)
+
+### 1.6 Commits list
+- **Endpoint:** `GET /api/github/:owner/:repo/commits?branch&page&per_page&author&since&q`
+- **Shape:** `{ commits: Commit[], hasNext: boolean, page: number }`
+- **Commit fields:** `sha, message, author, committer (with avatar_url, login), stats (additions/deletions/total), html_url, parents`
+- **Auth:** q param triggers search API; author triggers listCommits
+- **Cache category:** `commits`
+
+### 1.7 Single commit
+- **Endpoint:** `GET /api/github/:owner/:repo/commits/:sha`
+- **Shape:** Same commit shape + `files: CommitFile[]` (with patch, status, additions, deletions, raw_url, blob_url)
+- **Cache category:** `commit_detail`
+
+### 1.8 Commit diff
+- **Endpoint:** `GET /api/github/:owner/:repo/commit/:sha/diff`
+- **Shape:** `{ filename, status, additions, deletions, changes, patch, previous_filename, raw_url }[]`
+- **Also covered by commit_detail**
+
+### 1.9 Branches, tags, refs
+- **Endpoint:** `GET /api/github/:owner/:repo/branches`
+- **Endpoint:** `GET /api/github/:owner/:repo/branches/tree`
+- **Endpoint:** `GET /api/github/:owner/:repo/refs`
+- **Shapes:**
+  - Branches: `{ name, sha, is_default, protected }[]`
+  - Refs: `{ branches: RefItem[], tags: RefItem[] }`
+  - Branch tree: `{ branches: BranchInfo[], default_branch, paths }`
+- **Cache categories:** `branches`, `refs`
+
+### 1.10 Pull requests
+- **Endpoint:** `GET /api/github/:owner/:repo/pulls`
+- **Endpoint:** `GET /api/github/:owner/:repo/pulls/:number`
+- **Endpoint:** `GET /api/github/:owner/:repo/pulls/:number/files`
+- **Shapes:** Similar to issues with additional fields: `draft, merged, mergeable, head/base, additions, deletions, changed_files`
+- **Files:** `{ filename, status, additions, deletions, changes, patch, previous_filename, raw_url }[]`
+- **Cache category:** `pulls`
+
+### 1.11 Issues
+- **Endpoint:** `GET /api/github/:owner/:repo/issues`
+- **Endpoint:** `GET /api/github/:owner/:repo/issues/:number`
+- **Endpoint:** `GET /api/github/:owner/:repo/issues/:number/comments`
+- **Endpoint:** `GET /api/github/:owner/:repo/issues/:number/timeline`
+- **Shapes:** Issue objects with `number, title, body, state, labels, assignees, milestone, reactions, comments`
+- **Cache category:** `issues`
+
+### 1.12 Raw media (images, audio, PDFs)
+- **Served from:** `raw.githubusercontent.com` (not through Granarium backend)
+- **Not cached** by our layer — browser handles via standard HTTP caching
+
+---
+
+## 2. Cache architecture
+
+### 2.1 Storage: IndexedDB
+
+```
+Database: granarium-cache (v1)
+Object store: responses (keyPath: "key")
+```
+
+Each record:
+```ts
+{
+  key: string,       // normalized URL (pathname + sorted query params)
+  data: unknown,     // parsed JSON response
+  expiresAt: number  // Date.now() + ttlMs
+}
+```
+
+Special key `__rate_limit__` stores GitHub rate limit info.
+
+### 2.2 Cache key design
+
+Keys are normalized URLs (sorted query params, absolute). Example:
+
+```
+/api/github/facebook/react/tree/main
+/api/github/facebook/react/commits?author=&page=1&per_page=20&since=
+```
+
+No auth token in the key — authenticated vs unauthenticated only affects TTL duration, not key namespacing. Private repo data is cached at the same keys; a fresh auth token from the server is used on every request.
+
+### 2.3 Core operations (`src/lib/cache.ts`)
+
+| Function | Description |
+|----------|-------------|
+| `cacheGet<T>(key)` | Read from IDB; returns `null` if missing or expired (auto-deletes expired) |
+| `cacheSet<T>(key, data, ttlMs)` | Write to IDB with expiry timestamp |
+| `cacheDelete(key)` | Remove a single key |
+| `cacheClear()` | Purge all cached entries |
+| `evictExpired()` | Scan and delete all expired records; returns count of evicted entries |
+| `setAuthFlag(bool)` | Store authenticated flag in `sessionStorage` |
+| `isAuthenticated()` | Read auth flag from `sessionStorage` |
+| `getRateLimit()` | Read latest GitHub rate limit snapshot |
+| `setRateLimit(info)` | Store rate limit snapshot |
+
+### 2.4 Eviction
+
+- **Lazy eviction:** On every `cacheGet()`, if the record is expired it is deleted and `null` is returned.
+- **Periodic sweep:** `evictExpired()` runs on page load and every 5 minutes via `setInterval`. This reclaims storage for entries that are never re-requested.
+- **Capacity:** No explicit size cap. IndexedDB storage is limited by browser quota (~50-100 MB per origin). Blob/code content is the largest payload; TTL is long (15-30 min) but individual entries are typically <1 MB each.
+
+---
+
+## 3. TTL strategy
+
+### 3.1 Rationale
+
+GitHub rate limits dictate the TTL values:
+- **Authenticated:** 5,000 requests/hour (~83 req/min) — generous, can afford shorter TTLs
+- **Unauthenticated:** 60 requests/hour (1 req/min) — must cache aggressively
+
+### 3.2 TTL table (milliseconds)
+
+| Category | Authenticated | Unauthenticated | Rationale |
+|----------|--------------|-----------------|-----------|
+| `repo_meta` | 2 min | 10 min | Repo metadata rarely changes |
+| `tree` | 2 min | 10 min | File tree tied to branch tip; changes on push |
+| `blob` | 15 min | 30 min | Content-addressed by SHA; immutable |
+| `commits` | 1 min | 5 min | Commit history changes frequently |
+| `commit_detail` | 5 min | 15 min | Single commit never changes |
+| `issues` | 1 min | 5 min | Issues/PRs update frequently |
+| `pulls` | 1 min | 5 min | PRs update frequently |
+| `branches` | 2 min | 10 min | Branch list changes slowly |
+| `refs` | 2 min | 10 min | Same as branches |
+| `user_repos` | 2 min | — | Always requires auth |
+
+### 3.3 TTL selection logic
+
+In `src/lib/cachedFetch.ts`:
+```ts
+export function getCacheTTL(category: CacheCategory): number {
+  const c = TTL[category];
+  return isAuthenticated() ? c.authenticated : c.unauthenticated;
+}
+```
+
+When `user_repos` is requested without auth, TTL is 0 (no caching — the request will fail anyway).
+
+---
+
+## 4. GitHub rate limit integration (planned)
+
+The GitHub API returns rate limit headers on every response:
+```
+X-RateLimit-Limit: 5000
+X-RateLimit-Remaining: 4999
+X-RateLimit-Reset: 1753276800
+```
+
+### 4.1 Current state
+- Rate limit info is tracked in `src/lib/cache.ts` via `getRateLimit()` / `setRateLimit()`
+- The `cachedFetch` wrapper does not yet extract these headers from responses
+- TTLs are static and don't adapt to remaining quota
+
+### 4.2 Planned enhancement
+1. After each fetch, extract `X-RateLimit-*` headers from the response
+2. Call `setRateLimit({ remaining, reset, limit })` to persist
+3. When `remaining < 50` (authenticated) or `remaining < 5` (unauthenticated), increase TTLs by 3–5x to slow consumption
+4. When `remaining === 0`, serve only from cache (no network requests) until `reset` timestamp passes
+5. Show a "rate limited" indicator in the UI
+
+This feature requires the Granarium backend to forward GitHub's rate limit headers to the frontend (currently they are consumed server-side and not exposed).
+
+---
+
+## 5. Cache bypass
+
+The user can force-refresh by calling `refetch()` on the `useApi` hook, which sets `bypass: true` on the next `cachedFetch` call.
+
+To add: a manual "Refresh" button in the repo header that calls `refetch` on the metadata hook.
+
+---
+
+## 6. Files changed
+
+| File | Change |
+|------|--------|
+| `src/lib/cache.ts` | **New.** IndexedDB core: get/set/delete/clear/evict, auth flag, rate limit tracking |
+| `src/lib/cachedFetch.ts` | **New.** Fetch wrapper with TTL-per-category, normalized cache keys |
+| `src/lib/useApi.ts` | Added optional `cache?: CacheCategory` param; uses `cachedFetch` when set |
+| `src/lib/hooks/useFileSelection.ts` | Switched blob fetch to `cachedFetch("blob")` |
+| `src/App.tsx` | Calls `setAuthFlag()` on session check |
+| `src/pages/HomePage.tsx` | User repos fetch uses `cachedFetch("user_repos")` |
+| `src/pages/PullRequestPage.tsx` | PR + files use `cachedFetch("pulls")` |
+| `src/pages/CommitPage.tsx` | Commit + blob fetches use cache |
+| `src/components/commits/CommitList.tsx` | Latest commit + infinite commit list use `cachedFetch("commits")` |
+| `src/components/repo/BranchTagSelector.tsx` | Refs fetch uses `cachedFetch("refs")` |
+| `src/components/files/FileTreePanel.tsx` | Tree fetch uses `cachedFetch("tree")` |
+| `src/components/branches/BranchTreeView.tsx` | Branch tree fetch uses `cachedFetch("branches")` |
+
+---
+
+## 7. What's not yet cached
+
+- Raw media (images, audio, PDFs) — served from `raw.githubusercontent.com`, browser handles HTTP caching
+- Auth session (`/api/auth/session`) — intentionally not cached
+- SSR/introspection data — these run server-side only and don't hit the frontend cache
+
+---
+
+## 8. Future: Edge caching & offline
+
+- **Service Worker:** Could intercept all `/api/github/*` requests and serve from Cache API, enabling full offline browsing of previously visited repos.
+- **Staleness badges:** Show "cached Xs ago" in the UI so users know they're seeing slightly stale data.
+- **Background sync:** Use `navigator.onLine` and periodic sync to refresh cached data in the background.

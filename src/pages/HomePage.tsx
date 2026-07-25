@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { FolderOpen, Lock, Star, GitFork, Circle, Info } from "@phosphor-icons/react";
 import { Listbox, ListboxButton, ListboxOptions, ListboxOption } from "@headlessui/react";
+import { cachedFetch } from "../lib/cachedFetch";
 
 interface Repo {
   id: number;
@@ -29,12 +30,8 @@ export function HomePage({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/user/repos?per_page=50&sort=updated")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch repos");
-        return res.json();
-      })
-      .then((data) => {
+    cachedFetch("/api/user/repos?per_page=50&sort=updated", "user_repos")
+      .then(({ data }) => {
         setRepos(data.repos);
         setLoading(false);
       })

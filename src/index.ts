@@ -6,6 +6,7 @@ import {
   getRepoTree,
   getFileContent,
   getCommits,
+  searchCommits,
   getSingleCommit,
   getCommitDiff,
   getIssues,
@@ -238,7 +239,14 @@ const server = serve({
           const author = url.searchParams.get("author") ?? undefined;
           const since = url.searchParams.get("since") ?? undefined;
           const until = url.searchParams.get("until") ?? undefined;
+          const query = url.searchParams.get("q") ?? undefined;
           const token = getAuthToken(req);
+
+          if (query) {
+            const result = await searchCommits(owner, repo, query, page, perPage, token);
+            return Response.json(result);
+          }
+
           const result = await getCommits(owner, repo, branch, page, perPage, token, author, since, until);
           return Response.json(result);
         } catch (e: any) {

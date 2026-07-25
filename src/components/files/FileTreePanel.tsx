@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useFileTree, FileTree, useFileTreeSelection } from "@pierre/trees/react";
 import { prepareFileTreeInput } from "@pierre/trees";
+import { cachedFetch } from "../../lib/cachedFetch";
 
 function useTreePreparedInput(owner: string, repo: string, branch: string) {
   const [preparedInput, setPreparedInput] = useState<ReturnType<typeof prepareFileTreeInput> | null>(null);
@@ -12,11 +13,14 @@ function useTreePreparedInput(owner: string, repo: string, branch: string) {
     setLoading(true);
     setError(null);
 
-    fetch(`/api/github/${owner}/${repo}/tree/${branch}`, { signal: controller.signal })
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((d) => {
+    cachedFetch<{ blobPaths: string[] }>(
+      `/api/github/${owner}/${repo}/tree/${branch}`,
+      "tree",
+      { signal: controller.signal },
+    )
+      .then(({ data }) => {
         if (controller.signal.aborted) return;
-        const paths: string[] = d.blobPaths ?? [];
+        const paths: string[] = data.blobPaths ?? [];
         const prepared = prepareFileTreeInput(paths);
         setPreparedInput(prepared);
         setLoading(false);
