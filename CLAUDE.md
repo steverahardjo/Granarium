@@ -106,3 +106,60 @@ bun --hot ./index.ts
 ```
 
 For more information, read the Bun API docs in `node_modules/bun-types/docs/**.mdx`.
+
+## Project: Granarium
+
+A read-only GitHub frontend with premium dev-tool aesthetic. Browse repos, files, commits, and PRs with syntax highlighting, tree views, diffs, and table rendering.
+
+### Tech Stack
+- **Runtime**: Bun 1.3.x
+- **UI**: React 19, Tailwind CSS v4
+- **Code**: Shiki (syntax highlighting), `@pierre/trees` (file tree), `@pierre/diffs` (diff view)
+- **GitHub API**: `@octokit/rest` via server-side API routes
+- **Cache**: IndexedDB (via `src/lib/cache.ts` + `src/lib/cachedFetch.ts`), TTL-based
+- **Devtools**: `@tanstack/react-devtools` (dev-only), 3 custom plugin panels
+- **Routing**: Client-side via React state + `history.pushState`, parsed by `src/lib/parseRoute.ts`
+
+### URL Routes
+| URL Pattern | Page | Component |
+|---|---|---|
+| `/owner/repo` | Repo browser (Code tab) | `RepoBrowser` |
+| `/owner/repo/pulls` | PR list | `PullListPage` |
+| `/owner/repo/pull/N` | Single PR | `PullRequestPage` |
+| `/owner/repo/commit/SHA` | Commit detail | `CommitPage` |
+
+### Design System
+- **Background**: OLED black `#050505`
+- **Accents**: Purple `#8b5cf6`, emerald `#10b981`
+- **Typography**: DM Sans (sans) + JetBrains Mono (mono), Google Fonts loaded in `styles/globals.css`
+- **Feel**: Ethereal glass-morphism panels, low opacity borders, dark-first
+- **Font sizes** (in `globals.css`): `text-xs`→13px, `text-sm`→15px, `text-base`→17px, `text-lg`→19px, `text-xl`→22px, `text-2xl`→26px, `text-3xl`→32px, `text-4xl`→40px
+
+### Key Architecture Patterns
+
+**File Viewer Pipeline** (`src/lib/fileHandler.ts`):
+- `getFileViewMode(ext)` → returns `FileViewMode` and optional metadata
+- `shouldFetchContent(mode)` → determines if blob fetch is needed
+- `useFileSelection` hook → fetches blob content, passes `FileState` to `FileViewerRouter`
+- `FileViewerRouter` → renders appropriate viewer (CodeViewer, MarkdownViewer, ImageViewer, AudioViewer, TableRenderer, BinaryViewer)
+
+**FileViewModes**: `"code"`, `"markdown"`, `"pdf"`, `"image"`, `"audio"`, `"table"`, `"binary"`
+- `"table"` handles `.csv`, `.tsv`, `.tab` files via `TableRenderer` (auto-detect delimiter, quoted field support, capped at 2000 rows)
+
+**Shared Tree Utilities** (used by `FileTreePanel`, `PullFileTree`, `CommitTreeSidebar`):
+- `src/lib/treeStyles.ts` — `@pierre/trees` CSS overrides, `getTreeStyle()`
+- `src/lib/treeUtils.ts` — `GIT_STATUS_MAP`, `FileLike`, `filesToPaths()`, `filesToGitStatus()`, `createDiffRowDecoration()`, `createSelectionHandler()`
+- `src/components/files/TreeLoadingSkeleton.tsx` — shared loading skeleton
+
+**Error Handling**:
+- `ErrorBoundary` wraps App, CommitPage, PullRequestPage, file tree/viewer in RepoBrowser
+- `ErrorPage` with variants: `404`, `error`, `crash`, `not-found-commit`, `not-found-pr`
+
+**PR Comments Panel** (`src/pages/PullListPage.tsx`):
+- Right slide-in panel (480px) showing issue comments with infinite scroll
+- Shows both `comments` + `review_comments` counts on PR cards
+
+**Shadcn Component**:
+- `src/lib/utils.ts` exports `cn()` (clsx + tailwind-merge) for className merging
+- `src/components/ui/table.tsx` — shadcn Table primitives
+

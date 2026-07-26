@@ -4,7 +4,7 @@ import { parseRoute, routeToPath } from "../parseRoute";
 export function useNavigation(
   input: string,
   setInput: (value: string) => void,
-  setRoute: (route: { owner: string; repo: string; pullNumber: number | null; commitSha: string | null } | null) => void,
+  setRoute: (route: { owner: string; repo: string; pullNumber: number | null; commitSha: string | null; pullList: boolean } | null) => void,
 ) {
   const handleSearch = useCallback((e: React.FormEvent) => {
     e.preventDefault();
@@ -16,7 +16,7 @@ export function useNavigation(
   }, [input, setRoute]);
 
   const navigateToRepo = useCallback((owner: string, repo: string) => {
-    const route = { owner, repo, pullNumber: null, commitSha: null };
+    const route = { owner, repo, pullNumber: null, commitSha: null, pullList: false };
     setRoute(route);
     setInput(`${owner}/${repo}`);
     window.history.pushState({}, "", `/${owner}/${repo}`);

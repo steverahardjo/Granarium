@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { ImageViewer } from "../files/ImageViewer";
 import { AudioViewer } from "../files/AudioViewer";
+import { TableRenderer } from "../files/TableRenderer";
 import type { FileState } from "../../lib/fileHandler";
 
 const CodeViewer = lazy(() =>
@@ -100,6 +101,14 @@ export function FileViewerRouter({
       return fileState.rawUrl ? (
         <AudioViewer src={fileState.rawUrl} filename={fileState.filename} />
       ) : null;
+
+    case "table":
+      return (
+        <TableRenderer
+          content={fileState.content}
+          filename={fileState.filename}
+        />
+      );
 
     case "binary":
       return (

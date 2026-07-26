@@ -1,10 +1,9 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { PatchDiff } from "@pierre/diffs/react";
 import { CodeViewer } from "../components/code/FileViewer";
 import { ViewerToolbar } from "../components/code/ViewerToolbar";
 import { FileTree, useFileTree } from "@pierre/trees/react";
 import { prepareFileTreeInput } from "@pierre/trees";
-import type { FileTreeRowDecorationContext } from "@pierre/trees";
 import { useApi } from "../lib/useApi";
 import { cachedFetch } from "../lib/cachedFetch";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
@@ -12,56 +11,16 @@ import { ensurePatchHeaders } from "../components/code/utils";
 import { GitCommit, ArrowLeft } from "@phosphor-icons/react";
 import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
 import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { TreeLoadingSkeleton } from "../components/files/TreeLoadingSkeleton";
+import { getTreeStyle } from "../lib/treeStyles";
+import {
+  filesToPaths,
+  filesToGitStatus,
+  createDiffRowDecoration,
+  createSelectionHandler,
+  type FileLike,
+} from "../lib/treeUtils";
 import type { CommitFile, CommitData } from "./types/commit";
-
-const GIT_STATUS_MAP: Record<string, "added" | "deleted" | "renamed" | "modified"> = {
-  added: "added",
-  removed: "deleted",
-  renamed: "renamed",
-  modified: "modified",
-};
-
-const TREE_STYLE_DARK = {
-  colorScheme: "dark",
-  "--trees-bg-override": "oklch(20.5% 0 0)",
-  "--trees-fg-override": "oklch(98.5% 0 0)",
-  "--trees-fg-muted-override": "oklch(75% 0 0)",
-  "--trees-bg-muted-override": "oklch(26.9% 0 0)",
-  "--trees-search-fg-override": "oklch(85% 0 0)",
-  "--trees-search-bg-override": "oklch(20% 0 0)",
-  "--trees-border-color-override": "oklch(100% 0 0 / 0.12)",
-  "--trees-selected-fg-override": "oklch(97% 0.04 250)",
-  "--trees-selected-bg-override": "oklch(35% 0.08 250)",
-  "--trees-selected-border-color-override": "oklch(65% 0.2 250)",
-  "--trees-selected-focused-border-color-override": "oklch(75% 0.2 250)",
-  "--trees-focus-ring-color-override": "oklch(70% 0.15 250)",
-  "--trees-font-family-override": "var(--font-sans, inherit)",
-  "--trees-font-size-override": "12px",
-  "--trees-density-override": "0.92",
-  "--trees-item-margin-x-override": "4px",
-  "--trees-padding-inline-override": "8px",
-} as React.CSSProperties;
-
-const TREE_STYLE_LIGHT = {
-  colorScheme: "light",
-  "--trees-bg-override": "oklch(98.5% 0 0)",
-  "--trees-fg-override": "oklch(0% 0 0)",
-  "--trees-fg-muted-override": "oklch(25% 0 0)",
-  "--trees-bg-muted-override": "oklch(96% 0 0)",
-  "--trees-search-fg-override": "oklch(5% 0 0)",
-  "--trees-search-bg-override": "oklch(100% 0 0)",
-  "--trees-border-color-override": "oklch(92% 0 0)",
-  "--trees-selected-fg-override": "oklch(0% 0 0)",
-  "--trees-selected-bg-override": "oklch(92% 0.06 250)",
-  "--trees-selected-border-color-override": "oklch(65% 0.15 250)",
-  "--trees-selected-focused-border-color-override": "oklch(55% 0.2 250)",
-  "--trees-focus-ring-color-override": "oklch(50% 0.15 250)",
-  "--trees-font-family-override": "var(--font-sans, inherit)",
-  "--trees-font-size-override": "12px",
-  "--trees-density-override": "0.92",
-  "--trees-item-margin-x-override": "4px",
-  "--trees-padding-inline-override": "8px",
-} as React.CSSProperties;
 
 function CommitTreeSidebar({
   commit,
@@ -74,44 +33,22 @@ function CommitTreeSidebar({
   onSelectFile: (path: string) => void;
   appTheme: "dark" | "light";
 }) {
-  const paths = useMemo(() => commit?.files?.map((f) => f.filename) ?? [], [commit?.files]);
+  const files: FileLike[] = commit?.files ?? [];
+  const paths = useMemo(() => filesToPaths(files), [files]);
 
   const preparedInput = useMemo(
     () => (paths.length > 0 ? prepareFileTreeInput(paths, { sort: "default" }) : undefined),
     [paths],
   );
 
-  const gitStatus = useMemo(
-    () =>
-      commit?.files
-        ?.map((f) => {
-          const status = GIT_STATUS_MAP[f.status];
-          return status ? { path: f.filename, status } : null;
-        })
-        .filter(Boolean) as { path: string; status: "added" | "deleted" | "renamed" | "modified" }[] | undefined,
-    [commit?.files],
-  );
+  const gitStatus = useMemo(() => filesToGitStatus(files), [files]);
 
-  const filesRef = useRef(commit?.files ?? []);
-  filesRef.current = commit?.files ?? [];
+  const filesRef = useRef(files);
+  filesRef.current = files;
+  const rowDecoration = useMemo(() => createDiffRowDecoration(filesRef), [filesRef]);
+  const handleSelectionChange = useMemo(() => createSelectionHandler(onSelectFile), [onSelectFile]);
 
-  const rowDecoration = useCallback((ctx: FileTreeRowDecorationContext) => {
-    const file = filesRef.current.find((f) => f.filename === ctx.item.path);
-    if (!file) return null;
-    const parts: string[] = [];
-    if (file.additions > 0) parts.push(`+${file.additions}`);
-    if (file.deletions > 0) parts.push(`\u2212${file.deletions}`);
-    return parts.length ? { text: parts.join(" ") } : null;
-  }, []);
-
-  const handleSelectionChange = useCallback(
-    (selected: readonly string[]) => {
-      if (selected.length > 0) onSelectFile(selected[0]!);
-    },
-    [onSelectFile],
-  );
-
-  const treeStyle = appTheme === "dark" ? TREE_STYLE_DARK : TREE_STYLE_LIGHT;
+  const treeStyle = getTreeStyle(appTheme);
 
   const { model } = useFileTree({
     paths: [],
@@ -142,13 +79,7 @@ function CommitTreeSidebar({
         )}
       </div>
 
-      {loading && (
-        <div className="p-3 space-y-1.5 animate-pulse">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-3 bg-secondary rounded" style={{ width: `${60 + (i % 4) * 15}%` }} />
-          ))}
-        </div>
-      )}
+      {loading && <TreeLoadingSkeleton rows={8} />}
 
       <div className="flex-1 min-h-0">
         <FileTree model={model} className="h-full" style={treeStyle} />

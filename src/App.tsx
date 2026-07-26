@@ -22,6 +22,9 @@ const PullRequestPage = lazy(() =>
 const CommitPage = lazy(() =>
   import("./pages/CommitPage").then((m) => ({ default: m.CommitPage })),
 );
+const PullListPage = lazy(() =>
+  import("./pages/PullListPage").then((m) => ({ default: m.PullListPage })),
+);
 
 const PageFallback = () => (
   <div className="min-h-screen bg-background flex items-center justify-center">
@@ -34,7 +37,7 @@ const PageFallback = () => (
 
 function App() {
   const [input, setInput] = useState("facebook/react");
-  const [route, setRoute] = useState<{ owner: string; repo: string; pullNumber: number | null; commitSha: string | null } | null>(null);
+  const [route, setRoute] = useState<{ owner: string; repo: string; pullNumber: number | null; commitSha: string | null; pullList: boolean } | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [authUser, setAuthUser] = useState<{ login: string; avatar_url: string } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -156,6 +159,23 @@ function App() {
           onBack={goHome}
           onSearch={goHome}
         />
+      ) : route.pullList ? (
+        <Suspense fallback={<PageFallback />}>
+          <PullListPage
+            owner={route.owner}
+            repo={route.repo}
+            input={input}
+            onInputChange={setInput}
+            onSearch={handleSearch}
+            onNavigateUrl={navigateToUrl}
+            onBack={goHome}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            authUser={authUser}
+            onLogout={handleLogout}
+            onOpenGuide={toggleGuide}
+          />
+        </Suspense>
       ) : route.pullNumber !== null ? (
         <Suspense fallback={<PageFallback />}>
           <PullRequestPage

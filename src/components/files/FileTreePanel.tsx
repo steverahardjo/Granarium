@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { useFileTree, FileTree, useFileTreeSelection } from "@pierre/trees/react";
 import { prepareFileTreeInput } from "@pierre/trees";
 import { cachedFetch } from "../../lib/cachedFetch";
+import { TreeLoadingSkeleton } from "./TreeLoadingSkeleton";
 
 function useTreePreparedInput(owner: string, repo: string, branch: string) {
   const [preparedInput, setPreparedInput] = useState<ReturnType<typeof prepareFileTreeInput> | null>(null);
@@ -86,19 +87,7 @@ export function FileTreePanel({
     }
   }, [selection, model, onFileSelect]);
 
-  if (loading) {
-    return (
-      <div className="space-y-1">
-        {Array.from({ length: 12 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-6 bg-secondary rounded-md animate-pulse"
-            style={{ width: `${80 - (i % 5) * 10}%`, marginLeft: `${(i % 4) * 14}px` }}
-          />
-        ))}
-      </div>
-    );
-  }
+  if (loading) return <TreeLoadingSkeleton rows={12} />;
 
   if (error) {
     return (

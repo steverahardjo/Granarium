@@ -1,4 +1,4 @@
-export type FileViewMode = "code" | "markdown" | "pdf" | "image" | "audio" | "binary";
+export type FileViewMode = "code" | "markdown" | "pdf" | "image" | "audio" | "table" | "binary";
 
 export interface FileViewResult {
   mode: FileViewMode;
@@ -22,6 +22,10 @@ const IMAGE_EXTENSIONS = new Set([
 
 const AUDIO_EXTENSIONS = new Set([
   ".mp3", ".wav", ".ogg", ".flac", ".aac", ".m4a", ".opus", ".wma",
+]);
+
+const TABLE_EXTENSIONS = new Set([
+  ".csv", ".tsv", ".tab",
 ]);
 
 const VIDEO_EXTENSIONS = new Set([
@@ -65,6 +69,10 @@ export function getFileViewMode(
     return { mode: "audio", url: rawUrl, filename };
   }
 
+  if (TABLE_EXTENSIONS.has(ext)) {
+    return { mode: "table", filename };
+  }
+
   if (VIDEO_EXTENSIONS.has(ext)) {
     return { mode: "binary", filename };
   }
@@ -87,5 +95,5 @@ export function getFileViewMode(
 }
 
 export function shouldFetchContent(mode: FileViewMode): boolean {
-  return mode === "code" || mode === "markdown";
+  return mode === "code" || mode === "markdown" || mode === "table";
 }

@@ -1,0 +1,577 @@
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
+import { cachedFetch } from "../lib/cachedFetch";
+import {
+  GitPullRequest,
+  ArrowLeft,
+  ChatCircleText,
+  GitMerge,
+  GitFork,
+  Tag,
+  Copy,
+  X,
+} from "@phosphor-icons/react";
+import { AppShell } from "../components/layout/AppShell";
+import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { formatDate } from "../lib/utils";
+
+interface PRItem {
+  number: number;
+  title: string;
+  body: string;
+  state: string;
+  draft: boolean;
+  merged: boolean;
+  comments: number;
+  review_comments: number;
+  additions: number;
+  deletions: number;
+  changed_files: number;
+  created_at: string;
+  updated_at: string;
+  user: { login: string; avatar_url: string } | null;
+  labels: { name: string; color: string }[];
+  html_url: string;
+}
+
+interface CommentItem {
+  id: number;
+  body: string;
+  created_at: string;
+  updated_at: string;
+  user: { login: string; avatar_url: string } | null;
+  reactions: Record<string, number>;
+}
+
+type StateTab = "open" | "closed" | "all";
+
+const PER_PAGE = 50;
+const COMMENTS_PER_PAGE = 30;
+
+function relativeTime(dateStr: string): string {
+  const now = Date.now();
+  const then = new Date(dateStr).getTime();
+  const diff = now - then;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  return formatDate(dateStr);
+}
+
+function CommentsPanel({
+  owner,
+  repo,
+  prNumber,
+  onClose,
+  appTheme,
+}: {
+  owner: string;
+  repo: string;
+  prNumber: number;
+  onClose: () => void;
+  appTheme: "dark" | "light";
+}) {
+  const [comments, setComments] = useState<CommentItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasNext, setHasNext] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const observerRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const fetchComments = useCallback(async (pageNum: number) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({
+        page: String(pageNum),
+        per_page: String(COMMENTS_PER_PAGE),
+      });
+      const { data } = await cachedFetch<{ comments: CommentItem[]; hasNext: boolean }>(
+        `/api/github/${owner}/${repo}/issues/${prNumber}/comments?${params}`,
+        "issues",
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      setComments((prev) => (pageNum === 1 ? data.comments : [...prev, ...data.comments]));
+      setHasNext(data.hasNext);
+      setPage(pageNum);
+    } catch (e: any) {
+      if (e.name !== "AbortError") setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [owner, repo, prNumber]);
+
+  useEffect(() => {
+    fetchComments(1);
+    return () => abortRef.current?.abort();
+  }, [fetchComments]);
+
+  useEffect(() => {
+    const sentinel = observerRef.current;
+    const root = scrollRef.current;
+    if (!sentinel || !root) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting && hasNext && !loading) {
+          fetchComments(page + 1);
+        }
+      },
+      { root, rootMargin: "200px" },
+    );
+    obs.observe(sentinel);
+    return () => obs.disconnect();
+  }, [hasNext, loading, page, fetchComments]);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in" />
+      <div
+        className="relative w-[480px] h-full bg-background border-l border-border flex flex-col animate-fade-up"
+        style={{ animationDuration: "0.25s" }}
+      >
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">
+              #{prNumber} comments
+            </h3>
+            <span className="text-[10px] text-muted-foreground/60">
+              {owner}/{repo}
+            </span>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors"
+          >
+            <X weight="bold" className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div ref={scrollRef} className="flex-1 overflow-y-auto">
+          {comments.length === 0 && !loading && (
+            <div className="p-8 text-center text-muted-foreground/50 text-sm">
+              No conversation comments on this pull request
+            </div>
+          )}
+
+          {error && (
+            <div className="m-4 rounded-xl bg-red-400/[0.04] border border-red-400/10 p-3 text-xs text-red-400/80">
+              {error}
+            </div>
+          )}
+
+          <div className="py-2">
+            {comments.map((c) => (
+              <div key={c.id} className="px-4 py-3 border-b border-border/40">
+                <div className="flex items-center gap-2 mb-2">
+                  {c.user && (
+                    <img
+                      src={c.user.avatar_url}
+                      alt={c.user.login}
+                      className="w-5 h-5 rounded-full"
+                    />
+                  )}
+                  <span className="text-xs font-semibold text-foreground/80">
+                    {c.user?.login ?? "unknown"}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground/50">
+                    {relativeTime(c.created_at)}
+                  </span>
+                </div>
+                <div
+                  className="text-[11px] text-muted-foreground/80 leading-relaxed whitespace-pre-wrap break-words"
+                  dangerouslySetInnerHTML={{ __html: simpleMarkdown(c.body) }}
+                />
+              </div>
+            ))}
+          </div>
+
+          {loading && (
+            <div className="px-4 py-3 space-y-2 animate-pulse">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="flex gap-2">
+                  <div className="w-5 h-5 rounded-full bg-secondary shrink-0" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-3 bg-secondary rounded w-24" />
+                    <div className="h-2 bg-secondary rounded w-full" />
+                    <div className="h-2 bg-secondary rounded w-3/4" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div ref={observerRef} className="h-1" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function simpleMarkdown(text: string): string {
+  if (!text) return "";
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/`([^`]+)`/g, "<code class='font-mono text-[10px] bg-muted/50 px-1 rounded'>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+    .replace(/\n/g, "<br/>");
+}
+
+function StateTabButton({
+  active,
+  label,
+  count,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  count?: number;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-300 ${
+        active
+          ? "bg-accent text-accent-foreground ring-1 ring-accent-foreground/10"
+          : "text-muted-foreground/70 hover:text-muted-foreground hover:bg-muted"
+      }`}
+    >
+      {label}
+      {count !== undefined && (
+        <span className="ml-1.5 text-[10px] opacity-60 tabular-nums">{count}</span>
+      )}
+    </button>
+  );
+}
+
+function PRCard({
+  pr,
+  onNavigate,
+  onOpenComments,
+}: {
+  pr: PRItem;
+  onNavigate: () => void;
+  onOpenComments: () => void;
+}) {
+  const bodyPreview = pr.body
+    ? pr.body.replace(/<!--.*?-->/gs, "").replace(/[#*`>\n\r]/g, " ").slice(0, 160).trim()
+    : "";
+
+  return (
+    <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden transition-all duration-300 hover:ring-border/80">
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <button
+              onClick={onNavigate}
+              className="text-sm font-semibold text-foreground/85 hover:text-accent-foreground transition-colors text-left line-clamp-2"
+            >
+              {pr.title}
+            </button>
+            <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground/60">
+              <span className="font-mono tabular-nums">#{pr.number}</span>
+              {pr.state === "open" ? (
+                <span className="flex items-center gap-1 text-emerald-400/70">
+                  <GitPullRequest weight="bold" className="w-3 h-3" />
+                  open
+                </span>
+              ) : pr.merged ? (
+                <span className="flex items-center gap-1 text-purple-400/70">
+                  <GitMerge weight="bold" className="w-3 h-3" />
+                  merged
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-red-400/60">
+                  <GitFork weight="bold" className="w-3 h-3" />
+                  closed
+                </span>
+              )}
+              <span>
+                {relativeTime(pr.created_at)}
+                {pr.user && <> · by <span className="font-medium">{pr.user.login}</span></>}
+              </span>
+            </div>
+            {bodyPreview && (
+              <p className="mt-2 text-[11px] text-muted-foreground/55 leading-relaxed line-clamp-2">
+                {bodyPreview}
+              </p>
+            )}
+            {pr.labels.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-2">
+                {pr.labels.map((l) => (
+                  <span
+                    key={l.name}
+                    className="px-2 py-0.5 rounded-full text-[9px] font-medium border"
+                    style={{
+                      color: `#${l.color}`,
+                      borderColor: `${l.color}40`,
+                      background: `${l.color}10`,
+                    }}
+                  >
+                    {l.name}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-4 shrink-0 text-[10px] font-mono text-muted-foreground/50 tabular-nums">
+            <span title={`+${pr.additions} −${pr.deletions}`}>
+              <span className="text-emerald-400/70">+{pr.additions}</span>
+              {" "}
+              <span className="text-red-400/60">−{pr.deletions}</span>
+            </span>
+            <span>{pr.changed_files} files</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border/40">
+          <button
+            onClick={onOpenComments}
+            className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+          >
+            <ChatCircleText weight="bold" className="w-3.5 h-3.5" />
+            {pr.comments > 0 ? `${pr.comments} conversation` : "No conversation"}
+            {pr.review_comments > 0 && (
+              <span className="text-amber-400/60">
+                · {pr.review_comments} review
+              </span>
+            )}
+          </button>
+          <a
+            href={pr.html_url}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1 text-[10px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors ml-auto"
+          >
+            <Tag weight="bold" className="w-3 h-3" />
+            github
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PullListPage({
+  owner,
+  repo,
+  input,
+  onInputChange,
+  onSearch,
+  onNavigateUrl,
+  onBack,
+  theme,
+  onToggleTheme,
+  authUser,
+  onLogout,
+  onOpenGuide,
+}: {
+  owner: string;
+  repo: string;
+  input: string;
+  onInputChange: (value: string) => void;
+  onSearch: (e: React.FormEvent) => void;
+  onNavigateUrl: (url: string) => void;
+  onBack: () => void;
+  theme: "dark" | "light";
+  onToggleTheme: () => void;
+  authUser: { login: string; avatar_url: string } | null;
+  onLogout: () => void;
+  onOpenGuide: () => void;
+}) {
+  const [tab, setTab] = useState<StateTab>("open");
+  const [prs, setPrs] = useState<PRItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasNext, setHasNext] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [activeComments, setActiveComments] = useState<number | null>(null);
+  const observerRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+
+  const fetchPRs = useCallback(async (pageNum: number, state: StateTab) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({
+        state,
+        page: String(pageNum),
+        per_page: String(PER_PAGE),
+      });
+      const { data } = await cachedFetch<{ pulls: PRItem[]; hasNext: boolean }>(
+        `/api/github/${owner}/${repo}/pulls?${params}`,
+        "pulls",
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      if (tabRef.current !== state) return;
+      setPrs((prev) => (pageNum === 1 ? data.pulls : [...prev, ...data.pulls]));
+      setHasNext(data.hasNext);
+      setPage(pageNum);
+    } catch (e: any) {
+      if (e.name !== "AbortError") setError(e.message);
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
+  }, [owner, repo]);
+
+  useEffect(() => {
+    setPrs([]);
+    setPage(1);
+    setHasNext(true);
+    setError(null);
+    fetchPRs(1, tab);
+  }, [tab, fetchPRs]);
+
+  useEffect(() => {
+    const sentinel = observerRef.current;
+    const root = scrollRef.current;
+    if (!sentinel || !root) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting && hasNext && !loading) {
+          fetchPRs(page + 1, tab);
+        }
+      },
+      { root, rootMargin: "200px" },
+    );
+    obs.observe(sentinel);
+    return () => obs.disconnect();
+  }, [hasNext, loading, page, tab, fetchPRs]);
+
+  const handleNavigatePR = useCallback(
+    (number: number) => {
+      onNavigateUrl(`${owner}/${repo}/pull/${number}`);
+    },
+    [owner, repo, onNavigateUrl],
+  );
+
+  const ghUrl = `https://github.com/${owner}/${repo}`;
+
+  return (
+    <ErrorBoundary>
+      <div className="min-h-screen bg-background">
+        <div className="fluid-mesh-bg" />
+
+        <AppShell
+          input={input}
+          onInputChange={onInputChange}
+          onSearch={onSearch}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+          ghUrl={ghUrl}
+          authUser={authUser}
+          onLogout={onLogout}
+          onOpenGuide={onOpenGuide}
+        />
+
+        <main className="relative z-10 max-w-3xl mx-auto px-6 py-6">
+          <div className="flex items-center gap-4 mb-6">
+            <button
+              onClick={onBack}
+              className="flex items-center gap-1.5 text-sm text-muted-foreground/70 hover:text-foreground transition-colors shrink-0"
+            >
+              <ArrowLeft weight="bold" className="w-4 h-4" />
+              <span className="hidden sm:inline">{owner}/{repo}</span>
+            </button>
+            <div className="h-4 w-px bg-border shrink-0" />
+            <h1 className="text-lg font-semibold text-foreground/80">Pull Requests</h1>
+          </div>
+
+          <div className="flex items-center gap-1.5 mb-5">
+            <StateTabButton active={tab === "open"} label="Open" onClick={() => setTab("open")} />
+            <StateTabButton active={tab === "closed"} label="Closed" onClick={() => setTab("closed")} />
+            <StateTabButton active={tab === "all"} label="All" onClick={() => setTab("all")} />
+          </div>
+
+          {error && (
+            <div className="rounded-xl bg-red-400/[0.04] border border-red-400/10 p-4 text-sm text-red-400/80 mb-4">
+              {error}
+            </div>
+          )}
+
+          <div
+            ref={scrollRef}
+            className="max-h-[calc(100vh-220px)] overflow-y-auto pr-1"
+          >
+            <div className="space-y-3">
+              {prs.map((pr) => (
+                <PRCard
+                  key={pr.number}
+                  pr={pr}
+                  onNavigate={() => handleNavigatePR(pr.number)}
+                  onOpenComments={() => setActiveComments(pr.number)}
+                />
+              ))}
+            </div>
+
+            {prs.length === 0 && !loading && (
+              <div className="py-16 text-center">
+                <GitPullRequest weight="bold" className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
+                <p className="text-muted-foreground/50 text-sm">
+                  No {tab !== "all" ? tab : ""} pull requests found
+                </p>
+              </div>
+            )}
+
+            {loading && (
+              <div className="space-y-3 py-4 animate-pulse">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="rounded-xl bg-card ring-1 ring-border p-4 space-y-2">
+                    <div className="h-4 bg-secondary rounded w-2/3" />
+                    <div className="h-3 bg-secondary rounded w-1/3" />
+                    <div className="h-3 bg-secondary rounded w-5/6" />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div ref={observerRef} className="h-1" />
+          </div>
+        </main>
+
+        {activeComments !== null && (
+          <CommentsPanel
+            owner={owner}
+            repo={repo}
+            prNumber={activeComments}
+            onClose={() => setActiveComments(null)}
+            appTheme={theme}
+          />
+        )}
+      </div>
+    </ErrorBoundary>
+  );
+}

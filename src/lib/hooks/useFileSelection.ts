@@ -48,7 +48,7 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
   useEffect(() => {
     if (!selectedFile || !branch) return;
     const viewMode = getFileViewMode(selectedFile, owner, repo, branch);
-    if (viewMode.mode !== "code" && viewMode.mode !== "markdown") return;
+    if (viewMode.mode !== "code" && viewMode.mode !== "markdown" && viewMode.mode !== "table") return;
 
     const controller = new AbortController();
     fileAbortRef.current?.abort();
