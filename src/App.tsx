@@ -4,6 +4,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RepoBrowser } from "./pages/RepoBrowser";
+import { NetworkGraphPage } from "./pages/NetworkGraphPage";
 import { AuthGate } from "./components/layout/AuthGate";
 import { useApi } from "./lib/useApi";
 import { setAuthFlag } from "./lib/cache";
@@ -37,7 +38,7 @@ const PageFallback = () => (
 
 function App() {
   const [input, setInput] = useState("facebook/react");
-  const [route, setRoute] = useState<{ owner: string; repo: string; pullNumber: number | null; commitSha: string | null; pullList: boolean } | null>(null);
+  const [route, setRoute] = useState<{ owner: string; repo: string; pullNumber: number | null; commitSha: string | null; pullList: boolean; networkGraph: boolean } | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [authUser, setAuthUser] = useState<{ login: string; avatar_url: string } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -176,6 +177,21 @@ function App() {
             onOpenGuide={toggleGuide}
           />
         </Suspense>
+      ) : route.networkGraph ? (
+        <NetworkGraphPage
+          owner={route.owner}
+          repo={route.repo}
+          input={input}
+          onInputChange={setInput}
+          onSearch={handleSearch}
+          onNavigateUrl={navigateToUrl}
+          onBack={() => navigateToRepo(route.owner, route.repo)}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          authUser={authUser}
+          onLogout={handleLogout}
+          onOpenGuide={toggleGuide}
+        />
       ) : route.pullNumber !== null ? (
         <Suspense fallback={<PageFallback />}>
           <PullRequestPage

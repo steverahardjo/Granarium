@@ -9,6 +9,7 @@ import {
   searchCommits,
   getSingleCommit,
   getCommitDiff,
+  getCommitGraph,
   getIssues,
   getSingleIssue,
   getIssueComments,
@@ -48,6 +49,7 @@ const STATE_COOKIE = "granarium_oauth_state";
 const port = Number(process.env.PORT) || 3000;
 const server = serve({
   port,
+  idleTimeout: 30,
   routes: {
     "/api/hello": {
       async GET() {
@@ -209,6 +211,22 @@ const server = serve({
           const token = getAuthToken(req);
           const file = await getFileContent(owner, repo, filePath, branch, token);
           return Response.json(file);
+        } catch (e: any) {
+          return apiError(e.message, e.status ?? 500);
+        }
+      },
+    },
+
+    "/api/github/:owner/:repo/commits/graph": {
+      async GET(req) {
+        try {
+          const { owner, repo } = req.params;
+          const url = new URL(req.url);
+          const branch = url.searchParams.get("branch") ?? "";
+          const maxPages = intParam(url.searchParams.get("max_pages"), 5);
+          const token = getAuthToken(req);
+          const commits = await getCommitGraph(owner, repo, branch, maxPages, token);
+          return Response.json(commits);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
         }

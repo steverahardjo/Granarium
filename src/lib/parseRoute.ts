@@ -4,12 +4,13 @@ export function parseRoute(input: string): {
   pullNumber: number | null;
   commitSha: string | null;
   pullList: boolean;
+  networkGraph: boolean;
 } | null {
   let trimmed = input.trim();
   if (!trimmed) return null;
 
   const ghMatch = trimmed.match(
-    /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+(?:\/[\w.-]+)*?)(?:\/(pull|commit|tree|pulls|issues)(?:\/([\w.-]+(?:\/[\w.-]+)*))?)?(?:\/.*)?$/,
+    /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+(?:\/[\w.-]+)*?)(?:\/(pull|commit|tree|pulls|issues|network)(?:\/([\w.-]+(?:\/[\w.-]+)*))?)?(?:\/.*)?$/,
   );
   if (ghMatch) {
     const owner = ghMatch[1]!;
@@ -21,18 +22,21 @@ export function parseRoute(input: string): {
     if (action === "pull" && actionId) {
       const num = parseInt(actionId, 10);
       if (Number.isFinite(num) && num > 0) {
-        return { owner, repo, pullNumber: num, commitSha: null, pullList: false };
+        return { owner, repo, pullNumber: num, commitSha: null, pullList: false, networkGraph: false };
       }
     }
     if (action === "pulls") {
-      return { owner, repo, pullNumber: null, commitSha: null, pullList: true };
+      return { owner, repo, pullNumber: null, commitSha: null, pullList: true, networkGraph: false };
+    }
+    if (action === "network") {
+      return { owner, repo, pullNumber: null, commitSha: null, pullList: false, networkGraph: true };
     }
     if (action === "commit" && actionId) {
       if (actionId.length >= 7) {
-        return { owner, repo, pullNumber: null, commitSha: actionId, pullList: false };
+        return { owner, repo, pullNumber: null, commitSha: actionId, pullList: false, networkGraph: false };
       }
     }
-    return { owner, repo, pullNumber: null, commitSha: null, pullList: false };
+    return { owner, repo, pullNumber: null, commitSha: null, pullList: false, networkGraph: false };
   }
 
   const parts = trimmed.split("/");
@@ -42,24 +46,28 @@ export function parseRoute(input: string): {
   const repo = parts[1]!;
 
   if (parts.length >= 3 && parts[2] === "pulls") {
-    return { owner, repo, pullNumber: null, commitSha: null, pullList: true };
+    return { owner, repo, pullNumber: null, commitSha: null, pullList: true, networkGraph: false };
+  }
+
+  if (parts.length >= 3 && parts[2] === "network") {
+    return { owner, repo, pullNumber: null, commitSha: null, pullList: false, networkGraph: true };
   }
 
   if (parts.length >= 4 && parts[2] === "pull") {
     const num = parseInt(parts[3]!, 10);
     if (Number.isFinite(num) && num > 0) {
-      return { owner, repo, pullNumber: num, commitSha: null, pullList: false };
+      return { owner, repo, pullNumber: num, commitSha: null, pullList: false, networkGraph: false };
     }
   }
 
   if (parts.length >= 4 && parts[2] === "commit") {
     const rest = parts.slice(3).join("/");
     if (rest.length >= 7) {
-      return { owner, repo, pullNumber: null, commitSha: rest, pullList: false };
+      return { owner, repo, pullNumber: null, commitSha: rest, pullList: false, networkGraph: false };
     }
   }
 
-  return { owner, repo, pullNumber: null, commitSha: null, pullList: false };
+  return { owner, repo, pullNumber: null, commitSha: null, pullList: false, networkGraph: false };
 }
 
 export function routeToPath(route: {
@@ -68,6 +76,7 @@ export function routeToPath(route: {
   pullNumber: number | null;
   commitSha: string | null;
   pullList?: boolean;
+  networkGraph?: boolean;
 }): string {
   let path = `/${route.owner}/${route.repo}`;
   if (route.pullNumber !== null) {
@@ -76,6 +85,8 @@ export function routeToPath(route: {
     path += `/commit/${route.commitSha}`;
   } else if (route.pullList) {
     path += "/pulls";
+  } else if (route.networkGraph) {
+    path += "/network";
   }
   return path;
 }

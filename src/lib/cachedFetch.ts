@@ -8,6 +8,7 @@ export type CacheCategory =
   | "blob"
   | "commits"
   | "commit_detail"
+  | "commit_graph"
   | "issues"
   | "pulls"
   | "branches"
@@ -25,6 +26,7 @@ const TTL: Record<CacheCategory, TTLConfig> = {
   blob:          { authenticated: 15 * 60_000, unauthenticated: 30 * 60_000 },
   commits:       { authenticated: 1 * 60_000,  unauthenticated: 5 * 60_000 },
   commit_detail: { authenticated: 5 * 60_000,  unauthenticated: 15 * 60_000 },
+  commit_graph:  { authenticated: 2 * 60_000,  unauthenticated: 10 * 60_000 },
   issues:        { authenticated: 1 * 60_000,  unauthenticated: 5 * 60_000 },
   pulls:         { authenticated: 1 * 60_000,  unauthenticated: 5 * 60_000 },
   branches:      { authenticated: 2 * 60_000,  unauthenticated: 10 * 60_000 },

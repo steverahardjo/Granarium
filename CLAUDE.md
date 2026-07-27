@@ -127,6 +127,7 @@ A read-only GitHub frontend with premium dev-tool aesthetic. Browse repos, files
 | `/owner/repo/pulls` | PR list | `PullListPage` |
 | `/owner/repo/pull/N` | Single PR | `PullRequestPage` |
 | `/owner/repo/commit/SHA` | Commit detail | `CommitPage` |
+| `/owner/repo/network` | Commit graph | `NetworkGraphPage` |
 
 ### Design System
 - **Background**: OLED black `#050505`
@@ -162,4 +163,16 @@ A read-only GitHub frontend with premium dev-tool aesthetic. Browse repos, files
 **Shadcn Component**:
 - `src/lib/utils.ts` exports `cn()` (clsx + tailwind-merge) for className merging
 - `src/components/ui/table.tsx` — shadcn Table primitives
+
+**Commit Network Graph** (`src/pages/NetworkGraphPage.tsx`):
+- Renders interactive commit DAG using `@xyflow/react` (React Flow v12) + `@dagrejs/dagre` layout
+- Fetches up to 500 commits via `/api/github/:owner/:repo/commits/graph` (server fetches up to 5 pages × 100 concurrently)
+- Branch/tag tip detection via `/api/github/:owner/:repo/refs` (existing endpoint)
+- Custom `CommitNode` component: avatar, short SHA, message, author, branch pill with color
+- `dagre.layout()` with `TB` (top-to-bottom) for vertical git-like lanes
+- Click node → navigate to `/owner/repo/commit/SHA`
+- Styled: OLED dark canvas, purple accent edges, glass-morphism node cards
+- Controls: zoom, pan, minimap (built-in React Flow)
+- Read-only: `nodesDraggable={false}`, `nodesConnectable={false}`
+- Cached as `"commit_graph"` category (2min auth / 10min unauth)
 

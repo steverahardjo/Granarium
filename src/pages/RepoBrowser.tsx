@@ -8,7 +8,7 @@ import { AppShell } from "../components/layout/AppShell";
 import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { useFileSelection } from "../lib/hooks/useFileSelection";
-import { Code, GitPullRequest } from "@phosphor-icons/react";
+import { Code, GitPullRequest, GitBranch } from "@phosphor-icons/react";
 
 export function RepoBrowser({
   owner,
@@ -98,6 +98,13 @@ export function RepoBrowser({
           >
             <GitPullRequest weight="bold" className="w-3.5 h-3.5" />
             Pull Requests
+          </button>
+          <button
+            onClick={() => onNavigateUrl(`${owner}/${repo}/network`)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/70 hover:text-muted-foreground hover:bg-muted transition-colors duration-300"
+          >
+            <GitBranch weight="bold" className="w-3.5 h-3.5" />
+            Network
           </button>
         </div>
       </nav>

@@ -9,6 +9,7 @@
     "build": "bun run build.ts"
   },
   "dependencies": {
+    "@dagrejs/dagre": "^3.0.0",
     "@internationalized/date": "^3.12.2",
     "@octokit/rest": "^22.0.1",
     "@phosphor-icons/react": "^2.1.10",
@@ -19,6 +20,7 @@
     "@radix-ui/react-slot": "^1.2.3",
     "@tanstack/devtools-event-client": "^0.5.0",
     "@tanstack/react-devtools": "^0.10.9",
+    "@xyflow/react": "^12.11.2",
     "bun-plugin-tailwind": "^0.1.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
