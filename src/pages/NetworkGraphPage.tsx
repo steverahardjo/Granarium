@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow,
   Background,
@@ -37,17 +37,17 @@ interface RefItem {
   protected?: boolean;
 }
 
-const NODE_WIDTH = 340;
-const NODE_HEIGHT = 56;
+const NODE_WIDTH = 260;
+const NODE_HEIGHT = 40;
 
 function getLayoutedElements(
   nodes: Node[],
   edges: Edge[],
-  direction: "TB" | "LR" = "TB",
+  direction: "TB" | "LR" = "LR",
 ): { nodes: Node[]; edges: Edge[] } {
   const dagreGraph = new dagre.graphlib.Graph();
   dagreGraph.setDefaultEdgeLabel(() => ({}));
-  dagreGraph.setGraph({ rankdir: direction, nodesep: 60, ranksep: 90 });
+  dagreGraph.setGraph({ rankdir: direction, nodesep: 50, ranksep: 140 });
 
   for (const node of nodes) {
     dagreGraph.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
@@ -142,6 +142,7 @@ export function NetworkGraphPage({
   }, [refs]);
 
   const layoutApplied = useRef(false);
+  const [viewport, setViewport] = useState<{ x: number; y: number; zoom: number }>({ x: 0, y: 0, zoom: 0.55 });
 
   useEffect(() => {
     if (!commits || commits.length === 0) return;
@@ -183,6 +184,20 @@ export function NetworkGraphPage({
     layoutApplied.current = true;
     setNodes(layoutedNodes);
     setEdges(layoutedEdges);
+
+    requestAnimationFrame(() => {
+      const xs = layoutedNodes.map((n) => n.position.x);
+      const ys = layoutedNodes.map((n) => n.position.y);
+      const maxX = Math.max(...xs);
+      const maxY = Math.max(...ys);
+      const minY = Math.min(...ys);
+
+      setViewport({
+        x: -(maxX - window.innerWidth / 3),
+        y: -((maxY + minY) / 2 - window.innerHeight / 3),
+        zoom: 0.55,
+      });
+    });
   }, [commits, branchColorMap, branchNameMap]);
 
   const onNodeClick = useCallback(
@@ -272,8 +287,8 @@ export function NetworkGraphPage({
               nodesDraggable={false}
               nodesConnectable={false}
               elementsSelectable={true}
-              fitView
-              fitViewOptions={{ padding: 0.3 }}
+              viewport={viewport}
+              onViewportChange={setViewport}
               colorMode="dark"
               minZoom={0.1}
               maxZoom={2}

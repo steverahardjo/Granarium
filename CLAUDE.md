@@ -169,7 +169,7 @@ A read-only GitHub frontend with premium dev-tool aesthetic. Browse repos, files
 - Fetches up to 500 commits via `/api/github/:owner/:repo/commits/graph` (server fetches up to 5 pages × 100 concurrently)
 - Branch/tag tip detection via `/api/github/:owner/:repo/refs` (existing endpoint)
 - Custom `CommitNode` component: avatar, short SHA, message, author, branch pill with color
-- `dagre.layout()` with `TB` (top-to-bottom) for vertical git-like lanes
+- `dagre.layout()` with `LR` (left-to-right) for horizontal git-like lanes
 - Click node → navigate to `/owner/repo/commit/SHA`
 - Styled: OLED dark canvas, purple accent edges, glass-morphism node cards
 - Controls: zoom, pan, minimap (built-in React Flow)

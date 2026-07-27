@@ -32,26 +32,11 @@ function relativeTime(dateStr: string): string {
   return `${Math.floor(months / 12)}y ago`;
 }
 
-export interface CommitNodeData {
-  sha: string;
-  message: string;
-  author: {
-    name: string;
-    date: string;
-  };
-  committer: {
-    avatar_url?: string;
-    login?: string;
-  };
-  branch: string | null;
-  branchColor: string;
-}
-
 export function CommitNode({ data, sourcePosition, targetPosition }: NodeProps) {
   const nodeData = data as unknown as CommitNodeData;
   const shortSha = nodeData.sha.slice(0, 7);
   const firstLine = nodeData.message.split("\n")[0] ?? "";
-  const truncatedMessage = firstLine.length > 60 ? firstLine.slice(0, 57) + "..." : firstLine;
+  const truncatedMessage = firstLine.length > 45 ? firstLine.slice(0, 42) + "..." : firstLine;
 
   const timeAgo = (() => {
     try {
@@ -67,7 +52,7 @@ export function CommitNode({ data, sourcePosition, targetPosition }: NodeProps) 
       <div className="group relative">
         {nodeData.branch && (
           <div
-            className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase whitespace-nowrap border"
+            className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 px-1.5 py-px rounded-full text-[9px] font-semibold tracking-wider uppercase whitespace-nowrap border"
             style={{
               backgroundColor: nodeData.branchColor + "20",
               color: nodeData.branchColor,
@@ -78,7 +63,7 @@ export function CommitNode({ data, sourcePosition, targetPosition }: NodeProps) 
           </div>
         )}
         <div
-          className="flex items-start gap-3 px-4 py-3 rounded-xl border transition-all duration-200 cursor-pointer select-none"
+          className="flex items-start gap-2 px-2.5 py-2 rounded-lg border transition-all duration-200 cursor-pointer select-none"
           style={{
             backgroundColor: "rgba(15, 15, 20, 0.95)",
             borderColor: nodeData.branch
@@ -91,35 +76,43 @@ export function CommitNode({ data, sourcePosition, targetPosition }: NodeProps) 
               <img
                 src={nodeData.committer.avatar_url}
                 alt=""
-                className="w-6 h-6 rounded-full ring-1 ring-white/10"
+                className="w-5 h-5 rounded-full ring-1 ring-white/10"
               />
             ) : (
-              <div className="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center">
-                <span className="text-[10px] font-mono text-accent">
+              <div className="w-5 h-5 rounded-full bg-accent/20 flex items-center justify-center">
+                <span className="text-[9px] font-mono text-accent">
                   {(nodeData.committer.login ?? nodeData.author.name)?.[0]?.toUpperCase() ?? "?"}
                 </span>
               </div>
             )}
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <span
-                className="text-xs font-mono font-semibold tracking-tight"
+                className="text-[11px] font-mono font-semibold tracking-tight"
                 style={{ color: nodeData.branchColor || "#8b5cf6" }}
               >
                 {shortSha}
               </span>
-              <span className="text-xs text-muted-foreground/60 truncate max-w-[280px]">
+              <span className="text-[11px] text-muted-foreground/60 truncate max-w-[200px]">
                 {truncatedMessage}
               </span>
             </div>
-            <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground/40">
+            <div className="flex items-center gap-1.5 mt-0.5 text-[9px] text-muted-foreground/40">
               {nodeData.committer.login && (
                 <span className="font-medium text-muted-foreground/50">
                   {nodeData.committer.login}
                 </span>
               )}
               {timeAgo && <span>{timeAgo}</span>}
+              {nodeData.branch && (
+                <span
+                  className="font-mono font-medium uppercase tracking-wide ml-auto"
+                  style={{ color: nodeData.branchColor }}
+                >
+                  {nodeData.branch}
+                </span>
+              )}
             </div>
           </div>
         </div>
