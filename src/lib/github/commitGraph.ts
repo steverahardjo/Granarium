@@ -39,15 +39,14 @@ export async function getCommitGraph(
         sha,
         page,
         per_page: 100,
-      }).catch(() => ({ data: [] })),
+      }).then((r) => r.data).catch(() => []),
     ),
   );
 
   const allCommits: GraphCommit[] = [];
   const seen = new Set<string>();
 
-  for (const { data } of results) {
-    if (!Array.isArray(data)) continue;
+  for (const data of results) {
     for (const c of data) {
       if (seen.has(c.sha)) continue;
       seen.add(c.sha);

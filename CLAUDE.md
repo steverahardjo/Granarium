@@ -166,7 +166,7 @@ A read-only GitHub frontend with premium dev-tool aesthetic. Browse repos, files
 
 **Commit Network Graph** (`src/pages/NetworkGraphPage.tsx`):
 - Renders interactive commit DAG using `@xyflow/react` (React Flow v12) + `@dagrejs/dagre` layout
-- Fetches up to 500 commits via `/api/github/:owner/:repo/commits/graph` (server fetches up to 5 pages × 100 concurrently)
+- Fetches up to 500 commits via `/api/graph/:owner/:repo` (server fetches up to 5 pages × 100 concurrently)
 - Branch/tag tip detection via `/api/github/:owner/:repo/refs` (existing endpoint)
 - Custom `CommitNode` component: avatar, short SHA, message, author, branch pill with color
 - `dagre.layout()` with `LR` (left-to-right) for horizontal git-like lanes

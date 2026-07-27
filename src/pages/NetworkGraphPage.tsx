@@ -105,7 +105,7 @@ export function NetworkGraphPage({
   onLogout: () => void;
   onOpenGuide: () => void;
 }) {
-  const commitsUrl = `/api/github/${owner}/${repo}/commits/graph?max_pages=5`;
+  const commitsUrl = `/api/graph/${owner}/${repo}?max_pages=5`;
   const refsUrl = `/api/github/${owner}/${repo}/refs`;
 
   const {
@@ -261,17 +261,17 @@ export function NetworkGraphPage({
             </div>
           )}
 
-          {error && (
+          {error && !loading && (
             <div className="flex items-center justify-center h-full">
               <ErrorPage variant="error" message={`Failed to load commit graph: ${error}`} />
             </div>
           )}
 
-          {!loading && !error && commits && commits.length === 0 && (
+          {!loading && !error && (!commits || commits.length === 0) && (
             <div className="flex items-center justify-center h-full">
               <ErrorPage
                 variant="error"
-                message="No commits found in this repository."
+                message={commits && commits.length === 0 ? "No commits found in this repository." : "Waiting for commit data..."}
               />
             </div>
           )}

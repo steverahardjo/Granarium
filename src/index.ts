@@ -217,7 +217,7 @@ const server = serve({
       },
     },
 
-    "/api/github/:owner/:repo/commits/graph": {
+    "/api/graph/:owner/:repo": {
       async GET(req) {
         try {
           const { owner, repo } = req.params;
