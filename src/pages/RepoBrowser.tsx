@@ -85,31 +85,26 @@ export function RepoBrowser({
         authUser={authUser}
         onLogout={onLogout}
         onOpenGuide={onOpenGuide}
-      />
-
-      <nav className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border">
-        <div className="max-w-screen-2xl mx-auto px-6 flex items-center gap-1 py-1.5">
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-accent-foreground ring-1 ring-accent-foreground/10 relative">
-            <Code weight="bold" className="w-3.5 h-3.5" />
-            Code
-            <span className="absolute -bottom-[5px] left-2 right-2 h-[2px] bg-accent rounded-full animate-fade-up" />
-          </button>
-          <button
-            onClick={() => onNavigateUrl(`${owner}/${repo}/pulls`)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/70 hover:text-muted-foreground hover:bg-muted transition-colors duration-300"
-          >
-            <GitPullRequest weight="bold" className="w-3.5 h-3.5" />
-            Pull Requests
-          </button>
-          <button
-            onClick={() => onNavigateUrl(`${owner}/${repo}/network`)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/70 hover:text-muted-foreground hover:bg-muted transition-colors duration-300"
-          >
-            <GitBranch weight="bold" className="w-3.5 h-3.5" />
-            Network
-          </button>
-        </div>
-      </nav>
+      >
+        <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-accent-foreground ring-1 ring-accent-foreground/10">
+          <Code weight="bold" className="w-3.5 h-3.5" />
+          Code
+        </button>
+        <button
+          onClick={() => onNavigateUrl(`${owner}/${repo}/pulls`)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors duration-300"
+        >
+          <GitPullRequest weight="bold" className="w-3.5 h-3.5" />
+          Pull Requests
+        </button>
+        <button
+          onClick={() => onNavigateUrl(`${owner}/${repo}/network`)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors duration-300"
+        >
+          <GitBranch weight="bold" className="w-3.5 h-3.5" />
+          Network
+        </button>
+      </AppShell>
 
       <main className="relative z-10 max-w-screen-2xl mx-auto px-6 py-8">
         <section className="animate-fade-up mb-8">

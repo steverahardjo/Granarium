@@ -280,7 +280,7 @@ export function PullRequestPage({
             </aside>
 
             <div className="flex-1 flex flex-col min-w-0 min-h-0">
-              <div className="px-4 sm:px-8 py-3 border-b border-border/40 flex items-center justify-between shrink-0">
+              <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md px-4 sm:px-8 py-3 border-b border-border/40 flex items-center justify-between shrink-0">
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-[0.08em]">
                   Files changed
                   {pr && (

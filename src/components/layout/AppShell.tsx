@@ -1,4 +1,5 @@
 import { Sun, Moon, ArrowSquareOut, MagnifyingGlass, SignOut, Info } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 
 export function AppShell({
   input,
@@ -10,6 +11,7 @@ export function AppShell({
   authUser,
   onLogout,
   onOpenGuide,
+  children,
 }: {
   input: string;
   onInputChange: (value: string) => void;
@@ -20,6 +22,7 @@ export function AppShell({
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
   onOpenGuide: () => void;
+  children?: ReactNode;
 }) {
   return (
     <header className="sticky top-0 z-50 backdrop-blur-xl border-b border-border bg-background/80">
@@ -34,6 +37,9 @@ export function AppShell({
             className="bg-transparent border-none text-sm text-muted-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:text-foreground/85 flex-1 min-w-0 transition-colors duration-300"
           />
         </form>
+        <div className="flex items-center gap-1">
+          {children}
+        </div>
         <div className="flex items-center gap-3 ml-auto">
           {authUser && (
             <div className="flex items-center gap-2">
