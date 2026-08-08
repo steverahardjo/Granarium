@@ -5,19 +5,24 @@ import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import {
   GitPullRequest,
   ArrowLeft,
-  Sidebar as SidebarIcon,
   CaretLeft,
   CaretRight,
   Sun,
   Moon,
 } from "@phosphor-icons/react";
 import { PRHeader } from "../components/pr/PRHeader";
-import { FileDiffSection } from "../components/pr/FileDiffSection";
 import { PullFileTree } from "../components/pr/PullFileTree";
+import { DiffFileViewer } from "../components/code/DiffFileViewer";
 import { ViewerToolbar } from "../components/code/ViewerToolbar";
 import type { PullFile, PullData } from "../components/pr/types";
 import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
-import { devtoolsClient } from "../devtools/eventClient";
+
+function formatElapsed(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}m ${s}s`;
+}
 
 export function PullRequestPage({
   owner,
@@ -39,51 +44,98 @@ export function PullRequestPage({
 
   const { data: pr, loading: prLoading, error: prError, statusCode } = useApi<PullData>(pullUrl, { cache: "pulls" });
   const [files, setFiles] = useState<PullFile[]>([]);
-  const [filesLoading, setFilesLoading] = useState(false);
+  const [filesLoading, setFilesLoading] = useState(true);
   const [filesError, setFilesError] = useState<string | null>(null);
   const filesFetched = useRef(false);
 
   const { codeTheme, setCodeTheme } = useCodeTheme(appTheme);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [wrapEnabled, setWrapEnabled] = useState(true);
-  const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
-  const fileRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [splitMode, setSplitMode] = useState(true);
+  const [activeFile, setActiveFile] = useState<string | null>(null);
+
+  const [elapsed, setElapsed] = useState(0);
+
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTransitioning = useRef(false);
 
   useEffect(() => {
     if (filesFetched.current) return;
     filesFetched.current = true;
     setFilesLoading(true);
+    setElapsed(0);
+    const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
+
     cachedFetch<PullFile[]>(filesUrl, "pulls")
       .then(({ data }) => {
         setFiles(data);
-        devtoolsClient.emit("pr-files", {
-          owner,
-          repo,
-          count: data.length,
-          additions: data.reduce((sum, f) => sum + (f.additions || 0), 0),
-          deletions: data.reduce((sum, f) => sum + (f.deletions || 0), 0),
-          filenames: data.map((f) => f.filename),
-        });
+        if (data.length > 0) setActiveFile(data[0]!.filename);
       })
       .catch((e) => setFilesError(e.message))
-      .finally(() => setFilesLoading(false));
+      .finally(() => {
+        setFilesLoading(false);
+        clearInterval(timer);
+      });
   }, [filesUrl]);
+
+  const handleFileSelect = useCallback((path: string) => {
+    setActiveFile(path);
+  }, []);
+
+  const activeFileData = useMemo(
+    () => files.find((f) => f.filename === activeFile) ?? null,
+    [files, activeFile],
+  );
+
+  const activeFileIdx = useMemo(
+    () => files.findIndex((f) => f.filename === activeFile),
+    [files, activeFile],
+  );
+
+  const navigateFile = useCallback((delta: 1 | -1) => {
+    const newIdx = activeFileIdx + delta;
+    if (newIdx >= 0 && newIdx < files.length) {
+      setActiveFile(files[newIdx]!.filename);
+    }
+  }, [activeFileIdx, files]);
+
+  const goToPrev = useCallback(() => navigateFile(-1), [navigateFile]);
+  const goToNext = useCallback(() => navigateFile(1), [navigateFile]);
+
+  const handleDiffScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (!el || isTransitioning.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = el;
+    if (scrollTop + clientHeight >= scrollHeight - 20) {
+      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+      scrollTimeoutRef.current = setTimeout(() => {
+        if (activeFileIdx < files.length - 1) {
+          isTransitioning.current = true;
+          setActiveFile(files[activeFileIdx + 1]!.filename);
+        }
+      }, 400);
+    }
+  }, [activeFileIdx, files]);
+
+  const handleDiffWheel = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (!el || isTransitioning.current) return;
+    if (el.scrollTop <= 0 && e.deltaY < 0 && activeFileIdx > 0) {
+      isTransitioning.current = true;
+      setActiveFile(files[activeFileIdx - 1]!.filename);
+    }
+  }, [activeFileIdx, files]);
+
+  useEffect(() => {
+    isTransitioning.current = false;
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+      scrollTimeoutRef.current = null;
+    }
+  }, [activeFile]);
 
   const isLoading = prLoading || filesLoading;
   const error = prError || filesError;
-
-  const handleFileSelect = useCallback((path: string) => {
-    setSelectedFilePath(path);
-    const el = fileRefs.current.get(path);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, []);
-
-  const setFileRef = useCallback((path: string) => (el: HTMLDivElement | null) => {
-    if (el) fileRefs.current.set(path, el);
-    else fileRefs.current.delete(path);
-  }, []);
 
   if ((prError || (!prLoading && !pr)) && statusCode && statusCode !== 200) {
     return (
@@ -155,12 +207,21 @@ export function PullRequestPage({
               )}
             </div>
 
+            {isLoading && (
+              <span className="text-[10px] font-mono text-muted-foreground/50 bg-muted/50 px-2 py-0.5 rounded-full shrink-0">
+                {formatElapsed(elapsed)}
+              </span>
+            )}
+
             <ViewerToolbar
               theme={codeTheme}
               mode={appTheme}
               onThemeChange={setCodeTheme}
               wrapEnabled={wrapEnabled}
               onWrapToggle={() => setWrapEnabled(!wrapEnabled)}
+              showSplitToggle
+              splitEnabled={splitMode}
+              onSplitToggle={() => setSplitMode(!splitMode)}
             />
 
             <div className="h-4 w-px bg-border shrink-0" />
@@ -178,28 +239,13 @@ export function PullRequestPage({
           </div>
         </header>
 
-        {isLoading && (
-          <div className="flex-1 flex items-center justify-center bg-background">
-            <div className="space-y-4 animate-pulse w-full max-w-2xl px-8">
-              <div className="h-8 bg-secondary rounded w-1/3 mb-6" />
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="rounded-xl bg-card ring-1 ring-border p-5 space-y-3">
-                  <div className="h-4 bg-secondary rounded w-1/2" />
-                  <div className="h-3 bg-secondary rounded w-3/4" />
-                  <div className="h-3 bg-secondary rounded w-2/3" />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
         {error && !isLoading && (
           <div className="flex-1 flex items-center justify-center bg-background">
             <ErrorPage variant="error" detail={error} onBack={onBack} />
           </div>
         )}
 
-        {pr && !isLoading && (
+        {!error && (
           <div className="flex-1 flex min-h-0">
             <aside
               className="border-r border-border bg-card/40 overflow-hidden flex flex-col transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
@@ -209,9 +255,9 @@ export function PullRequestPage({
                 <h3 className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-[0.12em]">
                   Files
                 </h3>
-                {files.length > 0 && (
+                {files.length > 0 && pr && (
                   <span className="text-[10px] text-muted-foreground/50 font-mono">
-                    {files.length} · +{pr.additions}/−{pr.deletions}
+                    {files.length} · +{pr.additions.toLocaleString()} −{pr.deletions.toLocaleString()}
                   </span>
                 )}
               </div>
@@ -233,48 +279,110 @@ export function PullRequestPage({
               </div>
             </aside>
 
-            <main className="flex-1 min-w-0 overflow-y-auto bg-background">
-              <div className="px-4 sm:px-8 py-6 space-y-6">
-                <PRHeader pr={pr} />
+            <div className="flex-1 flex flex-col min-w-0 min-h-0">
+              <div className="px-4 sm:px-8 py-3 border-b border-border/40 flex items-center justify-between shrink-0">
+                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-[0.08em]">
+                  Files changed
+                  {pr && (
+                    <span className="ml-2 text-muted-foreground/60 font-mono text-xs normal-case tracking-normal">
+                      {pr.changed_files} files · +{pr.additions?.toLocaleString()} −{pr.deletions?.toLocaleString()}
+                    </span>
+                  )}
+                </h2>
 
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-[0.08em]">
-                      Files changed
-                      <span className="ml-2 text-muted-foreground/60 font-mono text-xs normal-case tracking-normal">
-                        {pr.changed_files} files · +{pr.additions} −{pr.deletions}
-                      </span>
-                    </h2>
-                  </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={goToPrev}
+                    disabled={activeFileIdx <= 0}
+                    className="p-1 rounded text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted transition-colors disabled:opacity-30 disabled:cursor-default"
+                    title="Previous file"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+                    </svg>
+                  </button>
+                  <span className="text-[10px] text-muted-foreground/50 font-mono tabular-nums px-1">
+                    {activeFileIdx >= 0 ? activeFileIdx + 1 : 0}/{files.length}
+                  </span>
+                  <button
+                    onClick={goToNext}
+                    disabled={activeFileIdx >= files.length - 1}
+                    className="p-1 rounded text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted transition-colors disabled:opacity-30 disabled:cursor-default"
+                    title="Next file"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
 
-                  {files.length === 0 && !filesLoading && (
+              <div className="flex-1 overflow-y-auto bg-background">
+                <div className="px-4 sm:px-8 py-6 space-y-6">
+                  {pr ? (
+                    <PRHeader pr={pr} />
+                  ) : isLoading ? (
+                    <div className="rounded-xl bg-card ring-1 ring-border p-6 space-y-3 animate-pulse">
+                      <div className="h-4 bg-secondary rounded w-1/3" />
+                      <div className="h-3 bg-secondary rounded w-2/3" />
+                      <div className="h-3 bg-secondary rounded w-full" />
+                      <div className="h-3 bg-secondary rounded w-1/2" />
+                    </div>
+                  ) : null}
+
+                  {isLoading && (
+                    <div className="rounded-xl bg-card ring-1 ring-border p-8 space-y-3 animate-pulse">
+                      {Array.from({ length: 12 }).map((_, i) => (
+                        <div
+                          key={i}
+                          className="h-3 bg-secondary rounded"
+                          style={{ width: `${i % 4 === 0 ? 100 : i % 4 === 1 ? 75 : 50}%` }}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {!isLoading && files.length === 0 && (
                     <div className="rounded-xl bg-card ring-1 ring-border p-8 text-center text-muted-foreground/60 text-sm">
                       No files to display
                     </div>
                   )}
 
-                  {files.map((file) => (
-                    <div
-                      key={file.filename}
-                      ref={setFileRef(file.filename)}
-                      className={
-                        selectedFilePath === file.filename
-                          ? "ring-2 ring-accent/30 rounded-xl transition-all duration-300"
-                          : "rounded-xl"
-                      }
-                    >
-                      <FileDiffSection
-                        file={file}
+                  {!isLoading && activeFileData && activeFileData.patch && (
+                    <div className="min-h-0">
+                      <DiffFileViewer
+                        key={activeFileData.filename}
+                        patch={activeFileData.patch}
+                        filename={activeFileData.filename}
                         mode={appTheme}
                         theme={codeTheme}
                         onThemeChange={setCodeTheme}
                         wrapEnabled={wrapEnabled}
+                        onWrapToggle={() => setWrapEnabled(!wrapEnabled)}
+                        splitEnabled={splitMode}
+                        onSplitToggle={() => setSplitMode(!splitMode)}
+                        onDiffScroll={handleDiffScroll}
+                        onDiffWheel={handleDiffWheel}
                       />
                     </div>
-                  ))}
+                  )}
+
+                  {!isLoading && activeFileData && !activeFileData.patch && (
+                    <div className="rounded-xl bg-card ring-1 ring-border p-6 text-center text-muted-foreground/50 text-xs">
+                      {activeFileData.status === "removed"
+                        ? "File removed — no diff available"
+                        : "Binary file — diff unavailable"}
+                    </div>
+                  )}
+
+                  {!isLoading && !activeFileData && files.length > 0 && (
+                    <div className="rounded-xl bg-card ring-1 ring-border p-8 flex items-center justify-center">
+                      <p className="text-muted-foreground/50 text-sm">Select a file from the tree</p>
+                    </div>
+                  )}
                 </div>
               </div>
-            </main>
+            </div>
           </div>
         )}
       </div>

@@ -17,6 +17,7 @@ import {
   getPulls,
   getSinglePull,
   getPullFiles,
+  getAllPullFiles,
   getPullCommits,
   getBranches,
   getBranchesTree,
@@ -361,7 +362,7 @@ const server = serve({
           const num = intParam(number, 0);
           if (!num) return apiError("Invalid PR number", 400);
           const token = getAuthToken(req);
-          const files = await getPullFiles(owner, repo, num, token);
+          const files = await getAllPullFiles(owner, repo, num, token);
           return Response.json(files);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);

@@ -43,6 +43,7 @@ export function PullFileTree({
     search: true,
     fileTreeSearchMode: "hide-non-matches",
     searchBlurBehavior: "retain",
+    initialExpansion: 1,
     initialVisibleRowCount: 20,
     overscan: 5,
     density: "compact",

@@ -140,6 +140,53 @@ export async function getPullFiles(
   }));
 }
 
+export async function getAllPullFiles(
+  owner: string,
+  repo: string,
+  pullNumber: number,
+  token?: string,
+) {
+  const api = createOctokit(token);
+
+  const pages = Array.from({ length: 10 }, (_, i) => i + 1);
+
+  const results = await Promise.all(
+    pages.map((page) =>
+      api.rest.pulls.listFiles({
+        owner,
+        repo,
+        pull_number: pullNumber,
+        per_page: 100,
+        page,
+      }).then((r) => r.data).catch(() => []),
+    ),
+  );
+
+  const all: ReturnType<typeof getPullFiles> = [];
+  const seen = new Set<string>();
+
+  for (const data of results) {
+    if (data.length === 0) break;
+    for (const f of data) {
+      if (seen.has(f.filename)) continue;
+      seen.add(f.filename);
+      all.push({
+        filename: f.filename,
+        status: f.status,
+        additions: f.additions,
+        deletions: f.deletions,
+        changes: f.changes,
+        patch: f.patch ?? null,
+        previous_filename: f.previous_filename ?? null,
+        raw_url: f.raw_url,
+        blob_url: f.blob_url,
+      });
+    }
+  }
+
+  return all;
+}
+
 export async function getPullCommits(
   owner: string,
   repo: string,
