@@ -1,21 +1,90 @@
-# bun-react-tailwind-shadcn-template
+# Granarium
 
-To install dependencies:
+A read-only GitHub frontend with a premium dev-tool aesthetic. Browse repositories, files, commits, and pull requests with syntax highlighting, file trees, diffs, and commit graph visualization.
+
+## Features
+
+- **Code browser** — Syntax highlighting via Shiki, file tree with `@pierre/trees`
+- **File viewers** — Code, Markdown, images, audio, CSV/TSV tables, binary detection
+- **Diff viewer** — Side-by-side diffs for commits and PRs with `@pierre/diffs`
+- **Pull requests** — Infinite scroll PR list with state tabs, slide-in comments panel
+- **Commit graph** — Interactive DAG visualization with React Flow, branch-colored nodes, zoom/pan
+- **Branch/tag selector** — Switch branches, browse refs
+- **Dark/light theme** — OLED black default, glass-morphism panels, purple/emerald accents
+- **Caching** — IndexedDB with TTL-based expiry per category
+- **GitHub OAuth** — Optional login for higher rate limits
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| Runtime | Bun 1.3 |
+| UI | React 19, Tailwind CSS v4 |
+| Syntax highlighting | Shiki |
+| File tree | `@pierre/trees` |
+| Diffs | `@pierre/diffs` |
+| Commit graph | `@xyflow/react` + `@dagrejs/dagre` |
+| Markdown | `marked` + `remark` |
+| GitHub API | `@octokit/rest` |
+| Cache | IndexedDB |
+| Icons | `@phosphor-icons/react` |
+
+## Setup
 
 ```bash
+git clone https://github.com/your-org/granarium.git
+cd granarium
 bun install
 ```
 
-To start a development server:
+Create a `.env` file:
 
-```bash
-bun dev
+```env
+GITHUB_TOKEN=ghp_xxxxxxxxxxxx    # optional fallback for API calls
+GITHUB_CLIENT_ID=xxxxx           # required for OAuth login
+GITHUB_CLIENT_SECRET=xxxxx       # required for OAuth login
 ```
 
-To run for production:
+Run in development:
 
 ```bash
-bun start
+bun run dev
 ```
 
-This project was created using `bun init` in bun v1.3.10. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+Build for production:
+
+```bash
+bun run build
+bun run start
+```
+
+## Routes
+
+| URL | Page |
+|-----|------|
+| `/` | Landing / Home |
+| `/owner/repo` | Repo browser (Code tab) |
+| `/owner/repo/pulls` | Pull request list |
+| `/owner/repo/pull/N` | Single pull request |
+| `/owner/repo/commit/SHA` | Commit detail with diff |
+| `/owner/repo/network` | Commit network graph |
+
+## Architecture
+
+**Server** — `src/index.ts` runs a `Bun.serve` with static HTML serving and API routes that proxy GitHub's REST API via Octokit. OAuth flow at `/api/auth/*`. Server-side modules in `src/lib/github/`.
+
+**Client** — React 19 SPA with client-side routing via `history.pushState` + `parseRoute`. Pages lazy-loaded except RepoBrowser and NetworkGraphPage. Error boundaries at page and component level.
+
+**Caching** — `src/lib/cache.ts` provides an IndexedDB store with TTL-based expiry. `cachedFetch` wraps `fetch` with cache-first strategy per category (repo meta, tree, blob, commits, pulls, branches, refs, commit graph). Auth status adjusts TTLs (shorter when authenticated, longer when not).
+
+**File viewer pipeline** — `getFileViewMode(ext)` returns a `FileViewMode` (`code`, `markdown`, `image`, `audio`, `table`, `binary`). `useFileSelection` fetches blob content and passes `FileState` to `FileViewerRouter`, which renders the appropriate viewer.
+
+**Commit graph** — `GET /api/graph/:owner/:repo` fetches up to 5 pages of commits concurrently. Client builds `@xyflow/react` nodes/edges, runs `@dagrejs/dagre` layout (left-to-right), renders custom `CommitNode` components with avatar, SHA, message, author, and branch pills.
+
+## Design
+
+- Background: OLED black `#050505`
+- Accents: purple `#8b5cf6`, emerald `#10b981`
+- Typography: DM Sans (sans) + JetBrains Mono (mono)
+- Panels: glass-morphism with low-opacity borders
+- Font scale: 13px–40px across xs–4xl
