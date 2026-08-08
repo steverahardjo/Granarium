@@ -6,6 +6,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { RepoBrowser } from "./pages/RepoBrowser";
 import { NetworkGraphPage } from "./pages/NetworkGraphPage";
 import { AuthGate } from "./components/layout/AuthGate";
+import { SkeletonCard, SkeletonLineGroup } from "./components/ui/Skeleton";
 import { useApi } from "./lib/useApi";
 import { setAuthFlag } from "./lib/cache";
 import { parseRoute } from "./lib/parseRoute";
@@ -30,8 +31,16 @@ const PullListPage = lazy(() =>
 const PageFallback = () => (
   <div className="min-h-screen bg-background flex items-center justify-center">
     <div className="fluid-mesh-bg" />
-    <div className="relative z-10">
-      <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
+    <div className="relative z-10 w-full max-w-2xl px-6 space-y-6">
+      <Skeleton className="h-8 w-48 mx-auto rounded" />
+      <div className="grid grid-cols-2 gap-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <SkeletonCard key={i}>
+            <SkeletonLineGroup count={3} />
+          </SkeletonCard>
+        ))}
+      </div>
+      <SkeletonLineGroup count={5} />
     </div>
   </div>
 );

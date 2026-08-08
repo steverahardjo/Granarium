@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { FolderOpen, Lock, Star, GitFork, Circle, Info } from "@phosphor-icons/react";
 import { Listbox, ListboxButton, ListboxOptions, ListboxOption } from "@headlessui/react";
 import { cachedFetch } from "../lib/cachedFetch";
+import { Skeleton, SkeletonBar } from "../components/ui/Skeleton";
 
 interface Repo {
   id: number;
@@ -43,11 +44,35 @@ export function HomePage({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background">
         <div className="fluid-mesh-bg" />
-        <div className="relative z-10 space-y-4 text-center">
-          <div className="w-8 h-8 border-2 border-accent/30 border-t-accent rounded-full animate-spin mx-auto" />
-          <p className="text-muted-foreground text-sm">Loading your repositories...</p>
+        <div className="relative z-10 max-w-2xl mx-auto px-6 py-16 animate-fade-up">
+          <div className="flex items-center gap-4 mb-10">
+            <Skeleton className="w-12 h-12 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-6 w-40 rounded" />
+              <Skeleton className="h-3 w-24 rounded" />
+            </div>
+          </div>
+          <div className="space-y-3">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div
+                key={i}
+                className="flex items-start gap-3 p-4 rounded-xl border border-border/40 bg-card/40"
+              >
+                <Skeleton className="w-4 h-4 rounded mt-0.5 shrink-0" />
+                <div className="flex-1 min-w-0 space-y-2">
+                  <Skeleton className="h-4 w-2/3 rounded" />
+                  <Skeleton className="h-3 w-full rounded" />
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <Skeleton className="h-3 w-16 rounded" />
+                  <Skeleton className="h-3 w-8 rounded" />
+                  <Skeleton className="h-3 w-8 rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );

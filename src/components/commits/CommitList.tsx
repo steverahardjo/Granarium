@@ -1,4 +1,4 @@
-import { GitCommit, Clock, CaretRight, Spinner, MagnifyingGlass, Funnel, X, CalendarDots } from "@phosphor-icons/react";
+import { GitCommit, Clock, CaretRight, MagnifyingGlass, Funnel, X, CalendarDots } from "@phosphor-icons/react";
 import { useRef, useCallback, useEffect, useState, useMemo } from "react";
 import { Overlay } from "../ui/Overlay";
 import { cachedFetch } from "../../lib/cachedFetch";
@@ -57,6 +57,18 @@ function timeAgo(dateStr: string): string {
 
 export function CommitCard({ commit, onClick }: { commit: Commit; onClick?: () => void }) {
   const subject = commit.message.split("\n")[0] ?? commit.message;
+  const committer = commit.committer?.login ?? commit.author?.name ?? "";
+  const dateStr = commit.committer?.date ?? commit.author?.date;
+  const fullDate = dateStr ? new Date(dateStr).toLocaleString("en-US", {
+    month: "short", day: "numeric", year: "numeric",
+    hour: "numeric", minute: "2-digit",
+  }) : "";
+
+  const tooltip = [
+    committer && committer,
+    fullDate && fullDate,
+    commit.message.split("\n").slice(0, 3).join("\n"),
+  ].filter(Boolean).join(" · ");
 
   const inner = (
     <>
@@ -102,6 +114,7 @@ export function CommitCard({ commit, onClick }: { commit: Commit; onClick?: () =
     return (
       <button
         onClick={onClick}
+        title={tooltip}
         className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-secondary/50 hover:bg-muted hover:ring-1 hover:ring-border transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] text-xs min-w-0 w-full text-left"
       >
         {inner}
@@ -502,11 +515,20 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
       </div>
 
       {loading && (
-        <div className="mt-3 flex items-center justify-center gap-2 py-3">
-          <Spinner weight="bold" className="w-3.5 h-3.5 animate-spin text-muted-foreground/50" />
-          <span className="text-[11px] text-muted-foreground/50 font-mono animate-pulse">
-            Loading commits…
-          </span>
+        <div className="mt-3 space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={i}
+              className="flex items-start gap-3 p-3 rounded-xl border border-border/30 bg-card/30 animate-pulse"
+            >
+              <div className="w-5 h-5 rounded-full bg-secondary/50 shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0 space-y-2">
+                <div className="h-3 bg-secondary/50 rounded w-2/3" />
+                <div className="h-2.5 bg-secondary/40 rounded w-1/3" />
+              </div>
+              <div className="h-2.5 bg-secondary/40 rounded w-12 shrink-0" />
+            </div>
+          ))}
         </div>
       )}
 

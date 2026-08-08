@@ -79,9 +79,18 @@ function CommentsPanel({
   const [hasNext, setHasNext] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
   const observerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  const handleClose = useCallback(() => {
+    setClosing(true);
+    setTimeout(() => {
+      setClosing(false);
+      onClose();
+    }, 200);
+  }, [onClose]);
 
   const fetchComments = useCallback(async (pageNum: number) => {
     abortRef.current?.abort();
@@ -134,20 +143,20 @@ function CommentsPanel({
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") handleClose();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
+  }, [handleClose]);
 
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
     >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in" />
+      <div className={`absolute inset-0 bg-black/60 backdrop-blur-sm ${closing ? "animate-fade-out" : "animate-fade-in"}`} />
       <div
-        className="relative w-[480px] h-full bg-background border-l border-border flex flex-col animate-fade-up"
+        className={`relative w-[480px] h-full bg-background border-l border-border flex flex-col ${closing ? "animate-slide-out-up" : "animate-fade-up"}`}
         style={{ animationDuration: "0.25s" }}
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
@@ -160,7 +169,7 @@ function CommentsPanel({
             </span>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="p-1.5 rounded-lg text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors"
           >
             <X weight="bold" className="w-4 h-4" />

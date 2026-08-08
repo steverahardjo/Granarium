@@ -88,9 +88,10 @@ export function RepoBrowser({
 
       <nav className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border">
         <div className="max-w-screen-2xl mx-auto px-6 flex items-center gap-1 py-1.5">
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-accent-foreground ring-1 ring-accent-foreground/10">
+          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-accent-foreground ring-1 ring-accent-foreground/10 relative">
             <Code weight="bold" className="w-3.5 h-3.5" />
             Code
+            <span className="absolute -bottom-[5px] left-2 right-2 h-[2px] bg-accent rounded-full animate-fade-up" />
           </button>
           <button
             onClick={() => onNavigateUrl(`${owner}/${repo}/pulls`)}

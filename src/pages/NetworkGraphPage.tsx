@@ -14,8 +14,9 @@ import { useApi } from "../lib/useApi";
 import { CommitNode, type CommitNodeData } from "../components/network/CommitNode";
 import type { GraphCommit } from "../lib/github/commitGraph";
 import { AppShell } from "../components/layout/AppShell";
-import { Spinner, GitBranch } from "@phosphor-icons/react";
+import { GitBranch } from "@phosphor-icons/react";
 import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { Skeleton } from "../components/ui/Skeleton";
 
 const nodeTypes = { commit: CommitNode };
 
@@ -236,9 +237,10 @@ export function NetworkGraphPage({
             </svg>
             Back
           </button>
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-accent-foreground ring-1 ring-accent-foreground/10">
+          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-accent-foreground ring-1 ring-accent-foreground/10 relative">
             <GitBranch weight="bold" className="w-3.5 h-3.5" />
             Network
+            <span className="absolute -bottom-[5px] left-2 right-2 h-[2px] bg-accent rounded-full animate-fade-up" />
           </button>
         </div>
       </nav>
@@ -254,9 +256,14 @@ export function NetworkGraphPage({
         >
           {loading && (
             <div className="flex items-center justify-center h-full">
-              <div className="flex flex-col items-center gap-3">
-                <Spinner className="w-8 h-8 animate-spin text-accent/60" />
-                <span className="text-sm text-muted-foreground/60">Building commit graph...</span>
+              <div className="flex flex-col items-center gap-3 text-muted-foreground/50">
+                <Skeleton className="w-64 h-4 rounded" />
+                <Skeleton className="w-48 h-3 rounded" />
+                <div className="flex gap-3 mt-4">
+                  <Skeleton className="w-32 h-32 rounded-xl" />
+                  <Skeleton className="w-32 h-32 rounded-xl" />
+                  <Skeleton className="w-32 h-32 rounded-xl" />
+                </div>
               </div>
             </div>
           )}
