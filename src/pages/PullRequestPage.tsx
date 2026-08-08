@@ -8,6 +8,8 @@ import {
   Sidebar as SidebarIcon,
   CaretLeft,
   CaretRight,
+  Sun,
+  Moon,
 } from "@phosphor-icons/react";
 import { PRHeader } from "../components/pr/PRHeader";
 import { FileDiffSection } from "../components/pr/FileDiffSection";
@@ -160,6 +162,19 @@ export function PullRequestPage({
               wrapEnabled={wrapEnabled}
               onWrapToggle={() => setWrapEnabled(!wrapEnabled)}
             />
+
+            <div className="h-4 w-px bg-border shrink-0" />
+            <button
+              onClick={onToggleTheme}
+              className="p-1.5 rounded-md text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors"
+              title={appTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {appTheme === "dark" ? (
+                <Sun weight="bold" className="w-4 h-4" />
+              ) : (
+                <Moon weight="bold" className="w-4 h-4" />
+              )}
+            </button>
           </div>
         </header>
 

@@ -8,7 +8,7 @@ import { useApi } from "../lib/useApi";
 import { cachedFetch } from "../lib/cachedFetch";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { ensurePatchHeaders } from "../components/code/utils";
-import { GitCommit, ArrowLeft } from "@phosphor-icons/react";
+import { GitCommit, ArrowLeft, Sun, Moon } from "@phosphor-icons/react";
 import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
 import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
 import { TreeLoadingSkeleton } from "../components/files/TreeLoadingSkeleton";
@@ -93,12 +93,14 @@ export function CommitPage({
   repo,
   sha,
   theme: appTheme,
+  onToggleTheme,
   onBack,
 }: {
   owner: string;
   repo: string;
   sha: string;
   theme: "dark" | "light";
+  onToggleTheme: () => void;
   onBack: () => void;
 }) {
   const commitUrl = `/api/github/${owner}/${repo}/commits/${sha}`;
@@ -202,6 +204,19 @@ export function CommitPage({
             viewMode={viewMode}
             onViewModeToggle={() => setViewMode(viewMode === "diff" ? "single" : "diff")}
           />
+
+          <div className="h-4 w-px bg-border shrink-0" />
+          <button
+            onClick={onToggleTheme}
+            className="p-1.5 rounded-md text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors"
+            title={appTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {appTheme === "dark" ? (
+              <Sun weight="bold" className="w-4 h-4" />
+            ) : (
+              <Moon weight="bold" className="w-4 h-4" />
+            )}
+          </button>
         </div>
       </header>
 
@@ -224,7 +239,7 @@ export function CommitPage({
                     themeType: appTheme,
                     diffStyle: "split",
                     overflow: wrapEnabled ? "wrap" : "scroll",
-                    diffIndicators: "bars",
+                    diffIndicators: "fill",
                     lineDiffType: "word",
                   }}
                 />

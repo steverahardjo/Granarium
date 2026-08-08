@@ -111,7 +111,7 @@ export function FileDiffSection({
                   themeType: mode,
                   diffStyle: "split",
                   overflow: wrapEnabled ? "wrap" : "scroll",
-                  diffIndicators: "bars",
+                  diffIndicators: "fill",
                   lineDiffType: "word",
                   enableGutterUtility: true,
                   lineHoverHighlight: "line",

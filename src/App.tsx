@@ -6,7 +6,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { RepoBrowser } from "./pages/RepoBrowser";
 import { NetworkGraphPage } from "./pages/NetworkGraphPage";
 import { AuthGate } from "./components/layout/AuthGate";
-import { SkeletonCard, SkeletonLineGroup } from "./components/ui/Skeleton";
+import { Skeleton, SkeletonCard, SkeletonLineGroup } from "./components/ui/Skeleton";
 import { useApi } from "./lib/useApi";
 import { setAuthFlag } from "./lib/cache";
 import { parseRoute } from "./lib/parseRoute";
@@ -219,6 +219,7 @@ function App() {
             repo={route.repo}
             sha={route.commitSha}
             theme={theme}
+            onToggleTheme={toggleTheme}
             onBack={() => navigateToRepo(route.owner, route.repo)}
           />
         </Suspense>
