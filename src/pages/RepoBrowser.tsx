@@ -8,7 +8,7 @@ import { AppShell } from "../components/layout/AppShell";
 import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { useFileSelection } from "../lib/hooks/useFileSelection";
-import { Code, GitPullRequest, GitBranch } from "@phosphor-icons/react";
+import { Code, GitPullRequest, GitBranch, CaretLeft, CaretRight } from "@phosphor-icons/react";
 
 export function RepoBrowser({
   owner,
@@ -44,6 +44,7 @@ export function RepoBrowser({
   onOpenGuide: () => void;
 }) {
   const [branch, setBranch] = useState<string>("main");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const { codeTheme, setCodeTheme } = useCodeTheme(theme);
   const { fileState, fileLoading, fileError, handleFileSelect, clearSelection } = useFileSelection(owner, repo, branch);
 
@@ -135,8 +136,22 @@ export function RepoBrowser({
           <LatestCommitBar owner={owner} repo={repo} branch={branch} onNavigateCommit={handleNavigateCommit} />
         </section>
 
-        <div className="grid grid-cols-[300px_1fr] gap-8 animate-fade-up" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>
-          <aside className="flex flex-col gap-4">
+        <div className="flex gap-0 animate-fade-up" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="shrink-0 w-5 flex items-center justify-center text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors"
+            title={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+          >
+            {sidebarOpen ? (
+              <CaretLeft weight="bold" className="w-3.5 h-3.5" />
+            ) : (
+              <CaretRight weight="bold" className="w-3.5 h-3.5" />
+            )}
+          </button>
+          <aside
+            className="flex flex-col gap-4 shrink-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            style={{ width: sidebarOpen ? 300 : 0, opacity: sidebarOpen ? 1 : 0 }}
+          >
             <div className="rounded-2xl bg-card ring-1 ring-border p-[1px]">
               <div className="rounded-[calc(1rem-1px)] bg-card p-3">
                 <BranchTagSelector
@@ -168,7 +183,7 @@ export function RepoBrowser({
             </div>
           </aside>
 
-          <div className="flex flex-col gap-6 min-w-0">
+          <div className="flex-1 min-w-0 flex flex-col gap-6">
             <div className="min-h-[400px] min-w-0">
               {fileError && (
                 <div className="rounded-xl bg-red-400/[0.04] border border-red-400/10 p-4 text-sm text-red-400/80 mb-4">
