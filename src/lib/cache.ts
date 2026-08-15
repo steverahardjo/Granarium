@@ -58,6 +58,28 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
   return record.data as T;
 }
 
+export interface StaleResult<T> {
+  data: T;
+  stale: boolean;
+}
+
+export async function cacheGetStale<T>(key: string): Promise<StaleResult<T> | null> {
+  const db = await getDB();
+  const record = await reqToPromise<CacheRecord | undefined>(
+    db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(key),
+  );
+
+  if (!record) { dbg("MISS", key); return null; }
+  if (Date.now() > record.expiresAt) {
+    const expiresIn = ((Date.now() - record.expiresAt) / 1000).toFixed(1);
+    dbg("STALE", key, `(expired ${expiresIn}s ago)`);
+    return { data: record.data as T, stale: true };
+  }
+  const expiresIn = ((record.expiresAt - Date.now()) / 1000).toFixed(1);
+  dbg("HIT ", key, `(expires in ${expiresIn}s)`);
+  return { data: record.data as T, stale: false };
+}
+
 export async function cacheSet<T>(key: string, data: T, ttlMs: number): Promise<void> {
   const db = await getDB();
   const record: CacheRecord = {
@@ -97,6 +119,8 @@ export async function cacheClear(): Promise<void> {
   dbg("CLEAR all entries");
 }
 
+const STALE_GRACE_MS = 24 * 60 * 60 * 1000;
+
 export async function evictExpired(): Promise<number> {
   const db = await getDB();
   const now = Date.now();
@@ -107,7 +131,7 @@ export async function evictExpired(): Promise<number> {
     req.onerror = () => reject(req.error);
   });
 
-  const expired = all.filter((r) => now > r.expiresAt);
+  const expired = all.filter((r) => now > r.expiresAt + STALE_GRACE_MS);
   if (expired.length === 0) return 0;
 
   await new Promise<void>((resolve, reject) => {

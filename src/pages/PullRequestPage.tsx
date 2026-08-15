@@ -7,8 +7,6 @@ import {
   ArrowLeft,
   CaretLeft,
   CaretRight,
-  Sun,
-  Moon,
 } from "@phosphor-icons/react";
 import { PRHeader } from "../components/pr/PRHeader";
 import { PullFileTree } from "../components/pr/PullFileTree";
@@ -16,6 +14,8 @@ import { DiffFileViewer } from "../components/code/DiffFileViewer";
 import { ViewerToolbar } from "../components/code/ViewerToolbar";
 import type { PullFile, PullData } from "../components/pr/types";
 import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { ThemeToggle } from "../components/ui/ThemeToggle";
+import { SkeletonCode } from "../components/ui/Skeleton";
 
 function formatElapsed(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
@@ -225,17 +225,11 @@ export function PullRequestPage({
             />
 
             <div className="h-4 w-px bg-border shrink-0" />
-            <button
-              onClick={onToggleTheme}
-              className="p-1.5 rounded-md text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors"
-              title={appTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              {appTheme === "dark" ? (
-                <Sun weight="bold" className="w-4 h-4" />
-              ) : (
-                <Moon weight="bold" className="w-4 h-4" />
-              )}
-            </button>
+            <ThemeToggle
+              theme={appTheme}
+              onToggle={onToggleTheme}
+              className="p-1.5 rounded-md text-muted-foreground/60 hover:bg-muted"
+            />
           </div>
         </header>
 
@@ -330,17 +324,7 @@ export function PullRequestPage({
                     </div>
                   ) : null}
 
-                  {isLoading && (
-                    <div className="rounded-xl bg-card ring-1 ring-border p-8 space-y-3 animate-pulse">
-                      {Array.from({ length: 12 }).map((_, i) => (
-                        <div
-                          key={i}
-                          className="h-3 bg-secondary rounded"
-                          style={{ width: `${i % 4 === 0 ? 100 : i % 4 === 1 ? 75 : 50}%` }}
-                        />
-                      ))}
-                    </div>
-                  )}
+                  {isLoading && <SkeletonCode lines={12} />}
 
                   {!isLoading && files.length === 0 && (
                     <div className="rounded-xl bg-card ring-1 ring-border p-8 text-center text-muted-foreground/60 text-sm">

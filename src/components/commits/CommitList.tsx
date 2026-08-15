@@ -1,7 +1,9 @@
 import { GitCommit, Clock, CaretRight, MagnifyingGlass, Funnel, X, CalendarDots } from "@phosphor-icons/react";
 import { useRef, useCallback, useEffect, useState, useMemo } from "react";
 import { Overlay } from "../ui/Overlay";
+import { InlineError } from "../ui/InlineError";
 import { cachedFetch } from "../../lib/cachedFetch";
+import { timeAgo } from "../../lib/utils";
 import {
   Calendar,
   CalendarCell,
@@ -41,19 +43,6 @@ const DATE_PRESETS = [
   { label: "Last 6 months", days: 180 },
   { label: "Last year", days: 365 },
 ] as const;
-
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  if (days < 30) return `${days}d ago`;
-  const months = Math.floor(days / 30);
-  return `${months}mo ago`;
-}
 
 export function CommitCard({ commit, onClick }: { commit: Commit; onClick?: () => void }) {
   const subject = commit.message.split("\n")[0] ?? commit.message;
@@ -498,11 +487,7 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
         )}
       </div>
 
-      {error && (
-        <div className="text-red-400/70 text-sm p-4 rounded-xl bg-red-400/[0.03] border border-red-400/10">
-          {error}
-        </div>
-      )}
+      {error && <InlineError message={error} className="text-red-400/70" />}
 
       <div className="space-y-1">
         {commits.map((c) => (

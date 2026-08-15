@@ -81,10 +81,6 @@ export function getFileViewMode(
     return { mode: "binary", filename };
   }
 
-  if (lower.endsWith(".lockb")) {
-    return { mode: "binary", filename };
-  }
-
   // Check filename-only patterns (no extension)
   const binaryBasenames = new Set(["license", "authors", "contributing"]);
   if (binaryBasenames.has(filename.toLowerCase())) {

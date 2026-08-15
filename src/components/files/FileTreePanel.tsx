@@ -3,6 +3,7 @@ import { useFileTree, FileTree, useFileTreeSelection } from "@pierre/trees/react
 import { prepareFileTreeInput } from "@pierre/trees";
 import { cachedFetch } from "../../lib/cachedFetch";
 import { TreeLoadingSkeleton } from "./TreeLoadingSkeleton";
+import { InlineError } from "../ui/InlineError";
 
 function useTreePreparedInput(owner: string, repo: string, branch: string) {
   const [preparedInput, setPreparedInput] = useState<ReturnType<typeof prepareFileTreeInput> | null>(null);
@@ -90,11 +91,7 @@ export function FileTreePanel({
   if (loading) return <TreeLoadingSkeleton rows={12} />;
 
   if (error) {
-    return (
-      <div className="text-red-400/70 text-xs p-3 rounded-lg bg-red-400/[0.03] border border-red-400/10">
-        {error}
-      </div>
-    );
+    return <InlineError message={error} className="p-3 text-xs text-red-400/70 rounded-lg" />;
   }
 
   return (

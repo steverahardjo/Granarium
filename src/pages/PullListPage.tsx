@@ -12,7 +12,8 @@ import {
 } from "@phosphor-icons/react";
 import { AppShell } from "../components/layout/AppShell";
 import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
-import { formatDate } from "../lib/utils";
+import { InlineError } from "../components/ui/InlineError";
+import { timeAgo } from "../lib/utils";
 
 interface PRItem {
   number: number;
@@ -46,20 +47,6 @@ type StateTab = "open" | "closed" | "all";
 
 const PER_PAGE = 50;
 const COMMENTS_PER_PAGE = 30;
-
-function relativeTime(dateStr: string): string {
-  const now = Date.now();
-  const then = new Date(dateStr).getTime();
-  const diff = now - then;
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return formatDate(dateStr);
-}
 
 function CommentsPanel({
   owner,
@@ -183,11 +170,7 @@ function CommentsPanel({
             </div>
           )}
 
-          {error && (
-            <div className="m-4 rounded-xl bg-red-400/[0.04] border border-red-400/10 p-3 text-xs text-red-400/80">
-              {error}
-            </div>
-          )}
+          {error && <InlineError message={error} className="m-4 p-3 text-xs" />}
 
           <div className="py-2">
             {comments.map((c) => (
@@ -204,7 +187,7 @@ function CommentsPanel({
                     {c.user?.login ?? "unknown"}
                   </span>
                   <span className="text-[10px] text-muted-foreground/50">
-                    {relativeTime(c.created_at)}
+                    {timeAgo(c.created_at)}
                   </span>
                 </div>
                 <div
@@ -320,7 +303,7 @@ function PRCard({
                 </span>
               )}
               <span>
-                {relativeTime(pr.created_at)}
+                {timeAgo(pr.created_at)}
                 {pr.user && <> · by <span className="font-medium">{pr.user.login}</span></>}
               </span>
             </div>
@@ -525,11 +508,7 @@ export function PullListPage({
             <StateTabButton active={tab === "all"} label="All" onClick={() => setTab("all")} />
           </div>
 
-          {error && (
-            <div className="rounded-xl bg-red-400/[0.04] border border-red-400/10 p-4 text-sm text-red-400/80 mb-4">
-              {error}
-            </div>
-          )}
+          {error && <InlineError message={error} className="mb-4" />}
 
           <div
             ref={scrollRef}

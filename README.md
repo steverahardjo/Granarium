@@ -75,7 +75,7 @@ bun run start
 
 **Client** — React 19 SPA with client-side routing via `history.pushState` + `parseRoute`. Pages lazy-loaded except RepoBrowser and NetworkGraphPage. Error boundaries at page and component level.
 
-**Caching** — `src/lib/cache.ts` provides an IndexedDB store with TTL-based expiry. `cachedFetch` wraps `fetch` with cache-first strategy per category (repo meta, tree, blob, commits, pulls, branches, refs, commit graph). Auth status adjusts TTLs (shorter when authenticated, longer when not).
+**Caching** — `src/lib/cache.ts` provides an IndexedDB store with TTL-based expiry. `cachedFetch` wraps `fetch` with a stale-while-revalidate strategy per category (repo meta, tree, blob, commits, pulls, branches, refs, commit graph): expired entries are served immediately as stale data and refreshed in the background, so revisits are instant. Auth status adjusts TTLs (shorter when authenticated, longer when not). Expired entries are retained for a 24h grace window before eviction. A global in-flight request counter (`src/lib/fetchBus.ts`) drives the top `LoadingBar` progress indicator.
 
 **File viewer pipeline** — `getFileViewMode(ext)` returns a `FileViewMode` (`code`, `markdown`, `image`, `audio`, `table`, `binary`). `useFileSelection` fetches blob content and passes `FileState` to `FileViewerRouter`, which renders the appropriate viewer.
 

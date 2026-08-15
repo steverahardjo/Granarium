@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { cachedFetch, type CacheCategory } from "./cachedFetch";
+import { fetchBus } from "./fetchBus";
 
 interface ApiResponse<T> {
   data: T | null;
@@ -55,15 +56,20 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
           setData(res.data);
           setStatusCode(200);
         } else {
-          const res = await fetch(url, { signal: controller.signal });
-          if (!res.ok) {
+          fetchBus.start();
+          try {
+            const res = await fetch(url, { signal: controller.signal });
+            if (!res.ok) {
+              setStatusCode(res.status);
+              throw new Error(`HTTP ${res.status}`);
+            }
             setStatusCode(res.status);
-            throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            if (cancelled || !mountedRef.current) return;
+            setData(json);
+          } finally {
+            fetchBus.done();
           }
-          setStatusCode(res.status);
-          const json = await res.json();
-          if (cancelled || !mountedRef.current) return;
-          setData(json);
         }
         setLoading(false);
       } catch (err: any) {

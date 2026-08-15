@@ -6,6 +6,8 @@ import { FileTreePanel } from "../components/files/FileTreePanel";
 import { FileViewerRouter } from "../components/files/FileViewerRouter";
 import { AppShell } from "../components/layout/AppShell";
 import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { InlineError } from "../components/ui/InlineError";
+import { SkeletonRepoHeader } from "../components/ui/Skeleton";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { useFileSelection } from "../lib/hooks/useFileSelection";
 import { Code, GitPullRequest, GitBranch, CaretLeft, CaretRight } from "@phosphor-icons/react";
@@ -70,15 +72,7 @@ export function RepoBrowser({
       <AppShell
         input={input}
         onInputChange={onInputChange}
-        onSearch={(e) => {
-          e.preventDefault();
-          const trimmed = input.trim();
-          if (!trimmed) return;
-          const parts = trimmed.split("/");
-          if (parts.length >= 2) {
-            onNavigateRepo(parts[0]!, parts.slice(1).join("/"));
-          }
-        }}
+        onSearch={onSearch}
         theme={theme}
         onToggleTheme={onToggleTheme}
         ghUrl={ghUrl}
@@ -108,21 +102,12 @@ export function RepoBrowser({
 
       <main className="relative z-10 max-w-screen-2xl mx-auto px-6 py-8">
         <section className="animate-fade-up mb-8">
-          {metaLoading && (
-            <div className="rounded-[1.25rem] bg-card p-8 animate-pulse">
-              <div className="h-8 bg-secondary rounded w-1/3 mb-4" />
-              <div className="h-4 bg-secondary rounded w-2/3 mb-6" />
-              <div className="flex gap-6">
-                <div className="h-4 bg-secondary rounded w-20" />
-                <div className="h-4 bg-secondary rounded w-20" />
-                <div className="h-4 bg-secondary rounded w-20" />
-              </div>
-            </div>
-          )}
+          {metaLoading && <SkeletonRepoHeader />}
           {metaError && (
-            <div className="rounded-[1.25rem] bg-red-400/[0.03] border border-red-400/10 p-6 text-red-400/70 text-sm">
-              Failed to load repository: {metaError}
-            </div>
+            <InlineError
+              message={`Failed to load repository: ${metaError}`}
+              className="rounded-[1.25rem] p-6 text-red-400/70"
+            />
           )}
           {repoMeta && <RepoHeader meta={repoMeta} onFileSelect={handleFileSelect} />}
         </section>
@@ -181,9 +166,10 @@ export function RepoBrowser({
           <div className="flex-1 min-w-0 flex flex-col gap-6">
             <div className="min-h-[400px] min-w-0">
               {fileError && (
-                <div className="rounded-xl bg-red-400/[0.04] border border-red-400/10 p-4 text-sm text-red-400/80 mb-4">
-                  Failed to load file: {fileError}
-                </div>
+                <InlineError
+                  message={`Failed to load file: ${fileError}`}
+                  className="mb-4"
+                />
               )}
               <ErrorBoundary
                 fallback={

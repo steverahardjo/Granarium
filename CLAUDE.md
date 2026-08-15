@@ -25,7 +25,15 @@ Default to using Bun instead of Node.js.
 
 Use `bun test` to run tests.
 
-```ts#index.test.ts
+### Test Workflow
+
+After making code changes, you MUST run the project's test suite:
+1. Check if a `"test"` script exists in `package.json` or if test files exist (`.test.ts`, `.test.tsx`).
+2. If tests exist, run them with `bun test`. If any tests fail, fix them before considering the task complete.
+3. If no tests exist, ask the user: *"No test suite found. Would you like me to create one before proceeding?"* Do not silently skip testing.
+4. When tests are run, update or create relevant documentation (README, CLAUDE.md, etc.) to reflect the test command and any new test patterns introduced.
+
+```ts#*.test.ts
 import { test, expect } from "bun:test";
 
 test("hello world", () => {
@@ -116,7 +124,8 @@ A read-only GitHub frontend with premium dev-tool aesthetic. Browse repos, files
 - **UI**: React 19, Tailwind CSS v4
 - **Code**: Shiki (syntax highlighting), `@pierre/trees` (file tree), `@pierre/diffs` (diff view)
 - **GitHub API**: `@octokit/rest` via server-side API routes
-- **Cache**: IndexedDB (via `src/lib/cache.ts` + `src/lib/cachedFetch.ts`), TTL-based
+- **Cache**: IndexedDB (via `src/lib/cache.ts` + `src/lib/cachedFetch.ts`), TTL-based with stale-while-revalidate (expired entries served instantly then refreshed in background; 24h grace before eviction)
+- **Loading indicator**: `src/lib/fetchBus.ts` counts in-flight fetches; `src/components/ui/LoadingBar.tsx` renders a top progress bar driven by it
 - **Devtools**: `@tanstack/react-devtools` (dev-only), 3 custom plugin panels
 - **Routing**: Client-side via React state + `history.pushState`, parsed by `src/lib/parseRoute.ts`
 

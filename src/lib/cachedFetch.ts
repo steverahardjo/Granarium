@@ -1,4 +1,5 @@
-import { cacheGet, cacheSet, isAuthenticated } from "./cache";
+import { cacheGetStale, cacheSet, isAuthenticated } from "./cache";
+import { fetchBus } from "./fetchBus";
 
 const DTAG = "[granarium-cache]";
 
@@ -48,31 +49,18 @@ function normalizeKey(url: string): string {
 export interface CachedResult<T> {
   data: T;
   fromCache: boolean;
+  stale?: boolean;
 }
 
-export async function cachedFetch<T>(
+const refreshLocks = new Map<string, Promise<void>>();
+
+async function fetchAndCache<T>(
   url: string,
+  key: string,
   category: CacheCategory,
   init?: RequestInit,
-  bypassCache = false,
-): Promise<CachedResult<T>> {
-  const key = normalizeKey(url);
-  const authed = isAuthenticated();
+): Promise<T> {
   const ttl = getCacheTTL(category);
-
-  if (bypassCache) {
-    console.log(DTAG, "BYPASS", category, key);
-  }
-
-  if (!bypassCache) {
-    const cached = await cacheGet<T>(key);
-    if (cached !== null) {
-      console.log(DTAG, "CACHE HIT", category, `(ttl: ${(ttl / 1000).toFixed(0)}s, auth: ${authed})`);
-      return { data: cached, fromCache: true };
-    }
-  }
-
-  console.log(DTAG, "FETCH", category, key);
   const res = await fetch(url, init);
   if (!res.ok) {
     const msg = `HTTP ${res.status}`;
@@ -92,5 +80,61 @@ export async function cachedFetch<T>(
     console.log(DTAG, "NO-CACHE", category, "(ttl=0)", key);
   }
 
-  return { data, fromCache: false };
+  return data;
+}
+
+function revalidate(url: string, key: string, category: CacheCategory): Promise<void> {
+  const existing = refreshLocks.get(key);
+  if (existing) return existing;
+
+  const p = (async () => {
+    try {
+      await fetchAndCache<unknown>(url, key, category);
+      console.log(DTAG, "REVALIDATED", category, key);
+    } catch (e) {
+      console.warn(DTAG, "REVALIDATE FAILED", category, key, e);
+    } finally {
+      refreshLocks.delete(key);
+    }
+  })();
+
+  refreshLocks.set(key, p);
+  return p;
+}
+
+export async function cachedFetch<T>(
+  url: string,
+  category: CacheCategory,
+  init?: RequestInit,
+  bypassCache = false,
+): Promise<CachedResult<T>> {
+  const key = normalizeKey(url);
+  const authed = isAuthenticated();
+  const ttl = getCacheTTL(category);
+
+  if (bypassCache) {
+    console.log(DTAG, "BYPASS", category, key);
+  }
+
+  if (!bypassCache) {
+    const cached = await cacheGetStale<T>(key);
+    if (cached !== null) {
+      if (cached.stale) {
+        console.log(DTAG, "STALE HIT", category, `(ttl: ${(ttl / 1000).toFixed(0)}s, auth: ${authed})`);
+        void revalidate(url, key, category);
+        return { data: cached.data, fromCache: true, stale: true };
+      }
+      console.log(DTAG, "CACHE HIT", category, `(ttl: ${(ttl / 1000).toFixed(0)}s, auth: ${authed})`);
+      return { data: cached.data, fromCache: true };
+    }
+  }
+
+  fetchBus.start();
+  console.log(DTAG, "FETCH", category, key);
+  try {
+    const data = await fetchAndCache<T>(url, key, category, init);
+    return { data, fromCache: false };
+  } finally {
+    fetchBus.done();
+  }
 }

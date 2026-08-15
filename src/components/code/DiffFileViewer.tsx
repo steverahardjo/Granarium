@@ -7,6 +7,7 @@ import { CommentAnnotationRenderer } from "./CommentComponents";
 import { ViewerToolbar } from "./ViewerToolbar";
 import { THEMES, type ThemeId } from "./types";
 import { ensurePatchHeaders } from "./utils";
+import { SkeletonCode } from "../ui/Skeleton";
 
 const PatchDiff = lazy(() =>
   import("@pierre/diffs/react").then((m) => ({ default: m.PatchDiff })),
@@ -119,19 +120,7 @@ export function DiffFileViewer({
         onWheel={onDiffWheel}
       >
         {isPatchMode ? (
-          <Suspense
-            fallback={
-              <div className="p-8 space-y-3 animate-pulse">
-                {Array.from({ length: 12 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-3 bg-secondary rounded"
-                    style={{ width: `${i % 4 === 0 ? 100 : i % 4 === 1 ? 75 : 50}%` }}
-                  />
-                ))}
-              </div>
-            }
-          >
+          <Suspense fallback={<SkeletonCode lines={12} />}>
             <PatchDiff
               patch={ensurePatchHeaders(patch!, displayName!)}
               options={{

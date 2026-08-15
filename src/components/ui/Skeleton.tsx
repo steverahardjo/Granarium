@@ -39,3 +39,28 @@ export function SkeletonLineGroup({ count, className }: { count: number; classNa
     </div>
   );
 }
+
+export function SkeletonCode({ lines = 8, className }: { lines?: number; className?: string }) {
+  return (
+    <div className={cn("rounded-xl bg-card ring-1 ring-border p-8 animate-pulse space-y-3", className)}>
+      <div className="h-4 bg-secondary rounded w-1/3 mb-4" />
+      {Array.from({ length: lines }).map((_, i) => (
+        <div key={i} className="h-3 bg-secondary rounded" style={{ width: `${50 + (i % 5) * 10}%` }} />
+      ))}
+    </div>
+  );
+}
+
+export function SkeletonRepoHeader() {
+  return (
+    <div className="rounded-[1.25rem] bg-card p-8 animate-pulse">
+      <div className="h-8 bg-secondary rounded w-1/3 mb-4" />
+      <div className="h-4 bg-secondary rounded w-2/3 mb-6" />
+      <div className="flex gap-6">
+        <div className="h-4 bg-secondary rounded w-20" />
+        <div className="h-4 bg-secondary rounded w-20" />
+        <div className="h-4 bg-secondary rounded w-20" />
+      </div>
+    </div>
+  );
+}

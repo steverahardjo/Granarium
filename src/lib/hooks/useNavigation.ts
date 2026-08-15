@@ -11,9 +11,10 @@ export function useNavigation(
     const parsed = parseRoute(input);
     if (parsed) {
       setRoute(parsed);
+      setInput(`${parsed.owner}/${parsed.repo}`);
       window.history.pushState({}, "", routeToPath(parsed));
     }
-  }, [input, setRoute]);
+  }, [input, setRoute, setInput]);
 
   const navigateToRepo = useCallback((owner: string, repo: string) => {
     const route = { owner, repo, pullNumber: null, commitSha: null, pullList: false, networkGraph: false };

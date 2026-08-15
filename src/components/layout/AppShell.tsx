@@ -1,5 +1,6 @@
-import { Sun, Moon, ArrowSquareOut, MagnifyingGlass, SignOut, Info } from "@phosphor-icons/react";
+import { ArrowSquareOut, MagnifyingGlass, SignOut, Info } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { ThemeToggle } from "../ui/ThemeToggle";
 
 export function AppShell({
   input,
@@ -69,17 +70,7 @@ export function AppShell({
           >
             <Info weight="bold" className="w-4 h-4" />
           </button>
-          <button
-            onClick={onToggleTheme}
-            className="text-muted-foreground/65 hover:text-muted-foreground transition-colors duration-300"
-            title="Toggle theme"
-          >
-            {theme === "dark" ? (
-              <Sun weight="bold" className="w-4 h-4" />
-            ) : (
-              <Moon weight="bold" className="w-4 h-4" />
-            )}
-          </button>
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           {authUser && (
             <button
               onClick={onLogout}

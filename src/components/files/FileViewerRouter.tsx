@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { ImageViewer } from "../files/ImageViewer";
 import { AudioViewer } from "../files/AudioViewer";
 import { TableRenderer } from "../files/TableRenderer";
+import { SkeletonCode } from "../ui/Skeleton";
 import type { FileState } from "../../lib/fileHandler";
 
 const CodeViewer = lazy(() =>
@@ -24,14 +25,7 @@ export function FileViewerRouter({
   onCodeThemeChange: (theme: string) => void;
   appTheme: "dark" | "light";
 }) {
-  const loadingFallback = (
-    <div className="rounded-xl bg-card ring-1 ring-border p-8 animate-pulse space-y-3">
-      <div className="h-4 bg-secondary rounded w-1/3" />
-      {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i} className="h-3 bg-secondary rounded" style={{ width: `${50 + (i % 5) * 10}%` }} />
-      ))}
-    </div>
-  );
+  const loadingFallback = <SkeletonCode lines={8} />;
 
   if (fileLoading) return loadingFallback;
 

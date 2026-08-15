@@ -1,4 +1,5 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { timeAgo } from "../../lib/utils";
 
 export interface CommitNodeData {
   sha: string;
@@ -15,32 +16,15 @@ export interface CommitNodeData {
   branchColor: string;
 }
 
-function relativeTime(dateStr: string): string {
-  const now = Date.now();
-  const then = new Date(dateStr).getTime();
-  const diff = now - then;
-  const seconds = Math.floor(diff / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  const days = Math.floor(hours / 24);
-  if (seconds < 60) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  if (hours < 24) return `${hours}h ago`;
-  if (days < 30) return `${days}d ago`;
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo ago`;
-  return `${Math.floor(months / 12)}y ago`;
-}
-
 export function CommitNode({ data, sourcePosition, targetPosition }: NodeProps) {
   const nodeData = data as unknown as CommitNodeData;
   const shortSha = nodeData.sha.slice(0, 7);
   const firstLine = nodeData.message.split("\n")[0] ?? "";
   const truncatedMessage = firstLine.length > 45 ? firstLine.slice(0, 42) + "..." : firstLine;
 
-  const timeAgo = (() => {
+  const timeAgoLabel = (() => {
     try {
-      return relativeTime(nodeData.author.date);
+      return timeAgo(nodeData.author.date);
     } catch {
       return "";
     }
@@ -104,7 +88,7 @@ export function CommitNode({ data, sourcePosition, targetPosition }: NodeProps) 
                   {nodeData.committer.login}
                 </span>
               )}
-              {timeAgo && <span>{timeAgo}</span>}
+              {timeAgoLabel && <span>{timeAgoLabel}</span>}
               {nodeData.branch && (
                 <span
                   className="font-mono font-medium uppercase tracking-wide ml-auto"

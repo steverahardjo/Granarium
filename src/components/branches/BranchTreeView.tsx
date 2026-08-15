@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { GitBranch, TreeStructure } from "@phosphor-icons/react";
 import { cachedFetch } from "../../lib/cachedFetch";
+import { InlineError } from "../ui/InlineError";
 
 const BRANCH_COLORS = [
   "#818cf8", "#c084fc", "#e879f9", "#f472b6", "#fb7185",
@@ -172,11 +173,7 @@ export function BranchTreeView({
         </div>
       )}
 
-      {error && (
-        <div className="text-red-400/70 text-sm p-3 rounded-xl bg-red-400/[0.03] border border-red-400/10">
-          {error}
-        </div>
-      )}
+      {error && <InlineError message={error} className="p-3 text-red-400/70" />}
 
       {!loading && !error && (
         <div className="space-y-0.5 max-h-[600px] overflow-y-auto scrollbar-thin">

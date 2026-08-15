@@ -15,6 +15,7 @@ import { useKeyboardGuide, type ShortcutContext } from "./lib/hooks/useKeyboardG
 import { useNavigation } from "./lib/hooks/useNavigation";
 import { useEscapeGuide } from "./lib/hooks/useEscapeGuide";
 import { ShortcutOverlay } from "./components/ui/ShortcutOverlay";
+import { LoadingBar } from "./components/ui/LoadingBar";
 import { ErrorBoundary, ErrorPage } from "./components/ui/ErrorPage";
 import "./index.css";
 
@@ -145,6 +146,7 @@ function App() {
 
   return (
     <ErrorBoundary>
+    <LoadingBar />
     <AuthGate authChecked={authChecked}>
       {!loggedIn ? (
         <LoginPage onContinueWithoutLogin={() => setLoggedIn(true)} />

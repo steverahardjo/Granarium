@@ -8,9 +8,11 @@ import { useApi } from "../lib/useApi";
 import { cachedFetch } from "../lib/cachedFetch";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { ensurePatchHeaders } from "../components/code/utils";
-import { GitCommit, ArrowLeft, Sun, Moon } from "@phosphor-icons/react";
+import { GitCommit, ArrowLeft } from "@phosphor-icons/react";
 import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
 import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { ThemeToggle } from "../components/ui/ThemeToggle";
+import { SkeletonCode } from "../components/ui/Skeleton";
 import { TreeLoadingSkeleton } from "../components/files/TreeLoadingSkeleton";
 import { getTreeStyle } from "../lib/treeStyles";
 import {
@@ -206,17 +208,11 @@ export function CommitPage({
           />
 
           <div className="h-4 w-px bg-border shrink-0" />
-          <button
-            onClick={onToggleTheme}
-            className="p-1.5 rounded-md text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors"
-            title={appTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          >
-            {appTheme === "dark" ? (
-              <Sun weight="bold" className="w-4 h-4" />
-            ) : (
-              <Moon weight="bold" className="w-4 h-4" />
-            )}
-          </button>
+          <ThemeToggle
+            theme={appTheme}
+            onToggle={onToggleTheme}
+            className="p-1.5 rounded-md text-muted-foreground/60 hover:bg-muted"
+          />
         </div>
       </header>
 
@@ -258,11 +254,7 @@ export function CommitPage({
                   />
                 )
               ) : contentLoading ? (
-                <div className="p-6 space-y-2 animate-pulse">
-                  {Array.from({ length: 12 }).map((_, i) => (
-                    <div key={i} className="h-3 bg-secondary rounded" style={{ width: `${70 + (i % 3) * 20}%` }} />
-                  ))}
-                </div>
+                <SkeletonCode lines={12} />
               ) : viewMode === "diff" && !selected?.patch ? (
                 <div className="p-8 text-center text-muted-foreground/50 text-sm">
                   Binary file — diff unavailable

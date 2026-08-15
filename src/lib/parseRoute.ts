@@ -1,43 +1,65 @@
-export function parseRoute(input: string): {
+export interface ParsedRoute {
   owner: string;
   repo: string;
   pullNumber: number | null;
   commitSha: string | null;
   pullList: boolean;
   networkGraph: boolean;
-} | null {
-  let trimmed = input.trim();
-  if (!trimmed) return null;
+}
 
-  const ghMatch = trimmed.match(
-    /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+(?:\/[\w.-]+)*?)(?:\/(pull|commit|tree|pulls|issues|network)(?:\/([\w.-]+(?:\/[\w.-]+)*))?)?(?:\/.*)?$/,
-  );
-  if (ghMatch) {
-    const owner = ghMatch[1]!;
-    const repoPath = ghMatch[2]!;
-    const action = ghMatch[3];
-    const actionId = ghMatch[4];
+function repoRoute(owner: string, repo: string): ParsedRoute {
+  return { owner, repo, pullNumber: null, commitSha: null, pullList: false, networkGraph: false };
+}
 
-    const repo = repoPath;
-    if (action === "pull" && actionId) {
-      const num = parseInt(actionId, 10);
+export function parseGithubUrl(input: string): ParsedRoute | null {
+  const url = input.trim();
+  if (!url) return null;
+
+  const match = url.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([^\s?#]+)/i);
+  if (!match) return null;
+
+  let path = match[1]!;
+  path = path.replace(/\/+$/, "");
+  path = path.replace(/\.git$/i, "");
+
+  const segments = path.split("/").filter(Boolean);
+  if (segments.length < 2) return null;
+
+  const owner = segments[0]!;
+  const repo = segments[1]!;
+  const action = segments[2];
+  const id = segments.slice(3).join("/");
+
+  if (!action) return repoRoute(owner, repo);
+
+  switch (action) {
+    case "pull": {
+      const num = parseInt(id, 10);
       if (Number.isFinite(num) && num > 0) {
         return { owner, repo, pullNumber: num, commitSha: null, pullList: false, networkGraph: false };
       }
+      return repoRoute(owner, repo);
     }
-    if (action === "pulls") {
+    case "pulls":
       return { owner, repo, pullNumber: null, commitSha: null, pullList: true, networkGraph: false };
-    }
-    if (action === "network") {
-      return { owner, repo, pullNumber: null, commitSha: null, pullList: false, networkGraph: true };
-    }
-    if (action === "commit" && actionId) {
-      if (actionId.length >= 7) {
-        return { owner, repo, pullNumber: null, commitSha: actionId, pullList: false, networkGraph: false };
+    case "commit":
+      if (id.length >= 7) {
+        return { owner, repo, pullNumber: null, commitSha: id, pullList: false, networkGraph: false };
       }
-    }
-    return { owner, repo, pullNumber: null, commitSha: null, pullList: false, networkGraph: false };
+      return repoRoute(owner, repo);
+    case "network":
+      return { owner, repo, pullNumber: null, commitSha: null, pullList: false, networkGraph: true };
+    default:
+      return repoRoute(owner, repo);
   }
+}
+
+export function parseRoute(input: string): ParsedRoute | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  const gh = parseGithubUrl(trimmed);
+  if (gh) return gh;
 
   const parts = trimmed.split("/");
   if (parts.length < 2) return null;
