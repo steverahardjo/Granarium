@@ -1,7 +1,8 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useFileTree, FileTree, useFileTreeSelection } from "@pierre/trees/react";
 import { prepareFileTreeInput } from "@pierre/trees";
 import { cachedFetch } from "../../lib/cachedFetch";
+import { getTreeStyle } from "../../lib/treeStyles";
 import { TreeLoadingSkeleton } from "./TreeLoadingSkeleton";
 import { InlineError } from "../ui/InlineError";
 
@@ -43,11 +44,13 @@ export function FileTreePanel({
   owner,
   repo,
   branch,
+  appTheme,
   onFileSelect,
 }: {
   owner: string;
   repo: string;
   branch: string;
+  appTheme: "dark" | "light";
   onFileSelect: (path: string) => void;
 }) {
   const { preparedInput, loading, error } = useTreePreparedInput(owner, repo, branch);
@@ -57,7 +60,7 @@ export function FileTreePanel({
   const modelResult = useFileTree({
     preparedInput: preparedInput ?? undefined,
     paths: preparedInput ? undefined : [],
-    icons: { set: "complete", colored: true },
+    icons: { set: "complete", colored: appTheme === "dark" },
     search: true,
     density: "compact",
     initialExpansion: 1,
@@ -88,6 +91,19 @@ export function FileTreePanel({
     }
   }, [selection, model, onFileSelect]);
 
+  const treeStyle = useMemo(() => ({
+    ...getTreeStyle(appTheme),
+    "--trees-bg-override": "transparent",
+    "--trees-font-family-override": "var(--font-mono)",
+    "--trees-font-size-override": "13px",
+    "--trees-padding-inline-override": "12px",
+    "--trees-level-gap-override": "10px",
+    "--trees-item-row-gap-override": "4px",
+    "--trees-icon-width-override": "16px",
+    "--trees-item-padding-x-override": "6px",
+    "--trees-item-margin-x-override": "2px",
+  } as React.CSSProperties), [appTheme]);
+
   if (loading) return <TreeLoadingSkeleton rows={12} />;
 
   if (error) {
@@ -106,8 +122,7 @@ export function FileTreePanel({
     >
       <FileTree
         model={model}
-        className="[--trees-bg-override:transparent] [--trees-accent-override:rgba(139,92,246,0.6)] [--trees-focus-ring-color-override:rgba(139,92,246,0.4)] [--trees-focus-ring-width-override:1px] [--trees-font-family-override:var(--font-mono)] [--trees-font-size-override:13px] [--trees-padding-inline-override:12px] [--trees-border-radius-override:6px] [--trees-level-gap-override:10px] [--trees-item-row-gap-override:4px] [--trees-icon-width-override:16px] [--trees-item-padding-x-override:6px] [--trees-item-margin-x-override:2px]"
-        style={{ height: "100%", width: "100%" }}
+        style={{ ...treeStyle, height: "100%", width: "100%" }}
       />
     </div>
   );

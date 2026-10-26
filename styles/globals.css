@@ -66,6 +66,7 @@
 }
 
 :root {
+  color-scheme: dark;
   --radius: 0.625rem;
   --background: #050505;
   --foreground: #fafafa;
@@ -101,6 +102,7 @@
 }
 
 .light {
+  color-scheme: light;
   --background: #fcfcfc;
   --foreground: #09090b;
   --card: #ffffff;
@@ -112,11 +114,11 @@
   --secondary: #f5f4f6;
   --secondary-foreground: #09090b;
   --muted: #eeeef0;
-  --muted-foreground: rgba(0, 0, 0, 0.5);
-  --accent: rgba(120, 80, 240, 0.08);
-  --accent-foreground: rgba(120, 80, 240, 0.6);
+  --muted-foreground: rgba(0, 0, 0, 0.6);
+  --accent: rgba(0, 0, 0, 0.06);
+  --accent-foreground: rgba(0, 0, 0, 0.85);
   --destructive: rgba(255, 100, 80, 0.9);
-  --border: rgba(0, 0, 0, 0.06);
+  --border: rgba(0, 0, 0, 0.08);
   --input: rgba(0, 0, 0, 0.1);
   --ring: rgba(0, 0, 0, 0.12);
   --sidebar: #ffffff;
@@ -125,7 +127,7 @@
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: rgba(0, 0, 0, 0.04);
   --sidebar-accent-foreground: #09090b;
-  --sidebar-border: rgba(0, 0, 0, 0.06);
+  --sidebar-border: rgba(0, 0, 0, 0.08);
   --sidebar-ring: rgba(0, 0, 0, 0.1);
 }
 

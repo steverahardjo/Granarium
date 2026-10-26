@@ -39,12 +39,13 @@ export const TREE_STYLE_LIGHT: React.CSSProperties = {
   "--trees-bg-muted-override": "oklch(96% 0 0)",
   "--trees-search-fg-override": "oklch(5% 0 0)",
   "--trees-search-bg-override": "oklch(100% 0 0)",
-  "--trees-border-color-override": "oklch(92% 0 0)",
+  "--trees-border-color-override": "oklch(88% 0 0)",
+  "--trees-accent-override": "oklch(20% 0 0 / 0.6)",
   "--trees-selected-fg-override": "oklch(0% 0 0)",
-  "--trees-selected-bg-override": "oklch(92% 0.06 250)",
-  "--trees-selected-border-color-override": "oklch(65% 0.15 250)",
-  "--trees-selected-focused-border-color-override": "oklch(55% 0.2 250)",
-  "--trees-focus-ring-color-override": "oklch(50% 0.15 250)",
+  "--trees-selected-bg-override": "oklch(90% 0 0)",
+  "--trees-selected-border-color-override": "oklch(60% 0 0)",
+  "--trees-selected-focused-border-color-override": "oklch(40% 0 0)",
+  "--trees-focus-ring-color-override": "oklch(40% 0 0 / 0.4)",
 } as React.CSSProperties;
 
 export function getTreeStyle(theme: "dark" | "light"): React.CSSProperties {

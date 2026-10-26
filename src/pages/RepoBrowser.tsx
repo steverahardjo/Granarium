@@ -10,7 +10,7 @@ import { InlineError } from "../components/ui/InlineError";
 import { SkeletonRepoHeader } from "../components/ui/Skeleton";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { useFileSelection } from "../lib/hooks/useFileSelection";
-import { Code, GitPullRequest, GitBranch, CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { Code, GitPullRequest, GitBranch, CaretLeft, CaretRight, SidebarSimple } from "@phosphor-icons/react";
 
 export function RepoBrowser({
   owner,
@@ -145,6 +145,19 @@ export function RepoBrowser({
 
             <div className="rounded-2xl bg-card ring-1 ring-border p-[1px] flex-1 min-h-0">
               <div className="rounded-[calc(1rem-1px)] bg-card p-3 h-full flex flex-col min-h-0">
+                <div className="flex items-center justify-between mb-2 shrink-0">
+                  <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-muted-foreground/50">
+                    Files
+                  </span>
+                  <button
+                    onClick={() => setSidebarOpen(false)}
+                    className="flex items-center gap-1 text-[10px] text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+                    title="Hide file tree"
+                  >
+                    <SidebarSimple weight="bold" className="w-3 h-3" />
+                    Hide
+                  </button>
+                </div>
                 <ErrorBoundary
                   fallback={
                     <div className="p-4 text-center text-sm text-muted-foreground/60">
@@ -156,6 +169,7 @@ export function RepoBrowser({
                     owner={owner}
                     repo={repo}
                     branch={branch}
+                    appTheme={theme}
                     onFileSelect={handleFileSelect}
                   />
                 </ErrorBoundary>
