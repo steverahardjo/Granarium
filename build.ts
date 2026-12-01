@@ -131,7 +131,12 @@ const result = await Bun.build({
   plugins: [plugin],
   minify: true,
   target: "browser",
-  sourcemap: "linked",
+  // Production ships without sourcemaps: 392 chunks of `.map` cost ~18 MB,
+  // roughly 60 % of the dist. Pass `--sourcemap=linked` when debugging a
+  // production-only bug.
+  sourcemap: "none",
+  splitting: true,
+  packages: "bundle",
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),
   },
