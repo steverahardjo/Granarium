@@ -45,9 +45,10 @@ export function PullRequestPage({
   const { data: pr, loading: prLoading, error: prError, statusCode, refetch: refetchPr } = useApi<PullData>(pullUrl, { cache: "pulls" });
   const [files, setFiles] = useState<PullFile[]>([]);
   const [filesLoading, setFilesLoading] = useState(true);
+  const [filesComplete, setFilesComplete] = useState(false);
+  const [filesCapped, setFilesCapped] = useState(false);
   const [filesError, setFilesError] = useState<string | null>(null);
   const [filesAttempt, setFilesAttempt] = useState(0);
-  const filesFetched = useRef(false);
 
   const { codeTheme, setCodeTheme } = useCodeTheme(appTheme);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -61,50 +62,71 @@ export function PullRequestPage({
   const isTransitioning = useRef(false);
 
   useEffect(() => {
-    if (filesFetched.current) return;
-    filesFetched.current = true;
-    setFilesLoading(true);
-    setElapsed(0);
-    const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
+    const controller = new AbortController();
     let cancelled = false;
 
+    setFiles([]);
+    setFilesError(null);
+    setFilesLoading(true);
+    setFilesComplete(false);
+    setFilesCapped(false);
+    setActiveFile(null);
+    setElapsed(0);
+    const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
+
     (async () => {
-      const collected: PullFile[] = [];
-      const seen = new Set<string>();
       let page = 1;
+      // Only a loop that ran to its natural end (last page, or the API's file
+      // cap) is complete; a failure halfway leaves a partial, retryable list.
+      let complete = false;
 
       try {
-        // Page 1 answers almost every pull request; only ask for more when the
-        // server says the page was full (`hasMore` carries GitHub's Link header).
+        // Page 1 answers almost every pull request and is rendered as soon as it
+        // lands; extra pages stream in behind it while the first diff is read.
         for (;;) {
           const { data } = await cachedFetch<PullFilesPage>(
             `${filesUrl}?page=${page}`,
             "pulls",
+            { signal: controller.signal },
           );
           if (cancelled) return;
 
-          for (const file of data.files) {
-            if (seen.has(file.filename)) continue;
-            seen.add(file.filename);
-            collected.push(file);
+          if (data.files.length > 0) {
+            setFiles((prev) => {
+              const seen = new Set(prev.map((f) => f.filename));
+              const added = data.files.filter((f) => !seen.has(f.filename));
+              return added.length > 0 ? [...prev, ...added] : prev;
+            });
+            // Select the first file once; never steal the selection on later pages.
+            setActiveFile((current) => current ?? data.files[0]?.filename ?? null);
           }
 
-          if (!data.hasMore || data.nextPage === null) break;
+          if (data.capped) {
+            setFilesCapped(true);
+            complete = true;
+            break;
+          }
+
+          if (!data.hasMore || data.nextPage === null) {
+            complete = true;
+            break;
+          }
           page = data.nextPage;
         }
-
-        setFiles(collected);
-        if (collected.length > 0) setActiveFile(collected[0]!.filename);
       } catch (e: any) {
-        if (!cancelled) setFilesError(e.message);
+        if (!cancelled && e.name !== "AbortError") setFilesError(e.message);
       } finally {
-        if (!cancelled) setFilesLoading(false);
         clearInterval(timer);
+        if (!cancelled) {
+          setFilesLoading(false);
+          setFilesComplete(complete);
+        }
       }
     })();
 
     return () => {
       cancelled = true;
+      controller.abort();
       clearInterval(timer);
     };
   }, [filesUrl, filesAttempt]);
@@ -165,12 +187,19 @@ export function PullRequestPage({
     }
   }, [activeFile]);
 
-  const isLoading = prLoading || filesLoading;
-  const error = prError || filesError;
+  // `filesLoading` keeps running while later pages stream in, but only the
+  // absence of any file should block the first diff from rendering.
+  const filesInitialLoading = filesLoading && files.length === 0;
+  const isLoading = prLoading || filesInitialLoading;
+  const error = prError || (files.length === 0 ? filesError : null);
+  // A failure after page 1: keep the diffs that did arrive and offer a retry
+  // instead of replacing the whole page with an error screen.
+  const filesPartialError = files.length > 0 ? filesError : null;
+  const filesStreaming = filesLoading && files.length > 0;
+  const totalFiles = pr?.changed_files ?? 0;
 
   const retryAll = useCallback(() => {
     setFilesError(null);
-    filesFetched.current = false;
     setFilesAttempt((a) => a + 1);
     refetchPr();
   }, [refetchPr]);
@@ -290,7 +319,20 @@ export function PullRequestPage({
                 </h3>
                 {files.length > 0 && pr && (
                   <span className="text-[10px] text-muted-foreground/50 font-mono">
-                    {files.length} · +{pr.additions.toLocaleString()} −{pr.deletions.toLocaleString()}
+                    {files.length}
+                    {totalFiles > files.length ? `/${totalFiles}` : ""}{" "}
+                    · +{pr.additions.toLocaleString()} −{pr.deletions.toLocaleString()}
+                  </span>
+                )}
+                {filesStreaming && (
+                  <span className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground/40 font-mono">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/70 animate-pulse" />
+                    loading more
+                  </span>
+                )}
+                {filesCapped && filesComplete && totalFiles > files.length && (
+                  <span className="mt-1 block text-[10px] text-muted-foreground/40 font-mono">
+                    API caps this list at {files.length}
                   </span>
                 )}
               </div>
@@ -304,7 +346,7 @@ export function PullRequestPage({
                 >
                   <PullFileTree
                     files={files}
-                    loading={filesLoading}
+                    loading={filesInitialLoading}
                     onSelectFile={handleFileSelect}
                     appTheme={appTheme}
                   />
@@ -352,6 +394,20 @@ export function PullRequestPage({
 
               <div className="flex-1 overflow-y-auto bg-background">
                 <div className="px-4 sm:px-8 py-6 space-y-6">
+                  {filesPartialError && (
+                    <div className="rounded-xl bg-card ring-1 ring-border px-4 py-3 flex items-center justify-between gap-4">
+                      <p className="text-xs text-muted-foreground/70">
+                        Loaded {files.length}
+                        {totalFiles > files.length ? ` of ${totalFiles}` : ""} files — {filesPartialError}
+                      </p>
+                      <button
+                        onClick={retryAll}
+                        className="shrink-0 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  )}
                   {pr ? (
                     <PRHeader pr={pr} />
                   ) : isLoading ? (
@@ -365,7 +421,7 @@ export function PullRequestPage({
 
                   {isLoading && <SkeletonCode lines={12} />}
 
-                  {!isLoading && files.length === 0 && (
+                  {!isLoading && files.length === 0 && filesComplete && (
                     <div className="rounded-xl bg-card ring-1 ring-border p-8 text-center text-muted-foreground/60 text-sm">
                       No files to display
                     </div>

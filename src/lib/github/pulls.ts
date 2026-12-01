@@ -137,6 +137,10 @@ export async function getSinglePull(
   };
 }
 
+/**
+ * Files per page — GitHub's maximum, so the page cap below still covers the
+ * whole 3000-file ceiling: 100 per page × 30 pages.
+ */
 export const PULL_FILES_PER_PAGE = 100;
 
 /**
