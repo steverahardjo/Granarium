@@ -1,4 +1,5 @@
 import { serve } from "bun";
+import path from "node:path";
 import index from "./index.html";
 import {
   getRepoMetadata,
@@ -46,6 +47,45 @@ function intParam(value: string | null | undefined, fallback: number): number {
 }
 
 const STATE_COOKIE = "granarium_oauth_state";
+
+const isProduction = process.env.NODE_ENV === "production";
+const distDir = path.resolve(import.meta.dir, "..", "dist");
+
+/**
+ * `bun run build` writes hashed chunks, CSS and SVGs to the root of `dist/`,
+ * but the server only ever answered with the HTML shell. Every `/chunk-*.js`
+ * request fell through to the SPA catch-all and came back as HTML, so
+ * `bun run start` served a blank page. Serve the built files first, then fall
+ * back to the shell so client-side routes keep working.
+ */
+async function serveBuiltAsset(pathname: string): Promise<Response | null> {
+  const relative = decodeURIComponent(pathname).replace(/^\/+/, "");
+  if (!relative || relative.includes("..")) return null;
+
+  const file = Bun.file(path.join(distDir, relative));
+  if (!(await file.exists())) return null;
+
+  // Chunk names embed a content hash, so they are safe to cache forever.
+  const hashed = /-[a-z0-9]{8,}\.(?:js|css|svg)$/.test(relative);
+  return new Response(file, {
+    headers: {
+      "cache-control": hashed ? "public, max-age=31536000, immutable" : "public, max-age=300",
+    },
+  });
+}
+
+async function serveProductionShell(request: Request): Promise<Response> {
+  const asset = await serveBuiltAsset(new URL(request.url).pathname);
+  if (asset) return asset;
+
+  const shell = Bun.file(path.join(distDir, "index.html"));
+  if (await shell.exists()) return new Response(shell, { headers: { "cache-control": "no-cache" } });
+
+  return new Response("No build found — run `bun run build` first.\n", {
+    status: 500,
+    headers: { "content-type": "text/plain;charset=utf-8" },
+  });
+}
 
 const port = Number(process.env.PORT) || 3000;
 const server = serve({
@@ -483,7 +523,7 @@ const server = serve({
       },
     },
 
-    "/*": index,
+    "/*": isProduction ? serveProductionShell : index,
   },
 
   development: process.env.NODE_ENV !== "production" && {
