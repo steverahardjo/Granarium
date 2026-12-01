@@ -306,10 +306,9 @@ Without `GITHUB_TOKEN`, the unauthenticated GitHub API rate limit is 60 req/hr. 
 Port 3000 is the default. If another process (e.g. Open WebUI) binds it, use `PORT=3099 bun run dev` to pick a different port. The `src/index.ts` reads `process.env.PORT`.
 
 ### 8.4 Old Dependencies
-- `lucide-react` is still in `package.json`; only `src/components/ui/select.tsx` imports it
-- `src/APITester.tsx` is a Bootstrap leftover from the template, not used
+- `src/APITester.tsx` is a Bootstrap leftover from the template, not used outside `ui/select.tsx`
 - `src/react.svg` and `src/logo.svg` are template leftovers
-- `components/ui/` shadcn primitives (`button`, `card`, `input`, `label`, `select`, `textarea`) are mostly unused — the app uses custom-styled components instead
+- `components/ui/` shadcn primitives (`button`, `card`, `input`, `label`, `select`, `textarea`) are mostly unused — the app uses custom-styled components instead. `select.tsx` now uses `@phosphor-icons/react` like the rest of the app
 
 ### 8.5 `@pierre/diffs` — wired
 Integrated since this document was written: `src/components/code/DiffFileViewer.tsx`
@@ -333,7 +332,7 @@ The original list below is kept for context. Status as of `5a86b84`:
 | 2 | Markdown renderer | ✅ shipped — `components/markdown/*` |
 | 3 | Issues/PRs UI | ✅ shipped — list + detail pages, infinite scroll |
 | 4 | Error boundaries | ✅ shipped — page and panel level, plus classified error pages (`docs/error_handling.md`) |
-| 5 | `lucide-react` cleanup | ⬜ still imported by `components/ui/select.tsx` |
+| 5 | `lucide-react` cleanup | ✅ shipped — `ui/select.tsx` on `@phosphor-icons/react`, dep removed |
 | 6 | GitHub OAuth | ✅ shipped — `src/lib/auth.ts`, `pages/LoginPage.tsx` |
 | 7 | GraphQL hybrid | ⬜ not started — REST + 5-page commit fan-out still used |
 | 8 | Responsive layout | 🟨 partial — several `sm:` breakpoints, no mobile navigation |
