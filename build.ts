@@ -33,7 +33,8 @@ Example:
   process.exit(0);
 }
 
-const toCamelCase = (str: string): string => str.replace(/-([a-z])/g, g => g[1].toUpperCase());
+const toCamelCase = (str: string): string =>
+  str.replace(/-([a-z])/g, (_match, char: string) => char.toUpperCase());
 
 const parseValue = (value: string): any => {
   if (value === "true") return true;
@@ -48,7 +49,9 @@ const parseValue = (value: string): any => {
 };
 
 function parseArgs(): Partial<Bun.BuildConfig> {
-  const config: Partial<Bun.BuildConfig> = {};
+  // Keys come straight from the command line, so they are collected loosely and
+  // handed to Bun as BuildConfig at the end.
+  const config: Record<string, unknown> = {};
   const args = process.argv.slice(2);
 
   for (let i = 0; i < args.length; i++) {
@@ -81,15 +84,15 @@ function parseArgs(): Partial<Bun.BuildConfig> {
     key = toCamelCase(key);
 
     if (key.includes(".")) {
-      const [parentKey, childKey] = key.split(".");
-      config[parentKey] = config[parentKey] || {};
-      config[parentKey][childKey] = parseValue(value);
+      const [parentKey = "", childKey = ""] = key.split(".");
+      const parent = (config[parentKey] ??= {}) as Record<string, unknown>;
+      parent[childKey] = parseValue(value);
     } else {
       config[key] = parseValue(value);
     }
   }
 
-  return config;
+  return config as unknown as Partial<Bun.BuildConfig>;
 }
 
 const formatFileSize = (bytes: number): string => {
