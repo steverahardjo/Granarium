@@ -23,6 +23,7 @@ import {
   getBranchesTree,
   getBranchesAndTags,
   createOctokit,
+  getRateLimitSnapshot,
 } from "./lib/github";
 import {
   getAuthRedirectUrl,
@@ -55,6 +56,12 @@ const server = serve({
     "/api/hello": {
       async GET() {
         return Response.json({ message: "Hello from Granarium!" });
+      },
+    },
+
+    "/api/rate-limit": {
+      async GET() {
+        return Response.json({ rateLimit: getRateLimitSnapshot() });
       },
     },
 

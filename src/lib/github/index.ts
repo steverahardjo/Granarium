@@ -5,3 +5,4 @@ export * from "./commitGraph";
 export * from "./issues";
 export * from "./pulls";
 export * from "./branches";
+export * from "./rateLimit";

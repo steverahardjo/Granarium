@@ -1,10 +1,30 @@
 import { Octokit } from "@octokit/rest";
+import { recordRateLimitHeaders } from "./rateLimit";
 
 export function createOctokit(token?: string): Octokit {
-  return new Octokit({
+  const api = new Octokit({
     auth: token || process.env.GITHUB_TOKEN,
     userAgent: "granarium",
   });
+
+  // Keep a process-wide snapshot of GitHub's rate-limit headers so the client
+  // can adapt its cache TTLs and surface an indicator.
+  api.hook.after("request", (result) => {
+    const headers = (result as { headers?: Record<string, string | number | undefined> }).headers;
+    recordRateLimitHeaders(headers);
+  });
+
+  // Error responses (401/403/404…) also carry quota headers and must be
+  // captured — GitHub does not include them only on success.
+  api.hook.error("request", (error) => {
+    const headers = (error as {
+      response?: { headers?: Record<string, string | number | undefined> };
+    }).response?.headers;
+    recordRateLimitHeaders(headers);
+    throw error;
+  });
+
+  return api;
 }
 
 const octokit = createOctokit();

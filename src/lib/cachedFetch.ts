@@ -1,5 +1,6 @@
-import { cacheGetStale, cacheSet, isAuthenticated } from "./cache";
+import { cacheGetStale, cacheSet, getRateLimit, isAuthenticated } from "./cache";
 import { fetchBus } from "./fetchBus";
+import { formatResetIn, rateLimitState, rateLimitTTLMultiplier } from "./rateLimit";
 
 const DTAG = "[granarium-cache]";
 
@@ -40,6 +41,18 @@ export function getCacheTTL(category: CacheCategory): number {
   return isAuthenticated() ? c.authenticated : c.unauthenticated;
 }
 
+/**
+ * Base TTL multiplied by how scarce our remaining GitHub quota is. When the
+ * quota is low we keep cached entries around longer to spend fewer requests.
+ */
+async function getAdaptiveTTL(category: CacheCategory): Promise<number> {
+  const base = getCacheTTL(category);
+  if (base === 0) return 0;
+  const stored = await getRateLimit();
+  const multiplier = rateLimitTTLMultiplier(stored, isAuthenticated());
+  return base * multiplier;
+}
+
 function normalizeKey(url: string): string {
   const u = new URL(url, window.location.origin);
   u.searchParams.sort();
@@ -60,7 +73,7 @@ async function fetchAndCache<T>(
   category: CacheCategory,
   init?: RequestInit,
 ): Promise<T> {
-  const ttl = getCacheTTL(category);
+  const ttl = await getAdaptiveTTL(category);
   const res = await fetch(url, init);
   if (!res.ok) {
     const msg = `HTTP ${res.status}`;
@@ -111,6 +124,7 @@ export async function cachedFetch<T>(
   const key = normalizeKey(url);
   const authed = isAuthenticated();
   const ttl = getCacheTTL(category);
+  const limit = rateLimitState(await getRateLimit());
 
   if (bypassCache) {
     console.log(DTAG, "BYPASS", category, key);
@@ -120,13 +134,20 @@ export async function cachedFetch<T>(
     const cached = await cacheGetStale<T>(key);
     if (cached !== null) {
       if (cached.stale) {
+        // Do not spend a request while the quota is exhausted.
+        if (!limit.exhausted) void revalidate(url, key, category);
         console.log(DTAG, "STALE HIT", category, `(ttl: ${(ttl / 1000).toFixed(0)}s, auth: ${authed})`);
-        void revalidate(url, key, category);
         return { data: cached.data, fromCache: true, stale: true };
       }
       console.log(DTAG, "CACHE HIT", category, `(ttl: ${(ttl / 1000).toFixed(0)}s, auth: ${authed})`);
       return { data: cached.data, fromCache: true };
     }
+  }
+
+  if (limit.exhausted) {
+    throw new Error(
+      `GitHub API rate limit exhausted — resets in ${formatResetIn(limit.resetInMs)}`,
+    );
   }
 
   fetchBus.start();

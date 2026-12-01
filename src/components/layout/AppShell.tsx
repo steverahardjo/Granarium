@@ -1,6 +1,7 @@
 import { ArrowSquareOut, MagnifyingGlass, SignOut, Info } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { ThemeToggle } from "../ui/ThemeToggle";
+import { RateLimitBadge } from "../ui/RateLimitBadge";
 
 export function AppShell({
   input,
@@ -42,6 +43,7 @@ export function AppShell({
           {children}
         </div>
         <div className="flex items-center gap-3 ml-auto">
+          <RateLimitBadge />
           {authUser && (
             <div className="flex items-center gap-2">
               <img
