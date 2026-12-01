@@ -10,7 +10,7 @@ import { InlineError } from "../components/ui/InlineError";
 import { SkeletonRepoHeader } from "../components/ui/Skeleton";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { useFileSelection } from "../lib/hooks/useFileSelection";
-import { Code, GitPullRequest, GitBranch, CaretLeft, CaretRight, SidebarSimple } from "@phosphor-icons/react";
+import { Code, GitPullRequest, GitBranch, CaretLeft, CaretRight, SidebarSimple, ChatCircleText } from "@phosphor-icons/react";
 
 export function RepoBrowser({
   owner,
@@ -90,6 +90,13 @@ export function RepoBrowser({
         >
           <GitPullRequest weight="bold" className="w-3.5 h-3.5" />
           Pull Requests
+        </button>
+        <button
+          onClick={() => onNavigateUrl(`${owner}/${repo}/issues`)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors duration-300"
+        >
+          <ChatCircleText weight="bold" className="w-3.5 h-3.5" />
+          Issues
         </button>
         <button
           onClick={() => onNavigateUrl(`${owner}/${repo}/network`)}

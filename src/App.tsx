@@ -9,7 +9,7 @@ import { AuthGate } from "./components/layout/AuthGate";
 import { Skeleton, SkeletonCard, SkeletonLineGroup } from "./components/ui/Skeleton";
 import { useApi } from "./lib/useApi";
 import { setAuthFlag } from "./lib/cache";
-import { parseRoute } from "./lib/parseRoute";
+import { parseRoute, type ParsedRoute } from "./lib/parseRoute";
 import { devtoolsClient } from "./devtools/eventClient";
 import { useKeyboardGuide, type ShortcutContext } from "./lib/hooks/useKeyboardGuide";
 import { useNavigation } from "./lib/hooks/useNavigation";
@@ -27,6 +27,12 @@ const CommitPage = lazy(() =>
 );
 const PullListPage = lazy(() =>
   import("./pages/PullListPage").then((m) => ({ default: m.PullListPage })),
+);
+const IssueListPage = lazy(() =>
+  import("./pages/IssueListPage").then((m) => ({ default: m.IssueListPage })),
+);
+const IssuePage = lazy(() =>
+  import("./pages/IssuePage").then((m) => ({ default: m.IssuePage })),
 );
 
 const PageFallback = () => (
@@ -48,7 +54,7 @@ const PageFallback = () => (
 
 function App() {
   const [input, setInput] = useState("facebook/react");
-  const [route, setRoute] = useState<{ owner: string; repo: string; pullNumber: number | null; commitSha: string | null; pullList: boolean; networkGraph: boolean } | null>(null);
+  const [route, setRoute] = useState<ParsedRoute | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [authUser, setAuthUser] = useState<{ login: string; avatar_url: string } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -176,6 +182,41 @@ function App() {
           <PullListPage
             owner={route.owner}
             repo={route.repo}
+            input={input}
+            onInputChange={setInput}
+            onSearch={handleSearch}
+            onNavigateUrl={navigateToUrl}
+            onBack={goHome}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            authUser={authUser}
+            onLogout={handleLogout}
+            onOpenGuide={toggleGuide}
+          />
+        </Suspense>
+      ) : route.issueList ? (
+        <Suspense fallback={<PageFallback />}>
+          <IssueListPage
+            owner={route.owner}
+            repo={route.repo}
+            input={input}
+            onInputChange={setInput}
+            onSearch={handleSearch}
+            onNavigateUrl={navigateToUrl}
+            onBack={goHome}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            authUser={authUser}
+            onLogout={handleLogout}
+            onOpenGuide={toggleGuide}
+          />
+        </Suspense>
+      ) : route.issueNumber !== null ? (
+        <Suspense fallback={<PageFallback />}>
+          <IssuePage
+            owner={route.owner}
+            repo={route.repo}
+            issueNumber={route.issueNumber}
             input={input}
             onInputChange={setInput}
             onSearch={handleSearch}
