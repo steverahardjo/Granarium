@@ -81,7 +81,8 @@ function StateTabButton({
   );
 }
 
-export function IssueCard({
+/** One issues-table row: state marker, title + metadata, author, date, comments. */
+export function IssueRow({
   issue,
   onNavigate,
 }: {
@@ -89,130 +90,122 @@ export function IssueCard({
   onNavigate: () => void;
 }) {
   const priority = priorityField(issue.issue_field_values);
-  const otherFields = issue.issue_field_values.filter((f) => f !== priority).slice(0, 2);
   const subs = issue.sub_issues_summary;
   const deps = issue.issue_dependencies_summary;
   const reason = stateReasonLabel(issue.state_reason);
 
   return (
-    <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden transition-all duration-300 hover:ring-border/80">
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <button
-              onClick={onNavigate}
-              className="text-sm font-semibold text-foreground/85 hover:text-accent-foreground transition-colors text-left line-clamp-2"
-            >
-              {issue.title}
-            </button>
+    <tr
+      onClick={onNavigate}
+      className="group cursor-pointer border-b border-border/40 last:border-b-0 odd:bg-secondary/25 hover:bg-secondary/45 transition-colors duration-200"
+    >
+      <td className="py-2.5 pl-3 pr-2 align-top">
+        <div className="flex items-start gap-2.5">
+          <span className="pt-[3px] shrink-0">
+            {issue.state === "open" ? (
+              <DotOutline weight="bold" className="w-3.5 h-3.5 text-emerald-400/80" />
+            ) : (
+              <CheckCircle weight="bold" className="w-3.5 h-3.5 text-purple-400/80" />
+            )}
+          </span>
 
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-[10px] text-muted-foreground/60">
+          <div className="min-w-0">
+            <span className="block truncate text-[13px] font-medium text-foreground/85 group-hover:text-foreground transition-colors">
+              {issue.title}
+            </span>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[10px] text-muted-foreground/55">
               <span className="font-mono tabular-nums">#{issue.number}</span>
-              {issue.state === "open" ? (
-                <span className="flex items-center gap-1 text-emerald-400/70">
-                  <DotOutline weight="bold" className="w-3 h-3" />
-                  open
-                </span>
-              ) : (
-                <span className="flex items-center gap-1 text-purple-400/70">
-                  <CheckCircle weight="bold" className="w-3 h-3" />
-                  {reason ?? "closed"}
+              {issue.state === "closed" && <span>{reason ?? "closed"}</span>}
+              {issue.type && <TypeBadge type={issue.type} />}
+              {issue.status && <StatusBadge status={issue.status} />}
+              {priority && <FieldChip field={priority} />}
+              {subs && subs.total > 0 && (
+                <span
+                  className="flex items-center gap-1"
+                  title={`${subs.completed} of ${subs.total} sub-issues complete`}
+                >
+                  <TreeStructure weight="bold" className="w-3 h-3" />
+                  {subs.completed}/{subs.total}
                 </span>
               )}
-              <span>
-                {timeAgo(issue.created_at)}
-                {issue.user && (
-                  <> · by <span className="font-medium">{issue.user.login}</span></>
-                )}
-              </span>
+              {deps && deps.blocked_by > 0 && (
+                <span className="flex items-center gap-1 text-rose-300/70" title="Blocked by">
+                  <Prohibit weight="bold" className="w-3 h-3" />
+                  {deps.blocked_by}
+                </span>
+              )}
+              {deps && deps.blocking > 0 && (
+                <span className="flex items-center gap-1 text-amber-300/70" title="Blocking">
+                  <ArrowsSplit weight="bold" className="w-3 h-3" />
+                  {deps.blocking}
+                </span>
+              )}
+              {issue.milestone && (
+                <span className="flex items-center gap-1 text-muted-foreground/45">
+                  <Tag weight="bold" className="w-3 h-3" />
+                  {issue.milestone.title}
+                </span>
+              )}
+              {issue.labels.slice(0, 3).map((l) => (
+                <span
+                  key={l.name}
+                  className="px-1.5 py-[1px] rounded-full text-[9px] font-medium border"
+                  style={{
+                    color: `#${l.color}`,
+                    borderColor: `#${l.color}40`,
+                    background: `#${l.color}10`,
+                  }}
+                >
+                  {l.name}
+                </span>
+              ))}
+              {issue.labels.length > 3 && (
+                <span className="text-[9px] text-muted-foreground/35">
+                  +{issue.labels.length - 3}
+                </span>
+              )}
             </div>
-
-            {issue.labels.length > 0 && (
-              <div className="flex flex-wrap gap-1 mt-2">
-                {issue.labels.map((l) => (
-                  <span
-                    key={l.name}
-                    className="px-2 py-0.5 rounded-full text-[9px] font-medium border"
-                    style={{
-                      color: `#${l.color}`,
-                      borderColor: `#${l.color}40`,
-                      background: `#${l.color}10`,
-                    }}
-                  >
-                    {l.name}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col items-end gap-1.5 shrink-0">
-            {issue.type && <TypeBadge type={issue.type} />}
-            {issue.status && <StatusBadge status={issue.status} />}
-            {priority && <FieldChip field={priority} />}
-            {otherFields.map((f) => (
-              <FieldChip key={f.issue_field_id} field={f} />
-            ))}
-
-            {issue.assignees.length > 0 && (
-              <div className="flex -space-x-1.5 pt-0.5">
-                {issue.assignees.slice(0, 3).map((a) => (
-                  <img
-                    key={a.login}
-                    src={a.avatar_url}
-                    alt={a.login}
-                    title={a.login}
-                    className="w-5 h-5 rounded-full ring-1 ring-background"
-                  />
-                ))}
-              </div>
-            )}
           </div>
         </div>
+      </td>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 pt-3 border-t border-border/40">
-          <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60">
-            <ChatCircleText weight="bold" className="w-3.5 h-3.5" />
-            {issue.comments > 0 ? `${issue.comments} comments` : "No comments"}
+      <td className="py-2.5 px-2 align-middle whitespace-nowrap">
+        <div className="flex items-center gap-2">
+          {issue.user ? (
+            <img
+              src={issue.user.avatar_url}
+              alt={issue.user.login}
+              title={`Opened by ${issue.user.login}`}
+              className="w-5 h-5 rounded-full ring-1 ring-border"
+            />
+          ) : (
+            <span className="w-5 h-5 rounded-full bg-secondary" />
+          )}
+          <span className="hidden lg:inline max-w-[110px] truncate text-[11px] text-muted-foreground/70">
+            {issue.user?.login ?? "ghost"}
           </span>
-          {subs && subs.total > 0 && (
-            <span
-              className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60"
-              title={`${subs.completed} of ${subs.total} sub-issues complete`}
-            >
-              <TreeStructure weight="bold" className="w-3 h-3" />
-              {subs.completed}/{subs.total} sub-issues
-            </span>
-          )}
-          {deps && deps.blocked_by > 0 && (
-            <span className="flex items-center gap-1.5 text-[10px] text-rose-300/70">
-              <Prohibit weight="bold" className="w-3 h-3" />
-              blocked by {deps.blocked_by}
-            </span>
-          )}
-          {deps && deps.blocking > 0 && (
-            <span className="flex items-center gap-1.5 text-[10px] text-amber-300/70">
-              <ArrowsSplit weight="bold" className="w-3 h-3" />
-              blocks {deps.blocking}
-            </span>
-          )}
-          {issue.milestone && (
-            <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground/50">
-              <Tag weight="bold" className="w-3 h-3" />
-              {issue.milestone.title}
-            </span>
-          )}
-          <a
-            href={issue.html_url}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-1 text-[10px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors ml-auto"
-          >
-            github
-          </a>
         </div>
-      </div>
-    </div>
+      </td>
+
+      <td className="py-2.5 px-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground/55">
+        <span title={new Date(issue.created_at).toLocaleString()}>
+          {timeAgo(issue.created_at)}
+        </span>
+      </td>
+
+      <td className="py-2.5 pl-2 pr-3 align-middle text-right whitespace-nowrap">
+        <span
+          className={`inline-flex items-center gap-1 text-[11px] tabular-nums ${
+            issue.comments > 0 ? "text-muted-foreground/65" : "text-muted-foreground/30"
+          }`}
+          title={`${issue.comments} comments`}
+        >
+          <ChatCircleText weight="bold" className="w-3.5 h-3.5" />
+          {issue.comments}
+        </span>
+      </td>
+    </tr>
   );
 }
 
@@ -352,7 +345,7 @@ export function IssueListPage({
           <RepoTabs owner={owner} repo={repo} active="issues" onNavigateUrl={onNavigateUrl} />
         </AppShell>
 
-        <main className="relative z-10 max-w-3xl mx-auto px-6 py-6">
+        <main className="relative z-10 w-full px-4 sm:px-6 py-6">
           {repoMeta && (
             <div className="mb-5 animate-fade-up">
               <RepoHeader
@@ -385,40 +378,77 @@ export function IssueListPage({
               {error && <InlineError message={errorSummary(error)} className="mb-4" />}
 
               <div ref={scrollRef} className="max-h-[calc(100vh-220px)] overflow-y-auto pr-1">
-                <div className="space-y-3">
-                  {issues.map((issue) => (
-                    <IssueCard
-                      key={issue.number}
-                      issue={issue}
-                      onNavigate={() => handleNavigateIssue(issue.number)}
-                    />
-                  ))}
+                <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden">
+                  <table className="w-full table-fixed border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-border bg-secondary/40">
+                        <th
+                          scope="col"
+                          className="py-2 pl-3 pr-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45"
+                        >
+                          Issue
+                        </th>
+                        <th
+                          scope="col"
+                          className="w-[44px] lg:w-[168px] py-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45 whitespace-nowrap"
+                        >
+                          <span className="lg:hidden">By</span>
+                          <span className="hidden lg:inline">Opened by</span>
+                        </th>
+                        <th
+                          scope="col"
+                          className="w-[74px] md:w-[92px] py-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45 whitespace-nowrap"
+                        >
+                          Opened
+                        </th>
+                        <th
+                          scope="col"
+                          className="w-[68px] md:w-[92px] py-2 pl-2 pr-3 text-right text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45 whitespace-nowrap"
+                        >
+                          Comments
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {issues.map((issue) => (
+                        <IssueRow
+                          key={issue.number}
+                          issue={issue}
+                          onNavigate={() => handleNavigateIssue(issue.number)}
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+
+                  {issues.length === 0 && !loading && !error && (
+                    <div className="py-16 text-center border-t border-border/40">
+                      {tab === "closed" ? (
+                        <CheckCircle weight="bold" className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
+                      ) : (
+                        <DotOutline weight="bold" className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
+                      )}
+                      <p className="text-muted-foreground/50 text-sm">
+                        No {tab !== "all" ? tab : ""} issues found
+                      </p>
+                    </div>
+                  )}
+
+                  {loading && !error && (
+                    <div className="animate-pulse">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center gap-3 border-b border-border/40 last:border-b-0 odd:bg-secondary/[0.18] px-3 py-3"
+                        >
+                          <div className="h-3 w-3 shrink-0 rounded-full bg-secondary" />
+                          <div className="h-3 flex-1 max-w-[50%] rounded bg-secondary" />
+                          <div className="ml-auto h-3 w-[90px] rounded bg-secondary hidden sm:block" />
+                          <div className="h-3 w-8 rounded bg-secondary" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-
-                {issues.length === 0 && !loading && !error && (
-                  <div className="py-16 text-center">
-                    {tab === "closed" ? (
-                      <CheckCircle weight="bold" className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
-                    ) : (
-                      <DotOutline weight="bold" className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
-                    )}
-                    <p className="text-muted-foreground/50 text-sm">
-                      No {tab !== "all" ? tab : ""} issues found
-                    </p>
-                  </div>
-                )}
-
-                {loading && !error && (
-                  <div className="space-y-3 py-4 animate-pulse">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                      <div key={i} className="rounded-xl bg-card ring-1 ring-border p-4 space-y-2">
-                        <div className="h-4 bg-secondary rounded w-2/3" />
-                        <div className="h-3 bg-secondary rounded w-1/3" />
-                        <div className="h-3 bg-secondary rounded w-5/6" />
-                      </div>
-                    ))}
-                  </div>
-                )}
 
                 <div ref={observerRef} className="h-1" />
               </div>
