@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, useCallback } from "react";
-import { GitBranch, TreeStructure } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { TreeStructure } from "@phosphor-icons/react";
 import { cachedFetch } from "../../lib/cachedFetch";
 import { InlineError } from "../ui/InlineError";
 import { errorSummary } from "../../lib/apiError";
@@ -160,10 +160,15 @@ export function BranchTreeView({
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-4 px-1">
-        <GitBranch weight="bold" className="w-4 h-4 text-muted-foreground/40" />
-        <h2 className="text-sm font-semibold text-muted-foreground/70 uppercase tracking-[0.1em]">Branches</h2>
-        <span className="text-xs text-muted-foreground/40 font-mono ml-auto">{branches.length}</span>
+      {/* Matches the file tree's label row so switching tabs does not move
+          the content underneath it. */}
+      <div className="flex items-center justify-between mb-2 shrink-0">
+        <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-muted-foreground/50">
+          Branches
+        </span>
+        <span className="text-[10px] text-muted-foreground/45 font-mono tabular-nums">
+          {branches.length}
+        </span>
       </div>
 
       {loading && (

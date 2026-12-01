@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { RepoHeader } from "../components/repo/RepoHeader";
 import { LatestCommitBar } from "../components/commits/CommitList";
 import { BranchTagSelector } from "../components/repo/BranchTagSelector";
@@ -26,7 +26,6 @@ export function RepoBrowser({
   input,
   onInputChange,
   onSearch,
-  onNavigateRepo,
   onNavigateUrl,
   theme,
   onToggleTheme,
@@ -46,7 +45,6 @@ export function RepoBrowser({
   input: string;
   onInputChange: (value: string) => void;
   onSearch: (e: React.FormEvent) => void;
-  onNavigateRepo: (owner: string, repo: string) => void;
   onNavigateUrl: (url: string) => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
@@ -60,12 +58,45 @@ export function RepoBrowser({
   });
   const [sidebarTab, setSidebarTab] = useState<"files" | "branches">("files");
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const railTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { codeTheme, setCodeTheme } = useCodeTheme(theme);
   const { fileState, fileLoading, fileError, handleFileSelect, clearSelection, retryFile } = useFileSelection(owner, repo, branch);
 
   useEffect(() => {
     handleFileSelect("README.md");
   }, [owner, repo, branch]);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((open) => !open);
+  }, []);
+
+  /**
+   * The rail is a 20px sliver, so double-clicking it is the natural gesture:
+   * open when hidden, close when shown. A browser fires two `click` events for
+   * a double click, so both paths are funnelled into a single toggle — a plain
+   * click toggles after a short pause, a second click inside that pause fires
+   * the toggle immediately. Toggling twice instead would cancel itself out and
+   * make a double click look like nothing happened.
+   */
+  const handleRailClick = useCallback(() => {
+    if (railTimerRef.current !== null) {
+      clearTimeout(railTimerRef.current);
+      railTimerRef.current = null;
+      toggleSidebar();
+      return;
+    }
+
+    railTimerRef.current = setTimeout(() => {
+      railTimerRef.current = null;
+      toggleSidebar();
+    }, 240);
+  }, [toggleSidebar]);
+
+  useEffect(() => {
+    return () => {
+      if (railTimerRef.current !== null) clearTimeout(railTimerRef.current);
+    };
+  }, []);
 
   const handleBranchChange = useCallback((ref: string) => {
     clearSelection();
@@ -162,9 +193,11 @@ export function RepoBrowser({
 
         <div className="flex gap-0 animate-fade-up" style={{ animationDelay: "0.1s", animationFillMode: "both" }}>
           <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="shrink-0 w-5 flex items-center justify-center text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors"
-            title={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+            onClick={handleRailClick}
+            className="group shrink-0 w-5 flex items-center justify-center text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors"
+            title={sidebarOpen ? "Hide sidebar (click or double-click)" : "Show sidebar (click or double-click)"}
+            aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+            aria-expanded={sidebarOpen}
           >
             {sidebarOpen ? (
               <CaretLeft weight="bold" className="w-3.5 h-3.5" />
@@ -173,11 +206,14 @@ export function RepoBrowser({
             )}
           </button>
           <aside
-            className="flex flex-col gap-4 shrink-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            className="flex flex-col shrink-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
             style={{ width: sidebarOpen ? 300 : 0, opacity: sidebarOpen ? 1 : 0 }}
           >
-            <div className="rounded-2xl bg-card ring-1 ring-border p-[1px]">
-              <div className="rounded-[calc(1rem-1px)] bg-card p-3 space-y-3">
+            {/* One container for the ref picker, the Files/Branches switch and
+                the tree: the two halves used to sit in separate cards with a
+                gap, which read as unrelated panels. */}
+            <div className="flex flex-col flex-1 min-h-0 rounded-2xl bg-card ring-1 ring-border overflow-hidden">
+              <div className="p-3 space-y-3 border-b border-border shrink-0">
                 <BranchTagSelector
                   owner={owner}
                   repo={repo}
@@ -207,10 +243,8 @@ export function RepoBrowser({
                   </button>
                 </div>
               </div>
-            </div>
 
-            <div className="rounded-2xl bg-card ring-1 ring-border p-[1px] flex-1 min-h-0">
-              <div className="rounded-[calc(1rem-1px)] bg-card p-3 h-full flex flex-col min-h-0">
+              <div className="p-3 flex-1 min-h-0 flex flex-col">
                 <ErrorBoundary
                   fallback={
                     <div className="p-4 text-center text-sm text-muted-foreground/60">
