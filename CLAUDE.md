@@ -27,6 +27,7 @@ There is no test suite yet (`bun test` is unused) — do not claim tests passed.
 | Repo chrome (search, tabs, theme, rate limit) | `src/components/layout/AppShell.tsx`, `RepoTabs.tsx` |
 | Code browsing | `src/pages/RepoBrowser.tsx` + `components/files`, `components/code` |
 | Issues / pulls | `src/pages/IssueListPage.tsx`, `PullListPage.tsx`, `IssuePage.tsx`, `PullRequestPage.tsx` |
+| Issue metadata (types, status, fields, hierarchy, deps, linked PRs) | `src/lib/issueMetadata.ts`, `src/components/issues/IssueMeta.tsx`, `GET /issues/:n/meta` |
 | Markdown | `src/components/markdown/*` |
 | Caching / API plumbing | `src/lib/cache.ts`, `cachedFetch.ts`, `useApi.ts`, `fetchBus.ts` |
 | Server + API proxy | `src/index.ts`, `src/lib/github/*` |
@@ -78,7 +79,11 @@ dark theme at minimum (light theme via the header sun icon when color changed).
 - `cachedFetch(key, name, {signal})` returns `{data, fromCache, stale, cachedAt}`; render
   `CacheBadge` from those values so the UI never hides that it served stale data.
 - Rate limiting is real: unauthenticated is 60 req/h. Avoid extra request fan-out in
-  code paths that already fetch.
+  code paths that already fetch. `/issues/:n/meta` is the reference pattern: the client
+  forwards `subs`/`blocked`/`blocking`/`parent` counts as query hints so the server
+  skips GitHub calls for relationships that are known to be empty.
+- GraphQL (`src/lib/github/graphql.ts`) is for single-call cases REST cannot do (linked
+  PRs). It needs a token and must degrade to `[]` without one.
 - `@pierre/trees` prepared input is an opaque object — never serialize it (no
   server→client handoff, no JSON).
 

@@ -1,11 +1,23 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { cachedFetch } from "../lib/cachedFetch";
 import {
+  ArrowsSplit,
   ChatCircleText,
-  DotOutline,
   CheckCircle,
+  DotOutline,
+  Prohibit,
   Tag,
+  TreeStructure,
 } from "@phosphor-icons/react";
+import { FieldChip, StatusBadge, TypeBadge } from "../components/issues/IssueMeta";
+import { priorityField, stateReasonLabel } from "../lib/issueMetadata";
+import type {
+  IssueDependenciesSummary,
+  IssueFieldValue,
+  IssueStatus,
+  IssueType,
+  SubIssuesSummary,
+} from "../lib/issueMetadata";
 import { AppShell } from "../components/layout/AppShell";
 import { RepoTabs } from "../components/layout/RepoTabs";
 import { RepoHeader } from "../components/repo/RepoHeader";
@@ -19,6 +31,7 @@ export interface IssueItem {
   number: number;
   title: string;
   state: string;
+  state_reason: string | null;
   body?: string;
   locked: boolean;
   comments: number;
@@ -28,8 +41,17 @@ export interface IssueItem {
   user: { login: string; avatar_url: string } | null;
   labels: { name: string; color: string }[];
   assignees: { login: string; avatar_url: string }[];
-  milestone: { title: string; number: number } | null;
+  milestone: { title: string; number: number; due_on?: string | null } | null;
   html_url: string;
+  /** GitHub Issue Type — Linear's "Label/Type" row. */
+  type: IssueType | null;
+  /** Planning status (multi-stage) — Linear's "Status" row. */
+  status: IssueStatus | null;
+  sub_issues_summary: SubIssuesSummary | null;
+  issue_dependencies_summary: IssueDependenciesSummary | null;
+  /** Priority / Effort / dates — Linear's issue-level fields. */
+  issue_field_values: IssueFieldValue[];
+  parent_issue_url: string | null;
 }
 
 type StateTab = "open" | "closed" | "all";
@@ -66,6 +88,12 @@ export function IssueCard({
   issue: IssueItem;
   onNavigate: () => void;
 }) {
+  const priority = priorityField(issue.issue_field_values);
+  const otherFields = issue.issue_field_values.filter((f) => f !== priority).slice(0, 2);
+  const subs = issue.sub_issues_summary;
+  const deps = issue.issue_dependencies_summary;
+  const reason = stateReasonLabel(issue.state_reason);
+
   return (
     <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden transition-all duration-300 hover:ring-border/80">
       <div className="p-4">
@@ -77,7 +105,8 @@ export function IssueCard({
             >
               {issue.title}
             </button>
-            <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground/60">
+
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-[10px] text-muted-foreground/60">
               <span className="font-mono tabular-nums">#{issue.number}</span>
               {issue.state === "open" ? (
                 <span className="flex items-center gap-1 text-emerald-400/70">
@@ -87,7 +116,7 @@ export function IssueCard({
               ) : (
                 <span className="flex items-center gap-1 text-purple-400/70">
                   <CheckCircle weight="bold" className="w-3 h-3" />
-                  closed
+                  {reason ?? "closed"}
                 </span>
               )}
               <span>
@@ -97,6 +126,7 @@ export function IssueCard({
                 )}
               </span>
             </div>
+
             {issue.labels.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-2">
                 {issue.labels.map((l) => (
@@ -116,26 +146,56 @@ export function IssueCard({
             )}
           </div>
 
-          {issue.assignees.length > 0 && (
-            <div className="flex -space-x-1.5 shrink-0">
-              {issue.assignees.slice(0, 3).map((a) => (
-                <img
-                  key={a.login}
-                  src={a.avatar_url}
-                  alt={a.login}
-                  title={a.login}
-                  className="w-5 h-5 rounded-full ring-1 ring-background"
-                />
-              ))}
-            </div>
-          )}
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
+            {issue.type && <TypeBadge type={issue.type} />}
+            {issue.status && <StatusBadge status={issue.status} />}
+            {priority && <FieldChip field={priority} />}
+            {otherFields.map((f) => (
+              <FieldChip key={f.issue_field_id} field={f} />
+            ))}
+
+            {issue.assignees.length > 0 && (
+              <div className="flex -space-x-1.5 pt-0.5">
+                {issue.assignees.slice(0, 3).map((a) => (
+                  <img
+                    key={a.login}
+                    src={a.avatar_url}
+                    alt={a.login}
+                    title={a.login}
+                    className="w-5 h-5 rounded-full ring-1 ring-background"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border/40">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 pt-3 border-t border-border/40">
           <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60">
             <ChatCircleText weight="bold" className="w-3.5 h-3.5" />
             {issue.comments > 0 ? `${issue.comments} comments` : "No comments"}
           </span>
+          {subs && subs.total > 0 && (
+            <span
+              className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60"
+              title={`${subs.completed} of ${subs.total} sub-issues complete`}
+            >
+              <TreeStructure weight="bold" className="w-3 h-3" />
+              {subs.completed}/{subs.total} sub-issues
+            </span>
+          )}
+          {deps && deps.blocked_by > 0 && (
+            <span className="flex items-center gap-1.5 text-[10px] text-rose-300/70">
+              <Prohibit weight="bold" className="w-3 h-3" />
+              blocked by {deps.blocked_by}
+            </span>
+          )}
+          {deps && deps.blocking > 0 && (
+            <span className="flex items-center gap-1.5 text-[10px] text-amber-300/70">
+              <ArrowsSplit weight="bold" className="w-3 h-3" />
+              blocks {deps.blocking}
+            </span>
+          )}
           {issue.milestone && (
             <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground/50">
               <Tag weight="bold" className="w-3 h-3" />

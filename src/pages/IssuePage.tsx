@@ -4,8 +4,11 @@ import {
   ArrowSquareOut,
   ChatCircleText,
   ClockCounterClockwise,
-  DotOutline,
-  CheckCircle,
+  GitPullRequest,
+  Prohibit,
+  ArrowsSplit,
+  Tag,
+  TreeStructure,
 } from "@phosphor-icons/react";
 import { AppShell } from "../components/layout/AppShell";
 import { RepoTabs } from "../components/layout/RepoTabs";
@@ -17,6 +20,16 @@ import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
 import { useApi } from "../lib/useApi";
 import { cachedFetch } from "../lib/cachedFetch";
 import { timeAgo } from "../lib/utils";
+import {
+  FieldChip,
+  IssueRefRow,
+  MetaSection,
+  StateBadge,
+  StatusBadge,
+  TypeBadge,
+} from "../components/issues/IssueMeta";
+import { fieldValueLabel, priorityField } from "../lib/issueMetadata";
+import type { IssuePlanning, LinkedPullRequest } from "../lib/issueMetadata";
 import type { IssueItem } from "./IssueListPage";
 
 interface CommentItem {
@@ -198,6 +211,255 @@ function TimelineSection({
   );
 }
 
+function LinkedPRRow({ pr }: { pr: LinkedPullRequest }) {
+  const tone =
+    pr.state === "MERGED"
+      ? "text-purple-400/75"
+      : pr.state === "OPEN"
+        ? "text-emerald-400/75"
+        : "text-rose-400/70";
+  return (
+    <a
+      href={pr.url}
+      target="_blank"
+      rel="noreferrer"
+      title={pr.title}
+      className="flex items-center gap-1.5 group"
+    >
+      <GitPullRequest weight="bold" className={`w-3 h-3 shrink-0 ${tone}`} />
+      <span className="flex-1 min-w-0 truncate text-[11px] text-muted-foreground/75 group-hover:text-foreground/85 transition-colors">
+        {pr.title}
+      </span>
+      <span className="shrink-0 font-mono text-[10px] text-muted-foreground/40 tabular-nums">
+        #{pr.number}
+      </span>
+    </a>
+  );
+}
+
+/**
+ * The metadata column. GitHub splits issue metadata into two layers and this
+ * follows that split, mirroring Linear's single-issue panel:
+ *   issue-level  → status, type, fields, people, labels, milestone, hierarchy
+ *   relations    → dependencies (separate API) and linked PRs (GraphQL)
+ */
+function IssueSidebar({
+  issue,
+  planning,
+  owner,
+  repo,
+  onNavigateUrl,
+}: {
+  issue: IssueItem;
+  planning: IssuePlanning | null;
+  owner: string;
+  repo: string;
+  onNavigateUrl: (url: string) => void;
+}) {
+  const fields = issue.issue_field_values.filter((f) => fieldValueLabel(f));
+  const subs = planning?.subIssues ?? [];
+  const blockedBy = planning?.blockedBy ?? [];
+  const blocking = planning?.blocking ?? [];
+  const linked = planning?.linkedPullRequests ?? [];
+  const parent = planning?.parent ?? null;
+
+  const deps = issue.issue_dependencies_summary;
+  const blockedByCount = deps?.total_blocked_by ?? blockedBy.length;
+  const blockingCount = deps?.total_blocking ?? blocking.length;
+
+  const completed =
+    issue.sub_issues_summary?.completed ?? subs.filter((s) => s.state === "closed").length;
+  const total = issue.sub_issues_summary?.total ?? subs.length;
+  const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+  return (
+    <aside className="mt-6 lg:mt-0 space-y-3 lg:sticky lg:top-20 lg:self-start">
+      <MetaSection title="Planning">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {issue.status ? (
+            <StatusBadge status={issue.status} />
+          ) : (
+            <span className="text-[11px] text-muted-foreground/40">No planning status</span>
+          )}
+          {issue.type && <TypeBadge type={issue.type} />}
+        </div>
+        {fields.length > 0 && (
+          <dl className="space-y-1.5 pt-1">
+            {fields.map((f) => (
+              <div
+                key={f.issue_field_id}
+                className="flex items-start justify-between gap-2 text-[11px]"
+              >
+                <dt className="text-muted-foreground/55">{f.issue_field_name}</dt>
+                <dd className="text-right font-medium text-foreground/80">
+                  {fieldValueLabel(f)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </MetaSection>
+
+      <MetaSection title="People">
+        {issue.user && (
+          <div className="flex items-center gap-2">
+            <img
+              src={issue.user.avatar_url}
+              alt={issue.user.login}
+              className="w-4 h-4 rounded-full ring-1 ring-border"
+            />
+            <span className="text-[11px] text-muted-foreground/75">{issue.user.login}</span>
+            <span className="ml-auto text-[10px] text-muted-foreground/35">author</span>
+          </div>
+        )}
+        {issue.assignees.length > 0 ? (
+          issue.assignees.map((a) => (
+            <div key={a.login} className="flex items-center gap-2">
+              <img
+                src={a.avatar_url}
+                alt={a.login}
+                className="w-4 h-4 rounded-full ring-1 ring-border"
+              />
+              <span className="text-[11px] text-muted-foreground/75">{a.login}</span>
+              <span className="ml-auto text-[10px] text-muted-foreground/35">assignee</span>
+            </div>
+          ))
+        ) : (
+          <p className="text-[11px] text-muted-foreground/40">No assignees</p>
+        )}
+      </MetaSection>
+
+      {(parent || total > 0) && (
+        <MetaSection title="Hierarchy">
+          {parent && (
+            <div className="space-y-1">
+              <span className="text-[10px] text-muted-foreground/40">Parent</span>
+              <IssueRefRow
+                owner={owner}
+                repo={repo}
+                issue={parent}
+                onNavigate={onNavigateUrl}
+              />
+            </div>
+          )}
+          {total > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] text-muted-foreground/55">
+                <span className="flex items-center gap-1.5">
+                  <TreeStructure weight="bold" className="w-3 h-3" />
+                  Sub-issues
+                </span>
+                <span className="tabular-nums">
+                  {completed}/{total} · {percent}%
+                </span>
+              </div>
+              <div className="h-1 rounded-full bg-secondary overflow-hidden">
+                <div
+                  className="h-full bg-emerald-400/60 transition-all duration-500"
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+              {subs.slice(0, 6).map((s) => (
+                <IssueRefRow
+                  key={s.number}
+                  owner={owner}
+                  repo={repo}
+                  issue={s}
+                  onNavigate={onNavigateUrl}
+                />
+              ))}
+            </div>
+          )}
+        </MetaSection>
+      )}
+
+      {(blockedByCount > 0 || blockingCount > 0) && (
+        <MetaSection title="Dependencies">
+          {blockedByCount > 0 && (
+            <div className="space-y-1">
+              <span className="flex items-center gap-1.5 text-[10px] text-rose-300/70">
+                <Prohibit weight="bold" className="w-3 h-3" />
+                Blocked by {blockedByCount}
+              </span>
+              {blockedBy.slice(0, 4).map((d) => (
+                <IssueRefRow
+                  key={d.number}
+                  owner={owner}
+                  repo={repo}
+                  issue={d}
+                  onNavigate={onNavigateUrl}
+                />
+              ))}
+            </div>
+          )}
+          {blockingCount > 0 && (
+            <div className="space-y-1">
+              <span className="flex items-center gap-1.5 text-[10px] text-amber-300/70">
+                <ArrowsSplit weight="bold" className="w-3 h-3" />
+                Blocking {blockingCount}
+              </span>
+              {blocking.slice(0, 4).map((d) => (
+                <IssueRefRow
+                  key={d.number}
+                  owner={owner}
+                  repo={repo}
+                  issue={d}
+                  onNavigate={onNavigateUrl}
+                />
+              ))}
+            </div>
+          )}
+        </MetaSection>
+      )}
+
+      {linked.length > 0 && (
+        <MetaSection title="Development">
+          {linked.map((pr) => (
+            <LinkedPRRow key={pr.number} pr={pr} />
+          ))}
+        </MetaSection>
+      )}
+
+      <MetaSection title="Details">
+        {issue.milestone && (
+          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/70">
+            <Tag weight="bold" className="w-3 h-3 shrink-0" />
+            <span className="truncate">{issue.milestone.title}</span>
+            {issue.milestone.due_on && (
+              <span className="ml-auto shrink-0 text-[10px] text-muted-foreground/40">
+                due {issue.milestone.due_on.slice(0, 10)}
+              </span>
+            )}
+          </div>
+        )}
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="text-muted-foreground/55">Created</span>
+          <span className="text-muted-foreground/75">{timeAgo(issue.created_at)}</span>
+        </div>
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="text-muted-foreground/55">Updated</span>
+          <span className="text-muted-foreground/75">{timeAgo(issue.updated_at)}</span>
+        </div>
+        {issue.closed_at && (
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-muted-foreground/55">Closed</span>
+            <span className="text-muted-foreground/75">{timeAgo(issue.closed_at)}</span>
+          </div>
+        )}
+        <a
+          href={issue.html_url}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-1.5 pt-1 text-[10px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors"
+        >
+          <ArrowSquareOut weight="bold" className="w-3 h-3" />
+          Open on GitHub
+        </a>
+      </MetaSection>
+    </aside>
+  );
+}
+
 export function IssuePage({
   owner,
   repo,
@@ -231,6 +493,19 @@ export function IssuePage({
     `/api/github/${owner}/${repo}/issues/${issueNumber}`,
     { cache: "issues" },
   );
+  // Linear-style planning metadata: status lives on the issue itself, while
+  // hierarchy/relations/development need their own GitHub endpoints. The counts
+  // already in the issue payload are forwarded as hints so GitHub is only asked
+  // for relationships that actually exist.
+  const metaUrl = issue
+    ? `/api/github/${owner}/${repo}/issues/${issueNumber}/meta?subs=${
+        issue.sub_issues_summary?.total ?? 1
+      }&blocked=${issue.issue_dependencies_summary?.total_blocked_by ?? 1}&blocking=${
+        issue.issue_dependencies_summary?.total_blocking ?? 1
+      }&parent=${issue.parent_issue_url ? 1 : 0}`
+    : null;
+  const { data: planning } = useApi<IssuePlanning>(metaUrl, { cache: "issues" });
+  const priority = issue ? priorityField(issue.issue_field_values) : null;
 
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [page, setPage] = useState(1);
@@ -316,7 +591,7 @@ export function IssuePage({
           <RepoTabs owner={owner} repo={repo} active="issues" onNavigateUrl={onNavigateUrl} />
         </AppShell>
 
-        <main className="relative z-10 max-w-3xl mx-auto px-6 py-6">
+        <main className="relative z-10 max-w-5xl mx-auto px-6 py-6">
           <div className="flex items-center gap-4 mb-5">
             <button
               onClick={onBack}
@@ -360,109 +635,115 @@ export function IssuePage({
           {error && issue && <InlineError message={error} className="mb-4" />}
 
           {issue && (
-            <>
-              <div className="flex items-start gap-3 mb-4">
-                <div className="flex-1 min-w-0">
-                  <h1 className="text-xl font-bold text-foreground tracking-tight break-words">
-                    {issue.title}
-                    <span className="ml-2 text-muted-foreground/30 font-mono text-base">#{issue.number}</span>
-                  </h1>
-                  <div className="flex flex-wrap items-center gap-2 mt-2">
-                    {issue.state === "open" ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-400/10 text-emerald-400/80 border border-emerald-400/20">
-                        <DotOutline weight="bold" className="w-3 h-3" />
-                        Open
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_268px] lg:gap-6 lg:items-start">
+              <div className="min-w-0">
+                <div className="flex items-start gap-3 mb-4">
+                  <div className="flex-1 min-w-0">
+                    <h1 className="text-xl font-bold text-foreground tracking-tight break-words">
+                      {issue.title}
+                      <span className="ml-2 text-muted-foreground/30 font-mono text-base">
+                        #{issue.number}
                       </span>
+                    </h1>
+                    <div className="flex flex-wrap items-center gap-2 mt-2">
+                      <StateBadge state={issue.state} stateReason={issue.state_reason} size="md" />
+                      {issue.type && <TypeBadge type={issue.type} />}
+                      {priority && <FieldChip field={priority} />}
+                      {issue.user && (
+                        <span className="text-[11px] text-muted-foreground/60">
+                          {issue.user.login} opened this {timeAgo(issue.created_at)}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-muted-foreground/40">
+                        · {issue.comments} comments
+                      </span>
+                      <a
+                        href={issue.html_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="ml-auto flex items-center gap-1 text-[11px] text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+                      >
+                        <ArrowSquareOut weight="bold" className="w-3 h-3" />
+                        GitHub
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                {issue.labels.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-4">
+                    {issue.labels.map((l) => (
+                      <span
+                        key={l.name}
+                        className="px-2 py-0.5 rounded-full text-[10px] font-medium border"
+                        style={{
+                          color: `#${l.color}`,
+                          borderColor: `#${l.color}40`,
+                          background: `#${l.color}10`,
+                        }}
+                      >
+                        {l.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden mb-4">
+                  <div className="px-4 py-2.5 border-b border-border/50 bg-secondary/40">
+                    <AuthorRow user={issue.user} createdAt={issue.created_at} />
+                  </div>
+                  <div className="px-4 py-4 md-renderer text-sm">
+                    {issue.body?.trim() ? (
+                      <MarkdownRenderer content={issue.body} />
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-purple-400/10 text-purple-400/80 border border-purple-400/20">
-                        <CheckCircle weight="bold" className="w-3 h-3" />
-                        Closed
-                      </span>
+                      <p className="text-muted-foreground/40 text-xs italic">
+                        No description provided.
+                      </p>
                     )}
-                    {issue.user && (
-                      <span className="text-[11px] text-muted-foreground/60">
-                        {issue.user.login} opened this {timeAgo(issue.created_at)}
-                      </span>
-                    )}
-                    <span className="text-[11px] text-muted-foreground/40">
-                      · {issue.comments} comments
-                    </span>
-                    <a
-                      href={issue.html_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="ml-auto flex items-center gap-1 text-[11px] text-muted-foreground/50 hover:text-muted-foreground transition-colors"
-                    >
-                      <ArrowSquareOut weight="bold" className="w-3 h-3" />
-                      GitHub
-                    </a>
                   </div>
                 </div>
-              </div>
 
-              {issue.labels.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mb-4">
-                  {issue.labels.map((l) => (
-                    <span
-                      key={l.name}
-                      className="px-2 py-0.5 rounded-full text-[10px] font-medium border"
-                      style={{
-                        color: `#${l.color}`,
-                        borderColor: `#${l.color}40`,
-                        background: `#${l.color}10`,
-                      }}
-                    >
-                      {l.name}
-                    </span>
+                <div className="mb-4">
+                  <TimelineSection owner={owner} repo={repo} issueNumber={issueNumber} />
+                </div>
+
+                <div
+                  ref={scrollRef}
+                  className="max-h-[calc(100vh-200px)] overflow-y-auto pr-1 space-y-3"
+                >
+                  {comments.map((c) => (
+                    <CommentCard key={c.id} comment={c} />
                   ))}
-                </div>
-              )}
 
-              <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden mb-4">
-                <div className="px-4 py-2.5 border-b border-border/50 bg-secondary/40">
-                  <AuthorRow user={issue.user} createdAt={issue.created_at} />
-                </div>
-                <div className="px-4 py-4 md-renderer text-sm">
-                  {issue.body?.trim() ? (
-                    <MarkdownRenderer content={issue.body} />
-                  ) : (
-                    <p className="text-muted-foreground/40 text-xs italic">No description provided.</p>
+                  {commentsError && <InlineError message={commentsError} className="text-xs" />}
+
+                  {commentsLoading && (
+                    <div className="rounded-xl bg-card ring-1 ring-border p-4 space-y-2 animate-pulse">
+                      <div className="h-3 bg-secondary rounded w-1/4" />
+                      <div className="h-3 bg-secondary rounded w-full" />
+                      <div className="h-3 bg-secondary rounded w-3/4" />
+                    </div>
                   )}
+
+                  {!commentsLoading && comments.length === 0 && !commentsError && (
+                    <p className="flex items-center gap-2 py-3 text-[11px] text-muted-foreground/40">
+                      <ChatCircleText weight="bold" className="w-3.5 h-3.5" />
+                      No comments yet.
+                    </p>
+                  )}
+
+                  <div ref={observerRef} className="h-1" />
                 </div>
               </div>
 
-              <div className="mb-4">
-                <TimelineSection owner={owner} repo={repo} issueNumber={issueNumber} />
-              </div>
-
-              <div
-                ref={scrollRef}
-                className="max-h-[calc(100vh-200px)] overflow-y-auto pr-1 space-y-3"
-              >
-                {comments.map((c) => (
-                  <CommentCard key={c.id} comment={c} />
-                ))}
-
-                {commentsError && <InlineError message={commentsError} className="text-xs" />}
-
-                {commentsLoading && (
-                  <div className="rounded-xl bg-card ring-1 ring-border p-4 space-y-2 animate-pulse">
-                    <div className="h-3 bg-secondary rounded w-1/4" />
-                    <div className="h-3 bg-secondary rounded w-full" />
-                    <div className="h-3 bg-secondary rounded w-3/4" />
-                  </div>
-                )}
-
-                {!commentsLoading && comments.length === 0 && !commentsError && (
-                  <p className="flex items-center gap-2 py-3 text-[11px] text-muted-foreground/40">
-                    <ChatCircleText weight="bold" className="w-3.5 h-3.5" />
-                    No comments yet.
-                  </p>
-                )}
-
-                <div ref={observerRef} className="h-1" />
-              </div>
-            </>
+              <IssueSidebar
+                issue={issue}
+                planning={planning}
+                owner={owner}
+                repo={repo}
+                onNavigateUrl={onNavigateUrl}
+              />
+            </div>
           )}
         </main>
       </div>

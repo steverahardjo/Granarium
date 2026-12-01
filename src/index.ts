@@ -15,6 +15,8 @@ import {
   getSingleIssue,
   getIssueComments,
   getIssueTimeline,
+  getIssuePlanning,
+  getLinkedPullRequests,
   getPulls,
   getSinglePull,
   getPullFilesPage,
@@ -363,6 +365,37 @@ const server = serve({
           const token = getAuthToken(req);
           const result = await getIssueComments(owner, repo, num, page, perPage, token);
           return Response.json(result);
+        } catch (e: any) {
+          return apiError(e.message, e.status ?? 500);
+        }
+      },
+    },
+
+    "/api/github/:owner/:repo/issues/:number/meta": {
+      async GET(req) {
+        try {
+          const { owner, repo, number } = req.params;
+          const num = intParam(number, 0);
+          if (!num) return apiError("Invalid issue number", 400);
+          const token = getAuthToken(req);
+          const url = new URL(req.url);
+          const hint = (name: string) => {
+            const raw = url.searchParams.get(name);
+            if (raw === null) return undefined;
+            const n = Number(raw);
+            return Number.isFinite(n) ? n : undefined;
+          };
+          const parentHint = url.searchParams.get("parent");
+          const [planning, linkedPullRequests] = await Promise.all([
+            getIssuePlanning(owner, repo, num, token, {
+              subIssues: hint("subs"),
+              blockedBy: hint("blocked"),
+              blocking: hint("blocking"),
+              parent: parentHint === null ? undefined : parentHint === "1",
+            }),
+            getLinkedPullRequests(owner, repo, num, token),
+          ]);
+          return Response.json({ ...planning, linkedPullRequests });
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
         }

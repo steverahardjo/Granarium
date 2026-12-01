@@ -128,6 +128,7 @@ All routes are server-proxied through `Bun.serve()` in `src/index.ts`. The GitHu
 | `GET /api/github/:owner/:repo/issues/:number` | Single issue | — |
 | `GET /api/github/:owner/:repo/issues/:number/comments` | Issue comments | yes |
 | `GET /api/github/:owner/:repo/issues/:number/timeline` | Issue timeline events | yes |
+| `GET /api/github/:owner/:repo/issues/:number/meta` | Parent, sub-issues, dependencies (`?subs=&blocked=&blocking=&parent=` hints), linked PRs via GraphQL | — |
 | `GET /api/github/:owner/:repo/pulls` | PR list (`?state=open&page=&per_page=`) | yes |
 | `GET /api/github/:owner/:repo/pulls/:number` | Single PR | — |
 | `GET /api/github/:owner/:repo/pulls/:number/files` | PR changed files with patches | — |
@@ -182,6 +183,17 @@ path → getFileViewMode()
 - Topic pills
 - `variant="compact"` renders the single-row form (avatar, owner/repo, description,
   cache badge) used above the issues and pull request lists
+
+**Issue metadata** (`lib/issueMetadata.ts`, `components/issues/IssueMeta.tsx`) —
+GitHub splits what Linear keeps on one issue into two layers, and the issue pages
+render both: `status` (multi-stage planning status), `type` (Issue Type),
+`issue_field_values` (Priority/Effort/Start/Target date or custom fields),
+`state_reason`, labels, assignees, milestone, plus the hierarchy/dependency/linked-PR
+endpoints in the `/issues/:number/meta` payload. List rows show type/status/priority,
+sub-issue progress, blocked-by/blocking counts and milestone; the detail page keeps
+the two-layer split in a sidebar (`Planning`/`People`/`Hierarchy`/`Dependencies`/
+`Development`/`Details`). Iterations are a Projects-only field and would arrive as a
+custom issue field; nothing is hard-coded to a project board.
 
 **RepoTabs** (`components/layout/RepoTabs.tsx`) — The Code / Pull Requests / Issues /
 Network nav. Every repo page renders it inside `AppShell`'s children and marks itself
