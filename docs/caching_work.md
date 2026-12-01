@@ -171,7 +171,7 @@ When `user_repos` is requested without auth, TTL is 0 (no caching — the reques
 
 ---
 
-## 4. GitHub rate limit integration (planned)
+## 4. GitHub rate limit integration (implemented)
 
 The GitHub API returns rate limit headers on every response:
 ```
@@ -180,27 +180,40 @@ X-RateLimit-Remaining: 4999
 X-RateLimit-Reset: 1753276800
 ```
 
-### 4.1 Current state
-- Rate limit info is tracked in `src/lib/cache.ts` via `getRateLimit()` / `setRateLimit()`
-- The `cachedFetch` wrapper does not yet extract these headers from responses
-- TTLs are static and don't adapt to remaining quota
+### 4.1 Capture
+- `src/lib/github/server.ts` wires Octokit `after` and `error` hooks; both call
+  `recordRateLimitHeaders()` in `src/lib/github/rateLimit.ts`, which keeps a
+  process-wide snapshot (`limit`, `remaining`, `used`, `reset`). Error responses
+  are included — GitHub sends quota headers on 401/403 too.
+- `GET /api/rate-limit` exposes the snapshot; `src/lib/hooks/useRateLimit.ts`
+  polls it (60 s + on window focus) and the result is persisted in IndexedDB via
+  `setRateLimit()`.
 
-### 4.2 Planned enhancement
-1. After each fetch, extract `X-RateLimit-*` headers from the response
-2. Call `setRateLimit({ remaining, reset, limit })` to persist
-3. When `remaining < 50` (authenticated) or `remaining < 5` (unauthenticated), increase TTLs by 3–5x to slow consumption
-4. When `remaining === 0`, serve only from cache (no network requests) until `reset` timestamp passes
-5. Show a "rate limited" indicator in the UI
-
-This feature requires the Granarium backend to forward GitHub's rate limit headers to the frontend (currently they are consumed server-side and not exposed).
+### 4.2 Adaptation
+1. Response headers are captured server-side into the snapshot (see 4.1).
+2. The client polls the snapshot and persists it with
+   `setRateLimit({ remaining, reset, limit })` for offline/next-load reads.
+3. `rateLimitTTLMultiplier()` scales TTLs as the quota shrinks — ×3 below 50
+   remaining (5 unauthenticated), ×5 below 10 (2), ×10 at zero.
+4. When `remaining === 0`, `cachedFetch` skips background revalidation and, if
+   the key is not cached, throws an `ApiError` of kind `rate-limit` carrying the
+   reset window instead of spending a request.
+5. `RateLimitBadge` in `AppShell` shows the remaining quota; the full-page
+   version of the same message is the `rate-limit` error page (see
+   `docs/error_handling.md`).
 
 ---
 
 ## 5. Cache bypass
 
-The user can force-refresh by calling `refetch()` on the `useApi` hook, which sets `bypass: true` on the next `cachedFetch` call.
+`refetch()` on the `useApi` hook sets the bypass flag, so the next
+`cachedFetch` call goes straight to the network. The repo header exposes this as
+**Refresh** (`RepoHeader` → `metaRefetch`), and `CacheBadge` shows whether the
+rendered payload came from cache, how old it is, and whether it is stale.
 
-To add: a manual "Refresh" button in the repo header that calls `refetch` on the metadata hook.
+Failures stay readable in all cases: `cachedFetch` throws a typed `ApiError`
+(status + server message), `useApi` exposes `errorKind`, and pages render one
+classified error page instead of a skeleton — see `docs/error_handling.md`.
 
 ---
 
@@ -220,6 +233,14 @@ To add: a manual "Refresh" button in the repo header that calls `refetch` on the
 | `src/components/repo/BranchTagSelector.tsx` | Refs fetch uses `cachedFetch("refs")` |
 | `src/components/files/FileTreePanel.tsx` | Tree fetch uses `cachedFetch("tree")` |
 | `src/components/branches/BranchTreeView.tsx` | Branch tree fetch uses `cachedFetch("branches")` |
+| `src/lib/rateLimit.ts` | **New.** Client-side rate-limit state, reset formatting, adaptive TTL multiplier |
+| `src/lib/hooks/useRateLimit.ts` | **New.** Polls `/api/rate-limit` (60 s + on focus), falls back to the stored snapshot |
+| `src/lib/github/rateLimit.ts` | **New.** Server-side snapshot captured from Octokit `after`/`error` hooks |
+| `src/index.ts` | Added `GET /api/rate-limit`; routes propagate `e.status` from Octokit errors |
+| `src/lib/apiError.ts` | **New.** Failure classification (`ApiError`, `classifyError`, `describeApiError`) |
+| `src/components/ui/RateLimitBadge.tsx` | **New.** Remaining quota in the app shell |
+| `src/components/ui/CacheBadge.tsx` | **New.** Cached-at age, stale marker, manual refresh |
+| `src/components/ui/ErrorPage.tsx` | Classified error variants + `ApiErrorPage` |
 
 ---
 
@@ -234,5 +255,6 @@ To add: a manual "Refresh" button in the repo header that calls `refetch` on the
 ## 8. Future: Edge caching & offline
 
 - **Service Worker:** Could intercept all `/api/github/*` requests and serve from Cache API, enabling full offline browsing of previously visited repos.
-- **Staleness badges:** Show "cached Xs ago" in the UI so users know they're seeing slightly stale data.
-- **Background sync:** Use `navigator.onLine` and periodic sync to refresh cached data in the background.
+- **Staleness badges:** Done — `CacheBadge` shows the cached-at age and a stale marker, with a manual Refresh next to it.
+- **Background sync:** Partially done — connection failures (`offline`/`network`) auto-retry on `window.online`; periodic background revalidation of stale entries is still missing.
+- **Offline reads:** Already work for visited pages because the error/offline path is checked *after* the cache lookup.

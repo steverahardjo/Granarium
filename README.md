@@ -84,6 +84,15 @@ bun run start
 
 **Commit graph** — `GET /api/graph/:owner/:repo` fetches up to 5 pages of commits concurrently. Client builds `@xyflow/react` nodes/edges, runs `@dagrejs/dagre` layout (left-to-right), renders custom `CommitNode` components with avatar, SHA, message, author, and branch pills.
 
+## Documentation
+
+| Doc | Contents |
+|-----|----------|
+| `docs/error_handling.md` | Failure taxonomy, error pages, retry rules, server contract |
+| `docs/caching_work.md` | Data inventory, IndexedDB schema, TTLs, rate-limit adaptation |
+| `docs/HANDOVER.md` | Project snapshot + onboarding (dated; see the status banner) |
+| `docs/PLAN.md`, `docs/PLAN_SEARCH.md` | Original architecture plans |
+
 ## Design
 
 - Background: OLED black `#050505`

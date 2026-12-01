@@ -4,6 +4,19 @@
 **Branch:** `main`
 **Commit:** `247c226` (initial)
 
+> ### ⚠️ Snapshot — not current
+> This document captures the project at the commit above. Since then OAuth,
+> IndexedDB caching, rate-limit tracking, issue/PR pages, `@pierre/diffs`, the
+> markdown renderer, and classified error handling have all shipped. For current
+> behaviour read:
+>
+> - `docs/error_handling.md` — failure taxonomy, error pages, retry rules
+> - `docs/caching_work.md` — cache schema, TTLs, rate-limit adaptation
+> - `README.md` — features, routes, architecture summary
+>
+> Sections 8.5, 8.6 and 9 below are superseded; `git log --oneline` is the
+> authoritative changelog.
+
 ---
 
 ## 1. What Is This
@@ -293,20 +306,42 @@ Without `GITHUB_TOKEN`, the unauthenticated GitHub API rate limit is 60 req/hr. 
 Port 3000 is the default. If another process (e.g. Open WebUI) binds it, use `PORT=3099 bun run dev` to pick a different port. The `src/index.ts` reads `process.env.PORT`.
 
 ### 8.4 Old Dependencies
-- `lucide-react` is still in `package.json` but unused (replaced by `@phosphor-icons/react`)
+- `lucide-react` is still in `package.json`; only `src/components/ui/select.tsx` imports it
 - `src/APITester.tsx` is a Bootstrap leftover from the template, not used
 - `src/react.svg` and `src/logo.svg` are template leftovers
 - `components/ui/` shadcn primitives (`button`, `card`, `input`, `label`, `select`, `textarea`) are mostly unused — the app uses custom-styled components instead
 
-### 8.5 `@pierre/diffs` Not Wired
-The diff library is installed (`^1.2.12`) but not yet integrated into the UI. The commit and PR diff data is available through the API. The `components/diff/` directory is planned but not created.
+### 8.5 `@pierre/diffs` — wired
+Integrated since this document was written: `src/components/code/DiffFileViewer.tsx`
+renders commit and PR diffs (side-by-side or unified), fed by
+`/api/github/:owner/:repo/commit/:sha/diff` and `/pulls/:number/files`.
 
-### 8.6 Markdown Rendering Not Wired
-`unified` + `remark-gfm` + `rehype-*` are installed but the `MarkdownRenderer` component is not built. README content is fetched by the API but rendered as-is (not yet markdown→HTML).
+### 8.6 Markdown rendering — wired
+`src/components/markdown/MarkdownRenderer.tsx` + `MarkdownViewer.tsx` render
+READMEs, issue bodies, PR descriptions, and comments through
+`unified` → `remark-gfm` → `rehype-raw` → `rehype-sanitize`.
 
 ---
 
-## 9. Next Steps (Priority Order)
+## 9. Next Steps
+
+The original list below is kept for context. Status as of `5a86b84`:
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | Wire `@pierre/diffs` | ✅ shipped — `components/code/DiffFileViewer.tsx` |
+| 2 | Markdown renderer | ✅ shipped — `components/markdown/*` |
+| 3 | Issues/PRs UI | ✅ shipped — list + detail pages, infinite scroll |
+| 4 | Error boundaries | ✅ shipped — page and panel level, plus classified error pages (`docs/error_handling.md`) |
+| 5 | `lucide-react` cleanup | ⬜ still imported by `components/ui/select.tsx` |
+| 6 | GitHub OAuth | ✅ shipped — `src/lib/auth.ts`, `pages/LoginPage.tsx` |
+| 7 | GraphQL hybrid | ⬜ not started — REST + 5-page commit fan-out still used |
+| 8 | Responsive layout | 🟨 partial — several `sm:` breakpoints, no mobile navigation |
+| 9 | Service worker | ⬜ not started — offline reads only via IndexedDB cache |
+| 10 | GitHub Checks API | ⬜ not started |
+| 11 | Tests | ⬜ no test files; `bun test` is wired but unused |
+
+Original priorities:
 
 1. **Wire `@pierre/diffs`** — render commit/PR diffs in `components/diff/DiffViewer.tsx`
 2. **Markdown renderer** — README, issue bodies, PR descriptions, comments
