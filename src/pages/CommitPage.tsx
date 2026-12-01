@@ -11,6 +11,8 @@ import { ensurePatchHeaders } from "../components/code/utils";
 import { GitCommit, ArrowLeft } from "@phosphor-icons/react";
 import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
 import { ErrorBoundary, ApiErrorPage } from "../components/ui/ErrorPage";
+import { InlineError } from "../components/ui/InlineError";
+import { errorSummary } from "../lib/apiError";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { SkeletonCode } from "../components/ui/Skeleton";
 import { TreeLoadingSkeleton } from "../components/files/TreeLoadingSkeleton";
@@ -259,6 +261,10 @@ export function CommitPage({
               ) : viewMode === "diff" && !selected?.patch ? (
                 <div className="p-8 text-center text-muted-foreground/50 text-sm">
                   Binary file — diff unavailable
+                </div>
+              ) : contentError ? (
+                <div className="p-8 flex items-center justify-center">
+                  <InlineError message={errorSummary(contentError)} className="max-w-md text-center" />
                 </div>
               ) : (
                 <div className="p-8 text-center text-muted-foreground/50 text-sm">
