@@ -1,126 +1,274 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
-
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(:not(.light *)));
+
+/* ==========================================================================
+   Granarium design tokens — Linear-derived system
+   Reference: docs/design_system.md · plan: docs/PLAN_LINEAR_DESIGN.md
+   Light mode is signaled by a `.light` class on <html>; :root is dark-native.
+   ========================================================================== */
 
 @theme inline {
+  /* --- surfaces ---------------------------------------------------------- */
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
+  --color-panel: var(--panel);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 16px);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
 
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  /* --- text tiers -------------------------------------------------------- */
+  --color-foreground: var(--foreground);
+  --color-body: var(--text-body);
+  --color-subtle: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-muted-foreground: var(--muted-foreground);
 
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.25rem;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.375rem;
-  --text-base: 1.0625rem;
-  --text-base--line-height: 1.625rem;
-  --text-lg: 1.1875rem;
-  --text-lg--line-height: 1.75rem;
-  --text-xl: 1.375rem;
-  --text-xl--line-height: 1.75rem;
-  --text-2xl: 1.625rem;
-  --text-2xl--line-height: 2rem;
-  --text-3xl: 2rem;
-  --text-3xl--line-height: 2.25rem;
-  --text-4xl: 2.5rem;
-  --text-4xl--line-height: 2.75rem;
+  /* --- interactive ------------------------------------------------------- */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-hover: var(--accent-hover);
+  --color-brand: var(--brand);
+
+  /* --- structure --------------------------------------------------------- */
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* --- status ------------------------------------------------------------ */
+  --color-destructive: var(--destructive);
+  --color-danger: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-overlay: var(--overlay);
+
+  /* --- charts / graph ---------------------------------------------------- */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* --- sidebar ----------------------------------------------------------- */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* --- radii (Linear scale: 2 / 4 / 6 / 8 / 12 / 22 / 9999) -------------- */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 22px;
+  --radius-3xl: 32px;
+
+  /* --- type family ------------------------------------------------------- */
+  --font-sans: "Inter", "Inter Variable", "SF Pro Display", -apple-system,
+    system-ui, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans",
+    "Helvetica Neue", sans-serif;
+  --font-mono: "Berkeley Mono", ui-monospace, "SF Mono", Menlo,
+    "JetBrains Mono", monospace;
+
+  /* --- type scale (letter-spacing baked in — never hand-set tracking) ---- */
+  --text-micro: 0.625rem; /* 10px */
+  --text-micro--line-height: 1.5;
+  --text-micro--font-weight: 510;
+
+  --text-tiny: 0.6875rem; /* 11px */
+  --text-tiny--line-height: 1.45;
+  --text-tiny--letter-spacing: -0.08px;
+
+  --text-xs: 0.75rem; /* 12px */
+  --text-xs--line-height: 1.4;
+  --text-xs--letter-spacing: -0.12px;
+
+  --text-sm: 0.8125rem; /* 13px */
+  --text-sm--line-height: 1.5;
+  --text-sm--letter-spacing: -0.13px;
+
+  --text-base: 0.875rem; /* 14px */
+  --text-base--line-height: 1.5;
+  --text-base--letter-spacing: -0.14px;
+
+  --text-lg: 0.9375rem; /* 15px */
+  --text-lg--line-height: 1.6;
+  --text-lg--letter-spacing: -0.165px;
+
+  --text-xl: 1rem; /* 16px */
+  --text-xl--line-height: 1.5;
+  --text-xl--letter-spacing: -0.176px;
+
+  --text-2xl: 1.25rem; /* 20px */
+  --text-2xl--line-height: 1.33;
+  --text-2xl--letter-spacing: -0.24px;
+
+  --text-3xl: 1.5rem; /* 24px */
+  --text-3xl--line-height: 1.33;
+  --text-3xl--letter-spacing: -0.288px;
+
+  --text-4xl: 2rem; /* 32px */
+  --text-4xl--line-height: 1.13;
+  --text-4xl--letter-spacing: -0.704px;
+
+  --text-5xl: 3rem; /* 48px */
+  --text-5xl--line-height: 1;
+  --text-5xl--letter-spacing: -1.056px;
+
+  --text-6xl: 4rem; /* 64px */
+  --text-6xl--line-height: 1;
+  --text-6xl--letter-spacing: -1.408px;
+
+  /* --- weights (400 read / 510 workhorse / 590 announce — never 700) ----- */
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 510;
+  --font-weight-semibold: 590;
+  --font-weight-bold: 620;
+
+  /* --- tracking extras --------------------------------------------------- */
+  --tracking-overline: 0.12em;
+  --tracking-heading: -0.02em;
+  --tracking-display: -0.033em;
+
+  /* --- elevation (luminance first, shadow only where it reads) ----------- */
+  --shadow-elev-1: 0 1.2px 0 0 rgba(0, 0, 0, 0.03);
+  --shadow-elev-2: 0 0 0 1px rgba(0, 0, 0, 0.2);
+  --shadow-elev-3: 0 2px 4px 0 rgba(0, 0, 0, 0.4);
+  --shadow-elev-inset: inset 0 0 12px 0 rgba(0, 0, 0, 0.2);
+  --shadow-elev-dialog: 0 8px 2px 0 rgba(0, 0, 0, 0), 0 5px 2px 0 rgba(0, 0, 0, 0.01),
+    0 3px 2px 0 rgba(0, 0, 0, 0.04), 0 1px 1px 0 rgba(0, 0, 0, 0.07),
+    0 0 1px 0 rgba(0, 0, 0, 0.08);
+
+  /* --- motion ------------------------------------------------------------ */
+  --ease-quiet: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quiet: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
+
+/* ==========================================================================
+   Dark — the native medium
+   ========================================================================== */
 
 :root {
   color-scheme: dark;
-  --radius: 0.625rem;
-  --background: #050505;
-  --foreground: #fafafa;
-  --card: #0a0a0a;
-  --card-foreground: #fafafa;
-  --popover: #0a0a0a;
-  --popover-foreground: #fafafa;
-  --primary: #fafafa;
-  --primary-foreground: #0a0a0a;
-  --secondary: #141414;
-  --secondary-foreground: #fafafa;
-  --muted: #111111;
-  --muted-foreground: rgba(255, 255, 255, 0.45);
-  --accent: rgba(139, 92, 246, 0.15);
-  --accent-foreground: rgba(139, 92, 246, 0.6);
-  --destructive: rgba(255, 100, 80, 0.7);
-  --border: rgba(255, 255, 255, 0.06);
+
+  --background: #08090a;
+  --panel: #0f1011;
+  --surface: #191a1b;
+  --surface-hover: #28282c;
+  --card: #191a1b;
+  --card-foreground: #f7f8f8;
+  --popover: #191a1b;
+  --popover-foreground: #f7f8f8;
+
+  --foreground: #f7f8f8;
+  --text-body: #d0d6e0;
+  --text-muted: #8a8f98;
+  --text-faint: #62666d;
+  --muted-foreground: #8a8f98;
+
+  --primary: #f7f8f8;
+  --primary-foreground: #08090a;
+  --secondary: #28282c;
+  --secondary-foreground: #f7f8f8;
+  --muted: #191a1b;
+
+  --brand: #5e6ad2;
+  --accent: rgba(113, 112, 255, 0.14);
+  --accent-foreground: #b3b4ff;
+  --accent-hover: #828fff;
+
+  --border: rgba(255, 255, 255, 0.05);
+  --border-strong: rgba(255, 255, 255, 0.08);
   --input: rgba(255, 255, 255, 0.08);
-  --ring: rgba(255, 255, 255, 0.12);
-  --chart-1: #8b5cf6;
+  --ring: rgba(255, 255, 255, 0.16);
+
+  --destructive: #e5484f;
+  --success: #27a644;
+  --warning: #f59e0b;
+  --overlay: rgba(0, 0, 0, 0.85);
+
+  --chart-1: #5e6ad2;
   --chart-2: #10b981;
-  --chart-3: #3b82f6;
+  --chart-3: #4c9df0;
   --chart-4: #f59e0b;
-  --chart-5: #ec4899;
-  --sidebar: #080808;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #fafafa;
-  --sidebar-primary-foreground: #0a0a0a;
+  --chart-5: #b59aff;
+
+  --sidebar: #0f1011;
+  --sidebar-foreground: #f7f8f8;
+  --sidebar-primary: #f7f8f8;
+  --sidebar-primary-foreground: #08090a;
   --sidebar-accent: rgba(255, 255, 255, 0.05);
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: rgba(255, 255, 255, 0.06);
-  --sidebar-ring: rgba(255, 255, 255, 0.12);
+  --sidebar-accent-foreground: #f7f8f8;
+  --sidebar-border: rgba(255, 255, 255, 0.05);
+  --sidebar-ring: rgba(255, 255, 255, 0.16);
+
+  /* kept for any legacy `var(--radius)` read */
+  --radius: 6px;
 }
+
+/* ==========================================================================
+   Light — parity, derived from Linear's light neutrals
+   ========================================================================== */
 
 .light {
   color-scheme: light;
-  --background: #fcfcfc;
-  --foreground: #09090b;
+
+  --background: #f7f8f8;
+  --panel: #ffffff;
+  --surface: #ffffff;
+  --surface-hover: #f3f4f5;
   --card: #ffffff;
   --card-foreground: #09090b;
   --popover: #ffffff;
   --popover-foreground: #09090b;
+
+  --foreground: #09090b;
+  --text-body: #2f3338;
+  --text-muted: #52565e;
+  --text-faint: #6b7075;
+  --muted-foreground: #52565e;
+
   --primary: #09090b;
-  --primary-foreground: #fcfcfc;
-  --secondary: #f5f4f6;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f5;
   --secondary-foreground: #09090b;
-  --muted: #eeeef0;
-  --muted-foreground: rgba(0, 0, 0, 0.6);
-  --accent: rgba(0, 0, 0, 0.06);
-  --accent-foreground: rgba(0, 0, 0, 0.85);
-  --destructive: rgba(255, 100, 80, 0.9);
+  --muted: #f3f4f5;
+
+  --brand: #4f5ac4;
+  --accent: rgba(79, 90, 196, 0.09);
+  --accent-foreground: #4f5ac4;
+  --accent-hover: #5b5bd6;
+
   --border: rgba(0, 0, 0, 0.08);
-  --input: rgba(0, 0, 0, 0.1);
-  --ring: rgba(0, 0, 0, 0.12);
+  --border-strong: rgba(0, 0, 0, 0.12);
+  --input: rgba(0, 0, 0, 0.12);
+  --ring: rgba(0, 0, 0, 0.16);
+
+  --destructive: #d93d3d;
+  --success: #1f8f3a;
+  --warning: #b7791f;
+  --overlay: rgba(0, 0, 0, 0.5);
+
+  --chart-1: #4f5ac4;
+  --chart-2: #0f9d6e;
+  --chart-3: #2f7fd0;
+  --chart-4: #b7791f;
+  --chart-5: #7b61d8;
+
   --sidebar: #ffffff;
   --sidebar-foreground: #09090b;
   --sidebar-primary: #09090b;
@@ -128,16 +276,70 @@
   --sidebar-accent: rgba(0, 0, 0, 0.04);
   --sidebar-accent-foreground: #09090b;
   --sidebar-border: rgba(0, 0, 0, 0.08);
-  --sidebar-ring: rgba(0, 0, 0, 0.1);
+  --sidebar-ring: rgba(0, 0, 0, 0.16);
+
+  /* light mode reads as lift, not fall — soften the shadow ladder */
+  --shadow-elev-1: 0 1px 0 0 rgba(0, 0, 0, 0.04);
+  --shadow-elev-2: 0 0 0 1px rgba(0, 0, 0, 0.06);
+  --shadow-elev-3: 0 2px 4px 0 rgba(0, 0, 0, 0.08);
+  --shadow-elev-inset: inset 0 0 12px 0 rgba(0, 0, 0, 0.05);
+  --shadow-elev-dialog: 0 8px 2px 0 rgba(0, 0, 0, 0), 0 5px 2px 0 rgba(0, 0, 0, 0.02),
+    0 3px 2px 0 rgba(0, 0, 0, 0.05), 0 1px 1px 0 rgba(0, 0, 0, 0.08),
+    0 0 1px 0 rgba(0, 0, 0, 0.1);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground;
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    font-feature-settings: "cv01", "ss03";
+    font-variation-settings: normal;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+    font-feature-settings: normal;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--accent-hover) 30%, transparent);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline: none;
+  }
+}
+
+@layer utilities {
+  /* Recessed panel — Lin's inset depth cue, used for code shells and wells. */
+  .inset-panel {
+    box-shadow: var(--shadow-elev-inset);
+  }
+
+  /* Border-as-shadow: keeps 1px hairlines crisp on fractional-DPI screens. */
+  .ring-hairline {
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+
+  /* Overline micro label: uppercase, spaced, 510 — Linear's eyebrow. */
+  .text-overline {
+    @apply text-micro uppercase tracking-overline;
+    font-weight: 510;
   }
 }
 
@@ -152,45 +354,47 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.08));
-  border-radius: 4px;
+  background: var(--input);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: light-dark(rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.12));
+  background: var(--ring);
 }
 
-/* Animations */
+/* Animations — quiet, no blur-in (Linear never blurs on entry) */
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(12px);
-    filter: blur(2px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
   }
 }
 
 .animate-fade-up {
-  animation: fade-up 0.6s ease-[cubic-bezier(0.32,0.72,0,1)] forwards;
+  animation: fade-up 0.28s var(--ease-quiet) forwards;
 }
 
 @keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .animate-fade-in {
-  animation: fade-in 0.3s ease-[cubic-bezier(0.32,0.72,0,1)] forwards;
+  animation: fade-in 0.16s var(--ease-quiet) forwards;
 }
 
 @keyframes scale-in {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
@@ -199,8 +403,15 @@
 }
 
 @keyframes gradient-shift {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 0.6; transform: scale(1.05); }
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.05);
+  }
 }
 
 .animate-gradient-shift {
@@ -208,19 +419,29 @@
 }
 
 @keyframes fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes slide-out-up {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(-16px); }
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
 }
 
 .animate-fade-out {
-  animation: fade-out 0.2s ease forwards;
+  animation: fade-out 0.16s ease forwards;
 }
 
 .animate-slide-out-up {
-  animation: slide-out-up 0.2s ease forwards;
+  animation: slide-out-up 0.16s ease forwards;
 }
