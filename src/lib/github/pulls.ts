@@ -113,21 +113,50 @@ export async function getSinglePull(
   };
 }
 
-export async function getPullFiles(
-  owner: string,
-  repo: string,
-  pullNumber: number,
-  token?: string,
-) {
-  const api = createOctokit(token);
-  const { data } = await api.rest.pulls.listFiles({
-    owner,
-    repo,
-    pull_number: pullNumber,
-    per_page: 100,
-  });
+export const PULL_FILES_PER_PAGE = 100;
 
-  return data.map((f) => ({
+/**
+ * GitHub returns at most 3000 files for a pull request. Past that the API
+ * silently stops paginating, so we stop asking instead of burning requests on
+ * pages that can never exist.
+ */
+export const PULL_FILES_MAX_PAGES = 30;
+
+export interface PullFileEntry {
+  filename: string;
+  status: string;
+  additions: number;
+  deletions: number;
+  changes: number;
+  patch: string | null;
+  previous_filename: string | null;
+  raw_url: string;
+  blob_url: string;
+}
+
+export interface PullFilesPage {
+  files: PullFileEntry[];
+  page: number;
+  perPage: number;
+  /** More pages exist and we are allowed to ask for them. */
+  hasMore: boolean;
+  nextPage: number | null;
+  /** The PR has more files than the API is willing to return. */
+  capped: boolean;
+}
+
+function toPullFile(f: {
+  filename: string;
+  status: string;
+  additions: number;
+  deletions: number;
+  changes: number;
+  patch?: string;
+  previous_filename?: string;
+  raw_url: string;
+  blob_url: string;
+}): PullFileEntry {
+  return {
     filename: f.filename,
     status: f.status,
     additions: f.additions,
@@ -137,54 +166,49 @@ export async function getPullFiles(
     previous_filename: f.previous_filename ?? null,
     raw_url: f.raw_url,
     blob_url: f.blob_url,
-  }));
+  };
 }
 
-export async function getAllPullFiles(
+/**
+ * One page of a pull request's changed files.
+ *
+ * Callers should request page 1 first and only ask for the next page when the
+ * response says `hasMore` — most pull requests fit in a single request, and
+ * prefetching a fixed number of pages wastes API quota (60 req/h
+ * unauthenticated) on pages that do not exist.
+ */
+export async function getPullFilesPage(
   owner: string,
   repo: string,
   pullNumber: number,
+  page: number = 1,
   token?: string,
-) {
+): Promise<PullFilesPage> {
   const api = createOctokit(token);
+  const requested = Number.isFinite(page) ? Math.trunc(page) : 1;
+  const safePage = Math.min(Math.max(requested, 1), PULL_FILES_MAX_PAGES);
 
-  const pages = Array.from({ length: 10 }, (_, i) => i + 1);
+  const { data, headers } = await api.rest.pulls.listFiles({
+    owner,
+    repo,
+    pull_number: pullNumber,
+    per_page: PULL_FILES_PER_PAGE,
+    page: safePage,
+  });
 
-  const results = await Promise.all(
-    pages.map((page) =>
-      api.rest.pulls.listFiles({
-        owner,
-        repo,
-        pull_number: pullNumber,
-        per_page: 100,
-        page,
-      }).then((r) => r.data).catch(() => []),
-    ),
-  );
+  const linkHeader = headers.link ?? "";
+  const apiHasNext = linkHeader.includes('rel="next"');
+  const reachedCap = safePage >= PULL_FILES_MAX_PAGES;
+  const hasMore = apiHasNext && !reachedCap;
 
-  const all: ReturnType<typeof getPullFiles> = [];
-  const seen = new Set<string>();
-
-  for (const data of results) {
-    if (data.length === 0) break;
-    for (const f of data) {
-      if (seen.has(f.filename)) continue;
-      seen.add(f.filename);
-      all.push({
-        filename: f.filename,
-        status: f.status,
-        additions: f.additions,
-        deletions: f.deletions,
-        changes: f.changes,
-        patch: f.patch ?? null,
-        previous_filename: f.previous_filename ?? null,
-        raw_url: f.raw_url,
-        blob_url: f.blob_url,
-      });
-    }
-  }
-
-  return all;
+  return {
+    files: data.map(toPullFile),
+    page: safePage,
+    perPage: PULL_FILES_PER_PAGE,
+    hasMore,
+    nextPage: hasMore ? safePage + 1 : null,
+    capped: apiHasNext && reachedCap,
+  };
 }
 
 export async function getPullCommits(

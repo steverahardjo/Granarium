@@ -12,7 +12,7 @@ import { PRHeader } from "../components/pr/PRHeader";
 import { PullFileTree } from "../components/pr/PullFileTree";
 import { DiffFileViewer } from "../components/code/DiffFileViewer";
 import { ViewerToolbar } from "../components/code/ViewerToolbar";
-import type { PullFile, PullData } from "../components/pr/types";
+import type { PullFile, PullData, PullFilesPage } from "../components/pr/types";
 import { ErrorBoundary, ApiErrorPage } from "../components/ui/ErrorPage";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { SkeletonCode } from "../components/ui/Skeleton";
@@ -66,17 +66,47 @@ export function PullRequestPage({
     setFilesLoading(true);
     setElapsed(0);
     const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
+    let cancelled = false;
 
-    cachedFetch<PullFile[]>(filesUrl, "pulls")
-      .then(({ data }) => {
-        setFiles(data);
-        if (data.length > 0) setActiveFile(data[0]!.filename);
-      })
-      .catch((e) => setFilesError(e.message))
-      .finally(() => {
-        setFilesLoading(false);
+    (async () => {
+      const collected: PullFile[] = [];
+      const seen = new Set<string>();
+      let page = 1;
+
+      try {
+        // Page 1 answers almost every pull request; only ask for more when the
+        // server says the page was full (`hasMore` carries GitHub's Link header).
+        for (;;) {
+          const { data } = await cachedFetch<PullFilesPage>(
+            `${filesUrl}?page=${page}`,
+            "pulls",
+          );
+          if (cancelled) return;
+
+          for (const file of data.files) {
+            if (seen.has(file.filename)) continue;
+            seen.add(file.filename);
+            collected.push(file);
+          }
+
+          if (!data.hasMore || data.nextPage === null) break;
+          page = data.nextPage;
+        }
+
+        setFiles(collected);
+        if (collected.length > 0) setActiveFile(collected[0]!.filename);
+      } catch (e: any) {
+        if (!cancelled) setFilesError(e.message);
+      } finally {
+        if (!cancelled) setFilesLoading(false);
         clearInterval(timer);
-      });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
   }, [filesUrl, filesAttempt]);
 
   const handleFileSelect = useCallback((path: string) => {

@@ -10,6 +10,17 @@ export interface PullFile {
   blob_url: string;
 }
 
+/** One page of `GET /api/github/:owner/:repo/pulls/:number/files`. */
+export interface PullFilesPage {
+  files: PullFile[];
+  page: number;
+  perPage: number;
+  hasMore: boolean;
+  nextPage: number | null;
+  /** The PR has more files than GitHub will return (3000 file cap). */
+  capped: boolean;
+}
+
 export interface PullData {
   number: number;
   title: string;
