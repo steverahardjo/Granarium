@@ -238,7 +238,7 @@ export function CommitPage({
                     themeType: appTheme,
                     diffStyle: "split",
                     overflow: wrapEnabled ? "wrap" : "scroll",
-                    diffIndicators: "fill",
+                    diffIndicators: "bars",
                     lineDiffType: "word",
                   }}
                 />

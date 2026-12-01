@@ -13,9 +13,9 @@ import { useClickOutside } from "../code/hooks/useClickOutside";
 import { THEMES, type ThemeId } from "../code/types";
 
 export interface ViewerToolbarProps {
-  theme: string;
+  theme: ThemeId;
   mode: "dark" | "light";
-  onThemeChange: (theme: string) => void;
+  onThemeChange: (theme: ThemeId) => void;
   wrapEnabled: boolean;
   onWrapToggle: () => void;
   showSplitToggle?: boolean;

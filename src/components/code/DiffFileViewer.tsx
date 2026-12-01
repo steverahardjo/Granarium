@@ -128,7 +128,7 @@ export function DiffFileViewer({
                 themeType: mode,
                 diffStyle: diffStyle as "split" | "unified",
                 overflow: wrapEnabled ? "wrap" : "scroll",
-                diffIndicators: "fill",
+                diffIndicators: "bars",
                 lineDiffType: "word",
                 enableGutterUtility: false,
               }}

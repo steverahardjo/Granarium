@@ -4,6 +4,7 @@ import { AudioViewer } from "../files/AudioViewer";
 import { TableRenderer } from "../files/TableRenderer";
 import { SkeletonCode } from "../ui/Skeleton";
 import type { FileState } from "../../lib/fileHandler";
+import type { ThemeId } from "../code/types";
 
 const CodeViewer = lazy(() =>
   import("../code/FileViewer").then((m) => ({ default: m.CodeViewer })),
@@ -21,8 +22,8 @@ export function FileViewerRouter({
 }: {
   fileState: FileState;
   fileLoading: boolean;
-  codeTheme: string;
-  onCodeThemeChange: (theme: string) => void;
+  codeTheme: ThemeId;
+  onCodeThemeChange: (theme: ThemeId) => void;
   appTheme: "dark" | "light";
 }) {
   const loadingFallback = <SkeletonCode lines={8} />;
