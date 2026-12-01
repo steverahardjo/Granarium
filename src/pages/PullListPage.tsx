@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { cachedFetch } from "../lib/cachedFetch";
 import {
   GitPullRequest,
-  ArrowLeft,
   ChatCircleText,
   GitMerge,
   GitFork,
@@ -521,14 +520,6 @@ export function PullListPage({
           )}
 
           <div className="flex items-center gap-4 mb-6">
-            <button
-              onClick={onBack}
-              className="flex items-center gap-1.5 text-sm text-muted-foreground/70 hover:text-foreground transition-colors shrink-0"
-            >
-              <ArrowLeft weight="bold" className="w-4 h-4" />
-              <span className="hidden sm:inline">{owner}/{repo}</span>
-            </button>
-            <div className="h-4 w-px bg-border shrink-0" />
             <h1 className="text-lg font-semibold text-foreground/80">Pull Requests</h1>
           </div>
 

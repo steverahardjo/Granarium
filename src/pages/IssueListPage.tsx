@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { cachedFetch } from "../lib/cachedFetch";
 import {
-  ArrowLeft,
   ChatCircleText,
   DotOutline,
   CheckCircle,
@@ -310,14 +309,6 @@ export function IssueListPage({
           )}
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-5">
-            <button
-              onClick={onBack}
-              className="flex items-center gap-1.5 text-sm text-muted-foreground/70 hover:text-foreground transition-colors shrink-0"
-            >
-              <ArrowLeft weight="bold" className="w-4 h-4" />
-              <span className="hidden sm:inline">{owner}/{repo}</span>
-            </button>
-            <div className="h-4 w-px bg-border shrink-0" />
             <h1 className="text-lg font-semibold text-foreground/80">Issues</h1>
 
             <div className="flex items-center gap-1.5">
