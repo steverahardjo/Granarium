@@ -591,7 +591,7 @@ export function IssuePage({
           <RepoTabs owner={owner} repo={repo} active="issues" onNavigateUrl={onNavigateUrl} />
         </AppShell>
 
-        <main className="relative z-10 max-w-5xl mx-auto px-6 py-6">
+        <main className="relative z-10 w-full px-4 sm:px-6 py-6">
           <div className="flex items-center gap-4 mb-5">
             <button
               onClick={onBack}
@@ -635,7 +635,7 @@ export function IssuePage({
           {error && issue && <InlineError message={error} className="mb-4" />}
 
           {issue && (
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_268px] lg:gap-6 lg:items-start">
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8 lg:items-start">
               <div className="min-w-0">
                 <div className="flex items-start gap-3 mb-4">
                   <div className="flex-1 min-w-0">
