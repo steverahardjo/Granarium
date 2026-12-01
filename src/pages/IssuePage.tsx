@@ -8,8 +8,9 @@ import {
   CheckCircle,
 } from "@phosphor-icons/react";
 import { AppShell } from "../components/layout/AppShell";
-import { ErrorBoundary } from "../components/ui/ErrorPage";
+import { ErrorBoundary, ApiErrorPage } from "../components/ui/ErrorPage";
 import { InlineError } from "../components/ui/InlineError";
+import { errorSummary } from "../lib/apiError";
 import { Skeleton } from "../components/ui/Skeleton";
 import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
 import { useApi } from "../lib/useApi";
@@ -172,7 +173,7 @@ function TimelineSection({
               ))}
             </div>
           )}
-          {error && <InlineError message={error} className="my-3 text-xs" />}
+          {error && <InlineError message={errorSummary(error)} className="my-3 text-xs" />}
           {!loading && !error && events.length === 0 && (
             <p className="py-3 text-[11px] text-muted-foreground/40">No recorded activity.</p>
           )}
@@ -225,7 +226,7 @@ export function IssuePage({
   onLogout: () => void;
   onOpenGuide: () => void;
 }) {
-  const { data: issue, error, loading, statusCode } = useApi<IssueItem>(
+  const { data: issue, error, loading, statusCode, refetch } = useApi<IssueItem>(
     `/api/github/${owner}/${repo}/issues/${issueNumber}`,
     { cache: "issues" },
   );
@@ -332,7 +333,7 @@ export function IssuePage({
             <span className="text-sm text-muted-foreground/30 font-mono">#{issueNumber}</span>
           </div>
 
-          {loading && (
+          {loading && !error && (
             <div className="space-y-3 animate-pulse">
               <Skeleton className="h-7 w-2/3 rounded" />
               <div className="rounded-xl bg-card ring-1 ring-border p-5 space-y-2">
@@ -349,7 +350,11 @@ export function IssuePage({
             </div>
           )}
 
-          {error && statusCode !== 404 && <InlineError message={error} className="mb-4" />}
+          {error && !issue && statusCode !== 404 && (
+            <ApiErrorPage error={error} statusCode={statusCode} onRetry={refetch} />
+          )}
+
+          {error && issue && <InlineError message={error} className="mb-4" />}
 
           {issue && (
             <>

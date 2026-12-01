@@ -2,6 +2,7 @@ import { GitCommit, Clock, CaretRight, MagnifyingGlass, Funnel, X, CalendarDots 
 import { useRef, useCallback, useEffect, useState, useMemo } from "react";
 import { Overlay } from "../ui/Overlay";
 import { InlineError } from "../ui/InlineError";
+import { errorSummary } from "../../lib/apiError";
 import { cachedFetch } from "../../lib/cachedFetch";
 import { timeAgo } from "../../lib/utils";
 import {
@@ -487,7 +488,7 @@ export function InfiniteCommitList({ owner, repo, branch, onNavigateCommit }: { 
         )}
       </div>
 
-      {error && <InlineError message={error} className="text-red-400/70" />}
+      {error && <InlineError message={errorSummary(error)} className="text-red-400/70" />}
 
       <div className="space-y-1">
         {commits.map((c) => (

@@ -1,10 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { cachedFetch, type CacheCategory } from "./cachedFetch";
 import { fetchBus } from "./fetchBus";
+import { ApiError, classifyError, isConnectionError, type ApiErrorKind } from "./apiError";
 
 interface ApiResponse<T> {
   data: T | null;
+  /** Raw error text (or a friendly message from `cachedFetch`). */
   error: string | null;
+  /** Classified failure reason — use it to pick the right error UI. */
+  errorKind: ApiErrorKind | null;
   statusCode: number | null;
   loading: boolean;
   refetch: () => void;
@@ -23,6 +27,7 @@ interface UseApiOptions {
 export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResponse<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<ApiErrorKind | null>(null);
   const [statusCode, setStatusCode] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [fromCache, setFromCache] = useState(false);
@@ -32,6 +37,7 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
   const bypassRef = useRef(false);
+  const failedRef = useRef(false);
 
   const refetch = useCallback(() => {
     bypassRef.current = true;
@@ -57,10 +63,19 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
 
     setLoading(true);
     setError(null);
+    setErrorKind(null);
     setStatusCode(null);
     setFromCache(false);
     setStale(false);
     setCachedAt(null);
+
+    const fail = (kind: ApiErrorKind, message: string, status: number | null) => {
+      failedRef.current = true;
+      setError(message);
+      setErrorKind(kind);
+      setStatusCode(status);
+      setLoading(false);
+    };
 
     const doFetch = async () => {
       try {
@@ -72,6 +87,7 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
             bypass,
           );
           if (cancelled || !mountedRef.current) return;
+          failedRef.current = false;
           setData(res.data);
           setFromCache(res.fromCache);
           setStale(Boolean(res.stale));
@@ -82,12 +98,11 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
           try {
             const res = await fetch(url, { signal: controller.signal });
             if (!res.ok) {
-              setStatusCode(res.status);
-              throw new Error(`HTTP ${res.status}`);
+              throw new ApiError(`HTTP ${res.status}`, { status: res.status });
             }
-            setStatusCode(res.status);
             const json = await res.json();
             if (cancelled || !mountedRef.current) return;
+            failedRef.current = false;
             setData(json);
             setCachedAt(Date.now());
           } finally {
@@ -96,10 +111,13 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
         }
         setLoading(false);
       } catch (err: any) {
-        if (!cancelled && err.name !== "AbortError") {
-          setError(err.message);
-          setLoading(false);
-        }
+        if (cancelled || err?.name === "AbortError" || !mountedRef.current) return;
+        const kind = classifyError(err, err?.status ?? null);
+        const message =
+          kind === "offline"
+            ? "This device is offline"
+            : (err?.message ?? "Request failed");
+        fail(kind, message, typeof err?.status === "number" ? err.status : null);
       }
     };
 
@@ -111,5 +129,17 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
     };
   }, [url, trigger]);
 
-  return { data, error, statusCode, loading, refetch, fromCache, stale, cachedAt };
+  // Connection errors recover on their own: retry as soon as we are back online.
+  useEffect(() => {
+    const onOnline = () => {
+      if (!url || !failedRef.current) return;
+      if (!isConnectionError(errorKind)) return;
+      bypassRef.current = true;
+      setTrigger((t) => t + 1);
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [url, errorKind]);
+
+  return { data, error, errorKind, statusCode, loading, refetch, fromCache, stale, cachedAt };
 }

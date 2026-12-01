@@ -10,7 +10,7 @@ import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { ensurePatchHeaders } from "../components/code/utils";
 import { GitCommit, ArrowLeft } from "@phosphor-icons/react";
 import { MarkdownRenderer } from "../components/markdown/MarkdownRenderer";
-import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { ErrorBoundary, ApiErrorPage } from "../components/ui/ErrorPage";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { SkeletonCode } from "../components/ui/Skeleton";
 import { TreeLoadingSkeleton } from "../components/files/TreeLoadingSkeleton";
@@ -106,7 +106,7 @@ export function CommitPage({
   onBack: () => void;
 }) {
   const commitUrl = `/api/github/${owner}/${repo}/commits/${sha}`;
-  const { data: commit, loading, error: commitError, statusCode } = useApi<CommitData>(commitUrl, { cache: "commit_detail" });
+  const { data: commit, loading, error: commitError, statusCode, refetch: refetchCommit } = useApi<CommitData>(commitUrl, { cache: "commit_detail" });
 
   const { codeTheme, setCodeTheme } = useCodeTheme(appTheme);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -149,7 +149,7 @@ export function CommitPage({
 
   const isMarkdownFile = selectedFile?.toLowerCase().endsWith(".md") ?? false;
 
-  if (commitError || (!loading && !commit && statusCode && statusCode !== 200)) {
+  if (commitError || (!loading && !commit && statusCode !== null)) {
     return (
       <ErrorBoundary>
         <div className="min-h-screen bg-background flex flex-col">
@@ -164,9 +164,10 @@ export function CommitPage({
               </button>
             </div>
           </header>
-          <ErrorPage
-            variant={statusCode === 404 ? "not-found-commit" : "error"}
-            detail={commitError ?? undefined}
+          <ApiErrorPage
+            error={commitError ?? `Commit ${sha.slice(0, 7)} not found in ${owner}/${repo}`}
+            statusCode={statusCode}
+            onRetry={refetchCommit}
             onBack={onBack}
           />
         </div>

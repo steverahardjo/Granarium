@@ -3,6 +3,7 @@ import { FolderOpen, Lock, Star, GitFork, Circle, Info } from "@phosphor-icons/r
 import { Listbox, ListboxButton, ListboxOptions, ListboxOption } from "@headlessui/react";
 import { cachedFetch } from "../lib/cachedFetch";
 import { Skeleton, SkeletonBar } from "../components/ui/Skeleton";
+import { ApiErrorPage } from "../components/ui/ErrorPage";
 
 interface Repo {
   id: number;
@@ -21,6 +22,7 @@ interface Repo {
 export function HomePage({
   onNavigateRepo,
   authUser,
+  onOpenGuide,
 }: {
   onNavigateRepo: (owner: string, repo: string) => void;
   authUser: { login: string; avatar_url: string } | null;
@@ -29,20 +31,27 @@ export function HomePage({
   const [repos, setRepos] = useState<Repo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  const retry = useCallback(() => {
+    setError(null);
+    setLoading(true);
+    setAttempt((a) => a + 1);
+  }, []);
 
   useEffect(() => {
-    cachedFetch("/api/user/repos?per_page=50&sort=updated", "user_repos")
+    cachedFetch<{ repos: Repo[] }>("/api/user/repos?per_page=50&sort=updated", "user_repos")
       .then(({ data }) => {
-        setRepos(data.repos);
+        setRepos(data.repos ?? []);
         setLoading(false);
       })
       .catch((err) => {
         setError(err.message);
         setLoading(false);
       });
-  }, []);
+  }, [attempt]);
 
-  if (loading) {
+  if (loading && !error) {
     return (
       <div className="min-h-screen bg-background">
         <div className="fluid-mesh-bg" />
@@ -79,14 +88,7 @@ export function HomePage({
   }
 
   if (error) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="fluid-mesh-bg" />
-        <div className="relative z-10 text-center">
-          <p className="text-red-400/70 text-sm">{error}</p>
-        </div>
-      </div>
-    );
+    return <ApiErrorPage fullScreen error={error} onRetry={retry} />;
   }
 
   return (

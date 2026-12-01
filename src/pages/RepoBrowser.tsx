@@ -6,7 +6,7 @@ import { BranchTreeView } from "../components/branches/BranchTreeView";
 import { FileTreePanel } from "../components/files/FileTreePanel";
 import { FileViewerRouter } from "../components/files/FileViewerRouter";
 import { AppShell } from "../components/layout/AppShell";
-import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { ErrorBoundary, ErrorPage, ApiErrorPage } from "../components/ui/ErrorPage";
 import { InlineError } from "../components/ui/InlineError";
 import { SkeletonRepoHeader } from "../components/ui/Skeleton";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
@@ -61,7 +61,7 @@ export function RepoBrowser({
   const [sidebarTab, setSidebarTab] = useState<"files" | "branches">("files");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { codeTheme, setCodeTheme } = useCodeTheme(theme);
-  const { fileState, fileLoading, fileError, handleFileSelect, clearSelection } = useFileSelection(owner, repo, branch);
+  const { fileState, fileLoading, fileError, handleFileSelect, clearSelection, retryFile } = useFileSelection(owner, repo, branch);
 
   useEffect(() => {
     handleFileSelect("README.md");
@@ -133,12 +133,15 @@ export function RepoBrowser({
 
       <main className="relative z-10 max-w-screen-2xl mx-auto px-6 py-8">
         <section className="animate-fade-up mb-8">
-          {metaLoading && <SkeletonRepoHeader />}
-          {metaError && (
+          {metaLoading && !repoMeta && !metaError && <SkeletonRepoHeader />}
+          {metaError && repoMeta && (
             <InlineError
-              message={`Failed to load repository: ${metaError}`}
-              className="rounded-[1.25rem] p-6 text-red-400/70"
+              message={`Couldn't refresh repository data — showing the cached version. (${metaError})`}
+              className="rounded-[1.25rem] p-6"
             />
+          )}
+          {!repoMeta && !metaLoading && metaError && (
+            <ApiErrorPage error={metaError} onRetry={metaRefetch} />
           )}
           {repoMeta && (
             <RepoHeader
@@ -256,28 +259,32 @@ export function RepoBrowser({
 
           <div className="flex-1 min-w-0 flex flex-col gap-6">
             <div className="min-h-[400px] min-w-0">
-              {fileError && (
-                <InlineError
-                  message={`Failed to load file: ${fileError}`}
-                  className="mb-4"
-                />
-              )}
-              <ErrorBoundary
-                fallback={
-                  <ErrorPage
-                    variant="error"
-                    message="The file viewer encountered an error. Try selecting a different file or refreshing."
+              {fileError ? (
+                <ErrorBoundary>
+                  <ApiErrorPage
+                    error={fileError}
+                    onRetry={retryFile}
+                    onBack={clearSelection}
                   />
-                }
-              >
-                <FileViewerRouter
-                  fileState={fileState}
-                  fileLoading={fileLoading}
-                  codeTheme={codeTheme}
-                  onCodeThemeChange={setCodeTheme}
-                  appTheme={theme}
-                />
-              </ErrorBoundary>
+                </ErrorBoundary>
+              ) : (
+                <ErrorBoundary
+                  fallback={
+                    <ErrorPage
+                      variant="error"
+                      message="The file viewer encountered an error. Try selecting a different file or refreshing."
+                    />
+                  }
+                >
+                  <FileViewerRouter
+                    fileState={fileState}
+                    fileLoading={fileLoading}
+                    codeTheme={codeTheme}
+                    onCodeThemeChange={setCodeTheme}
+                    appTheme={theme}
+                  />
+                </ErrorBoundary>
+              )}
             </div>
           </div>
         </div>

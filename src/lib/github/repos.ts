@@ -8,8 +8,12 @@ export async function getRepoMetadata(owner: string, repo: string, token?: strin
     api.rest.repos.listContributors({ owner, repo, per_page: 10, anon: false }),
   ]);
 
-  const repoData = repoResult.status === "fulfilled" ? repoResult.value.data : null;
-  if (!repoData) throw new Error("Repository not found");
+  // Rethrow the original Octokit error so the API route keeps the real status
+  // (404 for missing/private repos, 403 for rate limits, no status when GitHub
+  // is unreachable). The client uses it to pick the right error page.
+  if (repoResult.status === "rejected") throw repoResult.reason;
+
+  const repoData = repoResult.value.data;
 
   return {
     ...repoData,

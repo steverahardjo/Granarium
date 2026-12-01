@@ -7,6 +7,7 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
   const [fileState, setFileState] = useState<FileState>(null);
   const [fileLoading, setFileLoading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const fileAbortRef = useRef<AbortController | null>(null);
 
   const handleFileSelect = useCallback((path: string) => {
@@ -14,6 +15,7 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
     setSelectedFile(path);
     setFileLoading(false);
     setFileError(null);
+    setAttempt((a) => a + 1);
 
     const viewMode = getFileViewMode(path, owner, repo, branch);
 
@@ -42,7 +44,14 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
     fileAbortRef.current?.abort();
     setFileState(null);
     setFileLoading(false);
+    setFileError(null);
     setSelectedFile(null);
+  }, []);
+
+  /** Re-run the failed blob request for the still-selected file. */
+  const retryFile = useCallback(() => {
+    setFileError(null);
+    setAttempt((a) => a + 1);
   }, []);
 
   useEffect(() => {
@@ -76,15 +85,15 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
       })
       .catch((e) => {
         if (!controller.signal.aborted && e.name !== "AbortError") {
+          // Keep the selection so the error page can retry the same file.
           setFileError(e.message);
           setFileState(null);
-          setSelectedFile(null);
           setFileLoading(false);
         }
       });
 
     return () => controller.abort();
-  }, [owner, repo, branch, selectedFile]);
+  }, [owner, repo, branch, selectedFile, attempt]);
 
   return {
     selectedFile,
@@ -93,5 +102,6 @@ export function useFileSelection(owner: string, repo: string, branch: string) {
     fileError,
     handleFileSelect,
     clearSelection,
+    retryFile,
   };
 }

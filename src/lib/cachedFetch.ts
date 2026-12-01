@@ -1,6 +1,7 @@
 import { cacheGetStale, cacheSet, getRateLimit, isAuthenticated } from "./cache";
 import { fetchBus } from "./fetchBus";
 import { formatResetIn, rateLimitState, rateLimitTTLMultiplier } from "./rateLimit";
+import { ApiError, isBrowserOffline } from "./apiError";
 
 const DTAG = "[granarium-cache]";
 
@@ -69,6 +70,33 @@ export interface CachedResult<T> {
 
 const refreshLocks = new Map<string, Promise<void>>();
 
+/**
+ * Converts a non-ok response into an `ApiError` carrying the HTTP status, using
+ * the server's `{ error }` payload when present so the UI can show something
+ * readable instead of a raw HTML/JSON blob.
+ */
+async function responseToApiError(res: Response): Promise<ApiError> {
+  let message = "";
+  try {
+    message = (await res.text()).trim();
+  } catch {
+    /* body unavailable — fall back to the status */
+  }
+
+  if (message) {
+    try {
+      const parsed = JSON.parse(message);
+      if (typeof parsed?.error === "string") message = parsed.error;
+      else if (typeof parsed?.message === "string") message = parsed.message;
+    } catch {
+      /* not JSON — keep the raw text, truncated to stay readable */
+      message = message.slice(0, 200);
+    }
+  }
+
+  return new ApiError(message || `HTTP ${res.status}`, { status: res.status });
+}
+
 async function fetchAndCache<T>(
   url: string,
   key: string,
@@ -76,13 +104,25 @@ async function fetchAndCache<T>(
   init?: RequestInit,
 ): Promise<T> {
   const ttl = await getAdaptiveTTL(category);
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const msg = `HTTP ${res.status}`;
-    try { const b = await res.text(); throw new Error(b || msg); } catch { throw new Error(msg); }
+
+  let res: Response;
+  try {
+    res = await fetch(url, init);
+  } catch (e: any) {
+    if (e?.name === "AbortError") throw e;
+    throw new ApiError(e?.message || "Network request failed", {
+      kind: isBrowserOffline() ? "offline" : "network",
+    });
   }
 
-  const data = (await res.json()) as T;
+  if (!res.ok) throw await responseToApiError(res);
+
+  const data = (await res.json().catch(() => {
+    throw new ApiError("Unexpected response from the server", {
+      kind: "server",
+      status: res.status,
+    });
+  })) as T;
 
   if (ttl > 0) {
     try {
@@ -147,9 +187,14 @@ export async function cachedFetch<T>(
   }
 
   if (limit.exhausted) {
-    throw new Error(
+    throw new ApiError(
       `GitHub API rate limit exhausted — resets in ${formatResetIn(limit.resetInMs)}`,
+      { kind: "rate-limit", status: 403 },
     );
+  }
+
+  if (isBrowserOffline()) {
+    throw new ApiError("This device is offline", { kind: "offline" });
   }
 
   fetchBus.start();

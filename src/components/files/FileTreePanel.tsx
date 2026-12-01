@@ -5,6 +5,7 @@ import { cachedFetch } from "../../lib/cachedFetch";
 import { getTreeStyle } from "../../lib/treeStyles";
 import { TreeLoadingSkeleton } from "./TreeLoadingSkeleton";
 import { InlineError } from "../ui/InlineError";
+import { errorSummary } from "../../lib/apiError";
 
 function useTreePreparedInput(owner: string, repo: string, branch: string) {
   const [preparedInput, setPreparedInput] = useState<ReturnType<typeof prepareFileTreeInput> | null>(null);
@@ -107,7 +108,7 @@ export function FileTreePanel({
   if (loading) return <TreeLoadingSkeleton rows={12} />;
 
   if (error) {
-    return <InlineError message={error} className="p-3 text-xs text-red-400/70 rounded-lg" />;
+    return <InlineError message={errorSummary(error)} className="p-3 text-xs text-red-400/70 rounded-lg" />;
   }
 
   return (

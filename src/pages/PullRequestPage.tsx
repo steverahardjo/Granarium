@@ -13,7 +13,7 @@ import { PullFileTree } from "../components/pr/PullFileTree";
 import { DiffFileViewer } from "../components/code/DiffFileViewer";
 import { ViewerToolbar } from "../components/code/ViewerToolbar";
 import type { PullFile, PullData } from "../components/pr/types";
-import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { ErrorBoundary, ApiErrorPage } from "../components/ui/ErrorPage";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { SkeletonCode } from "../components/ui/Skeleton";
 
@@ -42,10 +42,11 @@ export function PullRequestPage({
   const pullUrl = `/api/github/${owner}/${repo}/pulls/${pullNumber}`;
   const filesUrl = `/api/github/${owner}/${repo}/pulls/${pullNumber}/files`;
 
-  const { data: pr, loading: prLoading, error: prError, statusCode } = useApi<PullData>(pullUrl, { cache: "pulls" });
+  const { data: pr, loading: prLoading, error: prError, statusCode, refetch: refetchPr } = useApi<PullData>(pullUrl, { cache: "pulls" });
   const [files, setFiles] = useState<PullFile[]>([]);
   const [filesLoading, setFilesLoading] = useState(true);
   const [filesError, setFilesError] = useState<string | null>(null);
+  const [filesAttempt, setFilesAttempt] = useState(0);
   const filesFetched = useRef(false);
 
   const { codeTheme, setCodeTheme } = useCodeTheme(appTheme);
@@ -76,7 +77,7 @@ export function PullRequestPage({
         setFilesLoading(false);
         clearInterval(timer);
       });
-  }, [filesUrl]);
+  }, [filesUrl, filesAttempt]);
 
   const handleFileSelect = useCallback((path: string) => {
     setActiveFile(path);
@@ -137,7 +138,14 @@ export function PullRequestPage({
   const isLoading = prLoading || filesLoading;
   const error = prError || filesError;
 
-  if ((prError || (!prLoading && !pr)) && statusCode && statusCode !== 200) {
+  const retryAll = useCallback(() => {
+    setFilesError(null);
+    filesFetched.current = false;
+    setFilesAttempt((a) => a + 1);
+    refetchPr();
+  }, [refetchPr]);
+
+  if (prError || (!prLoading && !pr && statusCode !== null)) {
     return (
       <ErrorBoundary>
         <div className="min-h-screen bg-background flex flex-col">
@@ -152,9 +160,10 @@ export function PullRequestPage({
               </button>
             </div>
           </header>
-          <ErrorPage
-            variant={statusCode === 404 ? "not-found-pr" : "error"}
-            detail={prError ?? undefined}
+          <ApiErrorPage
+            error={prError ?? `Pull request #${pullNumber} not found in ${owner}/${repo}`}
+            statusCode={statusCode}
+            onRetry={retryAll}
             onBack={onBack}
           />
         </div>
@@ -235,7 +244,7 @@ export function PullRequestPage({
 
         {error && !isLoading && (
           <div className="flex-1 flex items-center justify-center bg-background">
-            <ErrorPage variant="error" detail={error} onBack={onBack} />
+            <ApiErrorPage error={error} statusCode={statusCode} onRetry={retryAll} onBack={onBack} />
           </div>
         )}
 

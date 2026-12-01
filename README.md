@@ -12,6 +12,7 @@ A read-only GitHub frontend with a premium dev-tool aesthetic. Browse repositori
 - **Branch/tag selector** — Switch branches, browse refs
 - **Dark/light theme** — OLED black default, glass-morphism panels, purple/emerald accents
 - **Caching** — IndexedDB with TTL-based expiry per category
+- **Failure handling** — a failed request replaces the skeleton with one classified error page (offline / unreachable / rate limit / auth / server) and auto-retries on reconnect
 - **GitHub OAuth** — Optional login for higher rate limits
 
 ## Tech Stack
@@ -76,6 +77,8 @@ bun run start
 **Client** — React 19 SPA with client-side routing via `history.pushState` + `parseRoute`. Pages lazy-loaded except RepoBrowser and NetworkGraphPage. Error boundaries at page and component level.
 
 **Caching** — `src/lib/cache.ts` provides an IndexedDB store with TTL-based expiry. `cachedFetch` wraps `fetch` with a stale-while-revalidate strategy per category (repo meta, tree, blob, commits, pulls, branches, refs, commit graph): expired entries are served immediately as stale data and refreshed in the background, so revisits are instant. Auth status adjusts TTLs (shorter when authenticated, longer when not). Expired entries are retained for a 24h grace window before eviction. A global in-flight request counter (`src/lib/fetchBus.ts`) drives the top `LoadingBar` progress indicator.
+
+**Error handling** — `src/lib/apiError.ts` classifies every failure as `offline`, `network`, `rate-limit`, `unauthorized`, `not-found`, `server`, or `unknown`. `cachedFetch` throws `ApiError` carrying the HTTP status and the server's `{ error }` message, `useApi` exposes `errorKind`, and `ApiErrorPage` renders one clear page per failure kind. Skeletons only render while a request is genuinely in flight; connection failures auto-retry on `window.online`, and stale cache keeps serving while the network is down.
 
 **File viewer pipeline** — `getFileViewMode(ext)` returns a `FileViewMode` (`code`, `markdown`, `image`, `audio`, `table`, `binary`). `useFileSelection` fetches blob content and passes `FileState` to `FileViewerRouter`, which renders the appropriate viewer.
 

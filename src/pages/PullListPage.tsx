@@ -11,8 +11,9 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { AppShell } from "../components/layout/AppShell";
-import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { ErrorBoundary, ErrorPage, ApiErrorPage } from "../components/ui/ErrorPage";
 import { InlineError } from "../components/ui/InlineError";
+import { errorSummary } from "../lib/apiError";
 import { timeAgo } from "../lib/utils";
 
 interface PRItem {
@@ -170,7 +171,7 @@ function CommentsPanel({
             </div>
           )}
 
-          {error && <InlineError message={error} className="m-4 p-3 text-xs" />}
+          {error && <InlineError message={errorSummary(error)} className="m-4 p-3 text-xs" />}
 
           <div className="py-2">
             {comments.map((c) => (
@@ -508,46 +509,52 @@ export function PullListPage({
             <StateTabButton active={tab === "all"} label="All" onClick={() => setTab("all")} />
           </div>
 
-          {error && <InlineError message={error} className="mb-4" />}
+          {error && prs.length === 0 ? (
+            <ApiErrorPage error={error} onRetry={() => fetchPRs(1, tab)} />
+          ) : (
+            <>
+              {error && <InlineError message={error} className="mb-4" />}
 
-          <div
-            ref={scrollRef}
-            className="max-h-[calc(100vh-220px)] overflow-y-auto pr-1"
-          >
-            <div className="space-y-3">
-              {prs.map((pr) => (
-                <PRCard
-                  key={pr.number}
-                  pr={pr}
-                  onNavigate={() => handleNavigatePR(pr.number)}
-                  onOpenComments={() => setActiveComments(pr.number)}
-                />
-              ))}
-            </div>
+              <div
+                ref={scrollRef}
+                className="max-h-[calc(100vh-220px)] overflow-y-auto pr-1"
+              >
+                <div className="space-y-3">
+                  {prs.map((pr) => (
+                    <PRCard
+                      key={pr.number}
+                      pr={pr}
+                      onNavigate={() => handleNavigatePR(pr.number)}
+                      onOpenComments={() => setActiveComments(pr.number)}
+                    />
+                  ))}
+                </div>
 
-            {prs.length === 0 && !loading && (
-              <div className="py-16 text-center">
-                <GitPullRequest weight="bold" className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
-                <p className="text-muted-foreground/50 text-sm">
-                  No {tab !== "all" ? tab : ""} pull requests found
-                </p>
-              </div>
-            )}
-
-            {loading && (
-              <div className="space-y-3 py-4 animate-pulse">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="rounded-xl bg-card ring-1 ring-border p-4 space-y-2">
-                    <div className="h-4 bg-secondary rounded w-2/3" />
-                    <div className="h-3 bg-secondary rounded w-1/3" />
-                    <div className="h-3 bg-secondary rounded w-5/6" />
+                {prs.length === 0 && !loading && !error && (
+                  <div className="py-16 text-center">
+                    <GitPullRequest weight="bold" className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
+                    <p className="text-muted-foreground/50 text-sm">
+                      No {tab !== "all" ? tab : ""} pull requests found
+                    </p>
                   </div>
-                ))}
-              </div>
-            )}
+                )}
 
-            <div ref={observerRef} className="h-1" />
-          </div>
+                {loading && !error && (
+                  <div className="space-y-3 py-4 animate-pulse">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <div key={i} className="rounded-xl bg-card ring-1 ring-border p-4 space-y-2">
+                        <div className="h-4 bg-secondary rounded w-2/3" />
+                        <div className="h-3 bg-secondary rounded w-1/3" />
+                        <div className="h-3 bg-secondary rounded w-5/6" />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div ref={observerRef} className="h-1" />
+              </div>
+            </>
+          )}
         </main>
 
         {activeComments !== null && (

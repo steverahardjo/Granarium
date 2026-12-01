@@ -15,7 +15,7 @@ import { CommitNode, type CommitNodeData } from "../components/network/CommitNod
 import type { GraphCommit } from "../lib/github/commitGraph";
 import { AppShell } from "../components/layout/AppShell";
 import { GitBranch } from "@phosphor-icons/react";
-import { ErrorBoundary, ErrorPage } from "../components/ui/ErrorPage";
+import { ErrorBoundary, ErrorPage, ApiErrorPage } from "../components/ui/ErrorPage";
 import { Skeleton } from "../components/ui/Skeleton";
 
 const nodeTypes = { commit: CommitNode };
@@ -113,12 +113,14 @@ export function NetworkGraphPage({
     data: commits,
     loading: commitsLoading,
     error: commitsError,
+    refetch: refetchCommits,
   } = useApi<GraphCommit[]>(commitsUrl, { cache: "commit_graph" });
 
   const {
     data: refs,
     loading: refsLoading,
     error: refsError,
+    refetch: refetchRefs,
   } = useApi<{ branches: RefItem[]; tags: RefItem[] }>(refsUrl, { cache: "refs" });
 
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
@@ -270,7 +272,14 @@ export function NetworkGraphPage({
 
           {error && !loading && (
             <div className="flex items-center justify-center h-full">
-              <ErrorPage variant="error" message={`Failed to load commit graph: ${error}`} />
+              <ApiErrorPage
+                error={error}
+                onRetry={() => {
+                  refetchCommits();
+                  refetchRefs();
+                }}
+                onBack={onBack}
+              />
             </div>
           )}
 

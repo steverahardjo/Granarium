@@ -16,7 +16,7 @@ import { useNavigation } from "./lib/hooks/useNavigation";
 import { useEscapeGuide } from "./lib/hooks/useEscapeGuide";
 import { ShortcutOverlay } from "./components/ui/ShortcutOverlay";
 import { LoadingBar } from "./components/ui/LoadingBar";
-import { ErrorBoundary, ErrorPage } from "./components/ui/ErrorPage";
+import { ErrorBoundary, ErrorPage, ApiErrorPage } from "./components/ui/ErrorPage";
 import "./index.css";
 
 const PullRequestPage = lazy(() =>
@@ -176,6 +176,14 @@ function App() {
           repo={route.repo}
           onBack={goHome}
           onSearch={goHome}
+        />
+      ) : metaError && !repoMeta ? (
+        <ApiErrorPage
+          fullScreen
+          error={metaError}
+          statusCode={statusCode}
+          onRetry={metaRefetch}
+          onBack={goHome}
         />
       ) : route.pullList ? (
         <Suspense fallback={<PageFallback />}>
