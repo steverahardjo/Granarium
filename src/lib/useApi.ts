@@ -8,6 +8,12 @@ interface ApiResponse<T> {
   statusCode: number | null;
   loading: boolean;
   refetch: () => void;
+  /** True when the payload came from the IndexedDB cache. */
+  fromCache: boolean;
+  /** True when cached data was past its TTL and is being revalidated. */
+  stale: boolean;
+  /** When the cached payload was written (ms since epoch). */
+  cachedAt: number | null;
 }
 
 interface UseApiOptions {
@@ -19,11 +25,18 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
   const [error, setError] = useState<string | null>(null);
   const [statusCode, setStatusCode] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+  const [fromCache, setFromCache] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [cachedAt, setCachedAt] = useState<number | null>(null);
   const [trigger, setTrigger] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
+  const bypassRef = useRef(false);
 
-  const refetch = useCallback(() => setTrigger((t) => t + 1), []);
+  const refetch = useCallback(() => {
+    bypassRef.current = true;
+    setTrigger((t) => t + 1);
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -38,14 +51,20 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
     abortRef.current?.abort();
     abortRef.current = controller;
 
+    // Consume the "force refresh" flag so only this run bypasses the cache.
+    const bypass = opts.cache ? bypassRef.current : false;
+    bypassRef.current = false;
+
     setLoading(true);
     setError(null);
     setStatusCode(null);
+    setFromCache(false);
+    setStale(false);
+    setCachedAt(null);
 
     const doFetch = async () => {
       try {
         if (opts.cache) {
-          const bypass = trigger > 0;
           const res = await cachedFetch<T>(
             url,
             opts.cache,
@@ -54,6 +73,9 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
           );
           if (cancelled || !mountedRef.current) return;
           setData(res.data);
+          setFromCache(res.fromCache);
+          setStale(Boolean(res.stale));
+          setCachedAt(res.cachedAt ?? null);
           setStatusCode(200);
         } else {
           fetchBus.start();
@@ -67,6 +89,7 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
             const json = await res.json();
             if (cancelled || !mountedRef.current) return;
             setData(json);
+            setCachedAt(Date.now());
           } finally {
             fetchBus.done();
           }
@@ -88,5 +111,5 @@ export function useApi<T>(url: string | null, opts: UseApiOptions = {}): ApiResp
     };
   }, [url, trigger]);
 
-  return { data, error, statusCode, loading, refetch };
+  return { data, error, statusCode, loading, refetch, fromCache, stale, cachedAt };
 }

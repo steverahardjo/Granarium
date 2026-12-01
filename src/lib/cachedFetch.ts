@@ -63,6 +63,8 @@ export interface CachedResult<T> {
   data: T;
   fromCache: boolean;
   stale?: boolean;
+  /** When the cached value was written (ms since epoch). */
+  cachedAt?: number;
 }
 
 const refreshLocks = new Map<string, Promise<void>>();
@@ -137,10 +139,10 @@ export async function cachedFetch<T>(
         // Do not spend a request while the quota is exhausted.
         if (!limit.exhausted) void revalidate(url, key, category);
         console.log(DTAG, "STALE HIT", category, `(ttl: ${(ttl / 1000).toFixed(0)}s, auth: ${authed})`);
-        return { data: cached.data, fromCache: true, stale: true };
+        return { data: cached.data, fromCache: true, stale: true, cachedAt: cached.cachedAt };
       }
       console.log(DTAG, "CACHE HIT", category, `(ttl: ${(ttl / 1000).toFixed(0)}s, auth: ${authed})`);
-      return { data: cached.data, fromCache: true };
+      return { data: cached.data, fromCache: true, cachedAt: cached.cachedAt };
     }
   }
 
@@ -154,7 +156,7 @@ export async function cachedFetch<T>(
   console.log(DTAG, "FETCH", category, key);
   try {
     const data = await fetchAndCache<T>(url, key, category, init);
-    return { data, fromCache: false };
+    return { data, fromCache: false, cachedAt: Date.now() };
   } finally {
     fetchBus.done();
   }

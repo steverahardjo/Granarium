@@ -1,5 +1,6 @@
 import { GitFork, Star, Circle, GitBranch, Clock, BookOpen } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { CacheBadge } from "../ui/CacheBadge";
 
 type RepoMeta = {
   full_name: string;
@@ -72,7 +73,23 @@ function LanguageBar({ languages }: { languages: Record<string, number> }) {
   );
 }
 
-export function RepoHeader({ meta, onFileSelect }: { meta: RepoMeta; onFileSelect?: (path: string) => void }) {
+export function RepoHeader({
+  meta,
+  onFileSelect,
+  onRefresh,
+  refreshing,
+  fromCache,
+  stale,
+  cachedAt,
+}: {
+  meta: RepoMeta;
+  onFileSelect?: (path: string) => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  fromCache?: boolean;
+  stale?: boolean;
+  cachedAt?: number | null;
+}) {
   const daysAgo = Math.floor(
     (Date.now() - new Date(meta.updated_at).getTime()) / (1000 * 60 * 60 * 24),
   );
@@ -125,6 +142,15 @@ export function RepoHeader({ meta, onFileSelect }: { meta: RepoMeta; onFileSelec
               </p>
             )}
           </div>
+
+          <CacheBadge
+            fromCache={fromCache}
+            stale={stale}
+            cachedAt={cachedAt}
+            onRefresh={onRefresh}
+            refreshing={refreshing}
+            className="shrink-0"
+          />
         </div>
 
         <div className="h-px bg-gradient-to-r from-border via-border/50 to-transparent mt-5 mb-4" />

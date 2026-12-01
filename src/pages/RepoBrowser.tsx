@@ -19,6 +19,10 @@ export function RepoBrowser({
   repoMeta,
   metaLoading,
   metaError,
+  metaRefetch,
+  metaFromCache,
+  metaStale,
+  metaCachedAt,
   input,
   onInputChange,
   onSearch,
@@ -35,6 +39,10 @@ export function RepoBrowser({
   repoMeta: any;
   metaLoading: boolean;
   metaError: string | null;
+  metaRefetch?: () => void;
+  metaFromCache?: boolean;
+  metaStale?: boolean;
+  metaCachedAt?: number | null;
   input: string;
   onInputChange: (value: string) => void;
   onSearch: (e: React.FormEvent) => void;
@@ -132,7 +140,17 @@ export function RepoBrowser({
               className="rounded-[1.25rem] p-6 text-red-400/70"
             />
           )}
-          {repoMeta && <RepoHeader meta={repoMeta} onFileSelect={handleFileSelect} />}
+          {repoMeta && (
+            <RepoHeader
+              meta={repoMeta}
+              onFileSelect={handleFileSelect}
+              onRefresh={metaRefetch}
+              refreshing={metaLoading}
+              fromCache={metaFromCache}
+              stale={metaStale}
+              cachedAt={metaCachedAt}
+            />
+          )}
         </section>
 
         <section className="animate-fade-up mb-8 px-1" style={{ animationDelay: "0.05s", animationFillMode: "both" }}>

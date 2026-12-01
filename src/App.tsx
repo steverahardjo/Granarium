@@ -135,7 +135,7 @@ function App() {
   const apiUrl = route
     ? `/api/github/${route.owner}/${route.repo}`
     : null;
-  const { data: repoMeta, statusCode, loading: metaLoading, error: metaError } = useApi<any>(apiUrl, { cache: "repo_meta" });
+  const { data: repoMeta, statusCode, loading: metaLoading, error: metaError, refetch: metaRefetch, fromCache: metaFromCache, stale: metaStale, cachedAt: metaCachedAt } = useApi<any>(apiUrl, { cache: "repo_meta" });
 
   const toggleTheme = () => {
     setTheme((prev) => {
@@ -273,6 +273,10 @@ function App() {
           repoMeta={repoMeta}
           metaLoading={metaLoading}
           metaError={metaError}
+          metaRefetch={metaRefetch}
+          metaFromCache={metaFromCache}
+          metaStale={metaStale}
+          metaCachedAt={metaCachedAt}
           input={input}
           onInputChange={setInput}
           onSearch={handleSearch}

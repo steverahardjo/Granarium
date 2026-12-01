@@ -13,6 +13,7 @@ interface CacheRecord {
   key: string;
   data: unknown;
   expiresAt: number;
+  cachedAt?: number;
 }
 
 function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
@@ -61,6 +62,7 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
 export interface StaleResult<T> {
   data: T;
   stale: boolean;
+  cachedAt?: number;
 }
 
 export async function cacheGetStale<T>(key: string): Promise<StaleResult<T> | null> {
@@ -73,11 +75,11 @@ export async function cacheGetStale<T>(key: string): Promise<StaleResult<T> | nu
   if (Date.now() > record.expiresAt) {
     const expiresIn = ((Date.now() - record.expiresAt) / 1000).toFixed(1);
     dbg("STALE", key, `(expired ${expiresIn}s ago)`);
-    return { data: record.data as T, stale: true };
+    return { data: record.data as T, stale: true, cachedAt: record.cachedAt };
   }
   const expiresIn = ((record.expiresAt - Date.now()) / 1000).toFixed(1);
   dbg("HIT ", key, `(expires in ${expiresIn}s)`);
-  return { data: record.data as T, stale: false };
+  return { data: record.data as T, stale: false, cachedAt: record.cachedAt };
 }
 
 export async function cacheSet<T>(key: string, data: T, ttlMs: number): Promise<void> {
@@ -86,6 +88,7 @@ export async function cacheSet<T>(key: string, data: T, ttlMs: number): Promise<
     key,
     data,
     expiresAt: Date.now() + ttlMs,
+    cachedAt: Date.now(),
   };
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
