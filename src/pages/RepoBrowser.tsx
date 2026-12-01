@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { RepoHeader } from "../components/repo/RepoHeader";
 import { LatestCommitBar } from "../components/commits/CommitList";
 import { BranchTagSelector } from "../components/repo/BranchTagSelector";
+import { BranchTreeView } from "../components/branches/BranchTreeView";
 import { FileTreePanel } from "../components/files/FileTreePanel";
 import { FileViewerRouter } from "../components/files/FileViewerRouter";
 import { AppShell } from "../components/layout/AppShell";
@@ -45,7 +46,11 @@ export function RepoBrowser({
   onLogout: () => void;
   onOpenGuide: () => void;
 }) {
-  const [branch, setBranch] = useState<string>("main");
+  const [branch, setBranch] = useState<string>(() => {
+    if (typeof window === "undefined") return "main";
+    return new URLSearchParams(window.location.search).get("ref") ?? "main";
+  });
+  const [sidebarTab, setSidebarTab] = useState<"files" | "branches">("files");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { codeTheme, setCodeTheme } = useCodeTheme(theme);
   const { fileState, fileLoading, fileError, handleFileSelect, clearSelection } = useFileSelection(owner, repo, branch);
@@ -57,7 +62,18 @@ export function RepoBrowser({
   const handleBranchChange = useCallback((ref: string) => {
     clearSelection();
     setBranch(ref);
+    const url = new URL(window.location.href);
+    url.searchParams.set("ref", ref);
+    window.history.replaceState({}, "", url);
   }, [clearSelection]);
+
+  // Pick up a branch from the URL when navigating between repositories.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref) {
+      setBranch(ref);
+    }
+  }, [owner, repo]);
 
   const handleNavigateCommit = useCallback((sha: string) => {
     onNavigateUrl(`${owner}/${repo}/commit/${sha}`);
@@ -140,45 +156,81 @@ export function RepoBrowser({
             style={{ width: sidebarOpen ? 300 : 0, opacity: sidebarOpen ? 1 : 0 }}
           >
             <div className="rounded-2xl bg-card ring-1 ring-border p-[1px]">
-              <div className="rounded-[calc(1rem-1px)] bg-card p-3">
+              <div className="rounded-[calc(1rem-1px)] bg-card p-3 space-y-3">
                 <BranchTagSelector
                   owner={owner}
                   repo={repo}
                   selectedRef={branch}
                   onSelect={handleBranchChange}
                 />
+                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-secondary/60">
+                  <button
+                    onClick={() => setSidebarTab("files")}
+                    className={`flex-1 px-2 py-1 rounded-md text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors duration-300 ${
+                      sidebarTab === "files"
+                        ? "bg-card text-foreground/80 shadow-sm"
+                        : "text-muted-foreground/50 hover:text-muted-foreground/80"
+                    }`}
+                  >
+                    Files
+                  </button>
+                  <button
+                    onClick={() => setSidebarTab("branches")}
+                    className={`flex-1 px-2 py-1 rounded-md text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors duration-300 ${
+                      sidebarTab === "branches"
+                        ? "bg-card text-foreground/80 shadow-sm"
+                        : "text-muted-foreground/50 hover:text-muted-foreground/80"
+                    }`}
+                  >
+                    Branches
+                  </button>
+                </div>
               </div>
             </div>
 
             <div className="rounded-2xl bg-card ring-1 ring-border p-[1px] flex-1 min-h-0">
               <div className="rounded-[calc(1rem-1px)] bg-card p-3 h-full flex flex-col min-h-0">
-                <div className="flex items-center justify-between mb-2 shrink-0">
-                  <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-muted-foreground/50">
-                    Files
-                  </span>
-                  <button
-                    onClick={() => setSidebarOpen(false)}
-                    className="flex items-center gap-1 text-[10px] text-muted-foreground/50 hover:text-muted-foreground transition-colors"
-                    title="Hide file tree"
-                  >
-                    <SidebarSimple weight="bold" className="w-3 h-3" />
-                    Hide
-                  </button>
-                </div>
                 <ErrorBoundary
                   fallback={
                     <div className="p-4 text-center text-sm text-muted-foreground/60">
-                      File tree failed to load.
+                      {sidebarTab === "files" ? "File tree" : "Branch tree"} failed to load.
                     </div>
                   }
                 >
-                  <FileTreePanel
-                    owner={owner}
-                    repo={repo}
-                    branch={branch}
-                    appTheme={theme}
-                    onFileSelect={handleFileSelect}
-                  />
+                  {sidebarTab === "files" ? (
+                    <>
+                      <div className="flex items-center justify-between mb-2 shrink-0">
+                        <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-muted-foreground/50">
+                          Files
+                        </span>
+                        <button
+                          onClick={() => setSidebarOpen(false)}
+                          className="flex items-center gap-1 text-[10px] text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+                          title="Hide file tree"
+                        >
+                          <SidebarSimple weight="bold" className="w-3 h-3" />
+                          Hide
+                        </button>
+                      </div>
+                      <FileTreePanel
+                        owner={owner}
+                        repo={repo}
+                        branch={branch}
+                        appTheme={theme}
+                        onFileSelect={handleFileSelect}
+                      />
+                    </>
+                  ) : (
+                    <BranchTreeView
+                      owner={owner}
+                      repo={repo}
+                      selectedBranch={branch}
+                      onBranchSelect={(name) => {
+                        handleBranchChange(name);
+                        setSidebarTab("files");
+                      }}
+                    />
+                  )}
                 </ErrorBoundary>
               </div>
             </div>

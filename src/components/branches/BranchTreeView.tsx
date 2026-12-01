@@ -77,8 +77,8 @@ function TreeNodeRow({
         }}
         className={`w-full text-left flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group ${
           isSelected
-            ? "bg-white/[0.06] text-white/90"
-            : "hover:bg-white/[0.03] text-white/50 hover:text-white/70"
+            ? "bg-accent text-foreground"
+            : "hover:bg-muted/60 text-muted-foreground/70 hover:text-foreground/80"
         }`}
         style={{ paddingLeft: `${depth * 16 + 8}px` }}
       >
@@ -87,22 +87,22 @@ function TreeNodeRow({
             weight="bold"
             className={`w-3.5 h-3.5 shrink-0 transition-transform duration-300 ${
               expanded ? "rotate-0" : "-rotate-90"
-            } ${isSelected ? "text-white/50" : "text-white/20"}`}
+            } ${isSelected ? "text-accent-foreground" : "text-muted-foreground/30"}`}
           />
         ) : (
           <span
-            className="w-2 h-2 rounded-full shrink-0 ring-1 ring-white/10"
+            className="w-2 h-2 rounded-full shrink-0 ring-1 ring-border"
             style={{ backgroundColor: node.color }}
           />
         )}
-        <span className={`truncate font-medium ${isDefault ? "text-white/70" : ""}`}>
+        <span className={`truncate font-medium ${isDefault ? "text-foreground/85" : ""}`}>
           {node.name}
         </span>
         {isDefault && (
-          <span className="text-[10px] uppercase tracking-[0.1em] text-white/20 ml-auto shrink-0">default</span>
+          <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground/45 ml-auto shrink-0">default</span>
         )}
         {node.branch?.protected && !isDefault && (
-          <span className="text-[10px] uppercase tracking-[0.1em] text-white/15 ml-auto shrink-0">protected</span>
+          <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground/35 ml-auto shrink-0">protected</span>
         )}
       </button>
       {hasChildren && expanded && (
@@ -160,15 +160,15 @@ export function BranchTreeView({
   return (
     <div>
       <div className="flex items-center gap-2 mb-4 px-1">
-        <GitBranch weight="bold" className="w-4 h-4 text-white/30" />
-        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-[0.1em]">Branches</h2>
-        <span className="text-xs text-white/20 font-mono ml-auto">{branches.length}</span>
+        <GitBranch weight="bold" className="w-4 h-4 text-muted-foreground/40" />
+        <h2 className="text-sm font-semibold text-muted-foreground/70 uppercase tracking-[0.1em]">Branches</h2>
+        <span className="text-xs text-muted-foreground/40 font-mono ml-auto">{branches.length}</span>
       </div>
 
       {loading && (
         <div className="space-y-1.5">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-7 bg-white/[0.02] rounded-lg animate-pulse" style={{ marginLeft: `${(i % 3) * 16}px`, width: `${100 - (i % 3) * 10}%` }} />
+            <div key={i} className="h-7 bg-secondary/60 rounded-lg animate-pulse" style={{ marginLeft: `${(i % 3) * 16}px`, width: `${100 - (i % 3) * 10}%` }} />
           ))}
         </div>
       )}
