@@ -5,7 +5,6 @@ import {
   ChatCircleText,
   GitMerge,
   GitFork,
-  Tag,
   X,
 } from "@phosphor-icons/react";
 import { AppShell } from "../components/layout/AppShell";
@@ -260,7 +259,21 @@ function StateTabButton({
   );
 }
 
-function PRCard({
+function PRStateMarker({ pr }: { pr: PRItem }) {
+  if (pr.draft) return <GitPullRequest weight="bold" className="w-3.5 h-3.5 text-muted-foreground/50" />;
+  if (pr.merged) return <GitMerge weight="bold" className="w-3.5 h-3.5 text-purple-400/80" />;
+  if (pr.state === "open") return <GitPullRequest weight="bold" className="w-3.5 h-3.5 text-emerald-400/80" />;
+  return <GitFork weight="bold" className="w-3.5 h-3.5 text-red-400/70" />;
+}
+
+function prStateLabel(pr: PRItem) {
+  if (pr.draft) return "draft";
+  if (pr.merged) return "merged";
+  return pr.state;
+}
+
+/** One pull-request table row, mirroring the issues table. */
+function PRRow({
   pr,
   onNavigate,
   onOpenComments,
@@ -269,103 +282,114 @@ function PRCard({
   onNavigate: () => void;
   onOpenComments: () => void;
 }) {
-  const bodyPreview = pr.body
-    ? pr.body.replace(/<!--.*?-->/gs, "").replace(/[#*`>\n\r]/g, " ").slice(0, 160).trim()
-    : "";
+  const stateTone = pr.draft
+    ? "text-muted-foreground/50"
+    : pr.merged
+      ? "text-purple-400/70"
+      : pr.state === "open"
+        ? "text-emerald-400/70"
+        : "text-red-400/60";
 
   return (
-    <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden transition-all duration-300 hover:ring-border/80">
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <button
-              onClick={onNavigate}
-              className="text-sm font-semibold text-foreground/85 hover:text-accent-foreground transition-colors text-left line-clamp-2"
-            >
+    <tr
+      onClick={onNavigate}
+      className="group cursor-pointer border-b border-border/40 last:border-b-0 odd:bg-secondary/25 hover:bg-secondary/45 transition-colors duration-200"
+    >
+      <td className="py-2.5 pl-3 pr-2 align-top">
+        <div className="flex items-start gap-2.5">
+          <span className="pt-[3px] shrink-0">
+            <PRStateMarker pr={pr} />
+          </span>
+
+          <div className="min-w-0">
+            <span className="block truncate text-[13px] font-medium text-foreground/85 group-hover:text-foreground transition-colors">
               {pr.title}
-            </button>
-            <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground/60">
+            </span>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[10px] text-muted-foreground/55">
               <span className="font-mono tabular-nums">#{pr.number}</span>
-              {pr.state === "open" ? (
-                <span className="flex items-center gap-1 text-emerald-400/70">
-                  <GitPullRequest weight="bold" className="w-3 h-3" />
-                  open
+              <span className={stateTone}>{prStateLabel(pr)}</span>
+              {/* The list endpoint does not carry diff stats, so only show them
+                  when a payload actually has them. */}
+              {pr.changed_files > 0 && (
+                <>
+                  <span className="font-mono tabular-nums" title="Diff size">
+                    <span className="text-emerald-400/70">+{pr.additions}</span>{" "}
+                    <span className="text-red-400/60">−{pr.deletions}</span>
+                  </span>
+                  <span>{pr.changed_files} files</span>
+                </>
+              )}
+              {pr.labels.slice(0, 3).map((l) => (
+                <span
+                  key={l.name}
+                  className="px-1.5 py-[1px] rounded-full text-[9px] font-medium border"
+                  style={{
+                    color: `#${l.color}`,
+                    borderColor: `#${l.color}40`,
+                    background: `#${l.color}10`,
+                  }}
+                >
+                  {l.name}
                 </span>
-              ) : pr.merged ? (
-                <span className="flex items-center gap-1 text-purple-400/70">
-                  <GitMerge weight="bold" className="w-3 h-3" />
-                  merged
-                </span>
-              ) : (
-                <span className="flex items-center gap-1 text-red-400/60">
-                  <GitFork weight="bold" className="w-3 h-3" />
-                  closed
+              ))}
+              {pr.labels.length > 3 && (
+                <span className="text-[9px] text-muted-foreground/35">
+                  +{pr.labels.length - 3}
                 </span>
               )}
-              <span>
-                {timeAgo(pr.created_at)}
-                {pr.user && <> · by <span className="font-medium">{pr.user.login}</span></>}
-              </span>
             </div>
-            {bodyPreview && (
-              <p className="mt-2 text-[11px] text-muted-foreground/55 leading-relaxed line-clamp-2">
-                {bodyPreview}
-              </p>
-            )}
-            {pr.labels.length > 0 && (
-              <div className="flex flex-wrap gap-1 mt-2">
-                {pr.labels.map((l) => (
-                  <span
-                    key={l.name}
-                    className="px-2 py-0.5 rounded-full text-[9px] font-medium border"
-                    style={{
-                      color: `#${l.color}`,
-                      borderColor: `${l.color}40`,
-                      background: `${l.color}10`,
-                    }}
-                  >
-                    {l.name}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-4 shrink-0 text-[10px] font-mono text-muted-foreground/50 tabular-nums">
-            <span title={`+${pr.additions} −${pr.deletions}`}>
-              <span className="text-emerald-400/70">+{pr.additions}</span>
-              {" "}
-              <span className="text-red-400/60">−{pr.deletions}</span>
-            </span>
-            <span>{pr.changed_files} files</span>
           </div>
         </div>
+      </td>
 
-        <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border/40">
-          <button
-            onClick={onOpenComments}
-            className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-          >
-            <ChatCircleText weight="bold" className="w-3.5 h-3.5" />
-            {pr.comments > 0 ? `${pr.comments} conversation` : "No conversation"}
-            {pr.review_comments > 0 && (
-              <span className="text-amber-400/60">
-                · {pr.review_comments} review
-              </span>
-            )}
-          </button>
-          <a
-            href={pr.html_url}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-1 text-[10px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors ml-auto"
-          >
-            <Tag weight="bold" className="w-3 h-3" />
-            github
-          </a>
+      <td className="py-2.5 px-2 align-middle whitespace-nowrap">
+        <div className="flex items-center gap-2">
+          {pr.user ? (
+            <img
+              src={pr.user.avatar_url}
+              alt={pr.user.login}
+              title={`Opened by ${pr.user.login}`}
+              className="w-5 h-5 rounded-full ring-1 ring-border"
+            />
+          ) : (
+            <span className="w-5 h-5 rounded-full bg-secondary" />
+          )}
+          <span className="hidden lg:inline max-w-[110px] truncate text-[11px] text-muted-foreground/70">
+            {pr.user?.login ?? "ghost"}
+          </span>
         </div>
-      </div>
-    </div>
+      </td>
+
+      <td className="py-2.5 px-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground/55">
+        <span title={new Date(pr.created_at).toLocaleString()}>{timeAgo(pr.created_at)}</span>
+      </td>
+
+      <td className="py-2.5 pl-2 pr-3 align-middle text-right whitespace-nowrap">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenComments();
+          }}
+          title={
+            pr.review_comments > 0
+              ? `${pr.comments} conversation comments · ${pr.review_comments} review comments`
+              : `${pr.comments} comments`
+          }
+          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] tabular-nums transition-colors ${
+            pr.comments > 0
+              ? "text-muted-foreground/65 hover:text-foreground hover:bg-secondary/60"
+              : "text-muted-foreground/30 hover:text-muted-foreground/70 hover:bg-secondary/60"
+          }`}
+        >
+          <ChatCircleText weight="bold" className="w-3.5 h-3.5" />
+          {pr.comments}
+          {pr.review_comments > 0 && (
+            <span className="text-[9px] text-amber-400/60">·{pr.review_comments}</span>
+          )}
+        </button>
+      </td>
+    </tr>
   );
 }
 
@@ -503,7 +527,7 @@ export function PullListPage({
           <RepoTabs owner={owner} repo={repo} active="pulls" onNavigateUrl={onNavigateUrl} />
         </AppShell>
 
-        <main className="relative z-10 max-w-3xl mx-auto px-6 py-6">
+        <main className="relative z-10 w-full px-4 sm:px-6 py-6">
           {repoMeta && (
             <div className="mb-5 animate-fade-up">
               <RepoHeader
@@ -539,37 +563,74 @@ export function PullListPage({
                 ref={scrollRef}
                 className="max-h-[calc(100vh-220px)] overflow-y-auto pr-1"
               >
-                <div className="space-y-3">
-                  {prs.map((pr) => (
-                    <PRCard
-                      key={pr.number}
-                      pr={pr}
-                      onNavigate={() => handleNavigatePR(pr.number)}
-                      onOpenComments={() => setActiveComments(pr.number)}
-                    />
-                  ))}
+                <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden">
+                  <table className="w-full table-fixed border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-border bg-secondary/40">
+                        <th
+                          scope="col"
+                          className="py-2 pl-3 pr-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45"
+                        >
+                          Pull request
+                        </th>
+                        <th
+                          scope="col"
+                          className="w-[44px] lg:w-[168px] py-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45 whitespace-nowrap"
+                        >
+                          <span className="lg:hidden">By</span>
+                          <span className="hidden lg:inline">Opened by</span>
+                        </th>
+                        <th
+                          scope="col"
+                          className="w-[74px] md:w-[92px] py-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45 whitespace-nowrap"
+                        >
+                          Opened
+                        </th>
+                        <th
+                          scope="col"
+                          className="w-[68px] md:w-[92px] py-2 pl-2 pr-3 text-right text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45 whitespace-nowrap"
+                        >
+                          Comments
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {prs.map((pr) => (
+                        <PRRow
+                          key={pr.number}
+                          pr={pr}
+                          onNavigate={() => handleNavigatePR(pr.number)}
+                          onOpenComments={() => setActiveComments(pr.number)}
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+
+                  {prs.length === 0 && !loading && !error && (
+                    <div className="py-16 text-center border-t border-border/40">
+                      <GitPullRequest weight="bold" className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
+                      <p className="text-muted-foreground/50 text-sm">
+                        No {tab !== "all" ? tab : ""} pull requests found
+                      </p>
+                    </div>
+                  )}
+
+                  {loading && !error && (
+                    <div className="animate-pulse">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center gap-3 border-b border-border/40 last:border-b-0 odd:bg-secondary/25 px-3 py-3"
+                        >
+                          <div className="h-3 w-3 shrink-0 rounded-full bg-secondary" />
+                          <div className="h-3 flex-1 max-w-[50%] rounded bg-secondary" />
+                          <div className="ml-auto h-3 w-[90px] rounded bg-secondary hidden sm:block" />
+                          <div className="h-3 w-8 rounded bg-secondary" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-
-                {prs.length === 0 && !loading && !error && (
-                  <div className="py-16 text-center">
-                    <GitPullRequest weight="bold" className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
-                    <p className="text-muted-foreground/50 text-sm">
-                      No {tab !== "all" ? tab : ""} pull requests found
-                    </p>
-                  </div>
-                )}
-
-                {loading && !error && (
-                  <div className="space-y-3 py-4 animate-pulse">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                      <div key={i} className="rounded-xl bg-card ring-1 ring-border p-4 space-y-2">
-                        <div className="h-4 bg-secondary rounded w-2/3" />
-                        <div className="h-3 bg-secondary rounded w-1/3" />
-                        <div className="h-3 bg-secondary rounded w-5/6" />
-                      </div>
-                    ))}
-                  </div>
-                )}
 
                 <div ref={observerRef} className="h-1" />
               </div>
