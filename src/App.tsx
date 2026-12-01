@@ -202,6 +202,12 @@ function App() {
             authUser={authUser}
             onLogout={handleLogout}
             onOpenGuide={toggleGuide}
+            repoMeta={repoMeta}
+            metaFromCache={metaFromCache}
+            metaStale={metaStale}
+            metaCachedAt={metaCachedAt}
+            metaRefetch={metaRefetch}
+            metaLoading={metaLoading}
           />
         </Suspense>
       ) : route.issueList ? (
@@ -219,6 +225,12 @@ function App() {
             authUser={authUser}
             onLogout={handleLogout}
             onOpenGuide={toggleGuide}
+            repoMeta={repoMeta}
+            metaFromCache={metaFromCache}
+            metaStale={metaStale}
+            metaCachedAt={metaCachedAt}
+            metaRefetch={metaRefetch}
+            metaLoading={metaLoading}
           />
         </Suspense>
       ) : route.issueNumber !== null ? (

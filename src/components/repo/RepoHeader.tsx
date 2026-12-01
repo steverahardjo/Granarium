@@ -2,7 +2,7 @@ import { GitFork, Star, Circle, GitBranch, Clock, BookOpen } from "@phosphor-ico
 import type { ReactNode } from "react";
 import { CacheBadge } from "../ui/CacheBadge";
 
-type RepoMeta = {
+export type RepoMeta = {
   full_name: string;
   description: string | null;
   stargazers_count: number;
@@ -81,6 +81,8 @@ export function RepoHeader({
   fromCache,
   stale,
   cachedAt,
+  variant = "full",
+  onNavigate,
 }: {
   meta: RepoMeta;
   onFileSelect?: (path: string) => void;
@@ -89,11 +91,75 @@ export function RepoHeader({
   fromCache?: boolean;
   stale?: boolean;
   cachedAt?: number | null;
+  /** `compact` is the single-row form used above list pages (issues, pulls). */
+  variant?: "full" | "compact";
+  onNavigate?: () => void;
 }) {
   const daysAgo = Math.floor(
     (Date.now() - new Date(meta.updated_at).getTime()) / (1000 * 60 * 60 * 24),
   );
   const repoName = meta.full_name.split("/")[1] ?? meta.full_name;
+
+  if (variant === "compact") {
+    return (
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card via-card to-secondary/40 p-4">
+        <div className="flex items-start gap-3">
+          <a
+            href={`https://github.com/${meta.owner.login}`}
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0"
+          >
+            <div className="w-10 h-10 rounded-xl ring-1 ring-border overflow-hidden bg-secondary">
+              <img
+                src={meta.owner.avatar_url}
+                alt={meta.owner.login}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </a>
+
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap text-sm leading-tight">
+              <a
+                href={`https://github.com/${meta.owner.login}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-muted-foreground/75 hover:text-foreground/85 transition-colors duration-300 truncate"
+              >
+                {meta.owner.login}
+              </a>
+              <span className="text-muted-foreground/30 font-light select-none">/</span>
+              <button
+                onClick={onNavigate}
+                className="font-bold text-foreground tracking-tight truncate hover:underline decoration-border underline-offset-4"
+              >
+                {repoName}
+              </button>
+              <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground/50 bg-secondary/80 rounded-md px-2 py-0.5 font-semibold border border-border/60">
+                {meta.owner.type === "Organization" ? "org" : "user"}
+              </span>
+            </div>
+
+            {meta.description && (
+              <p className="text-xs text-muted-foreground/70 leading-relaxed mt-1 line-clamp-2">
+                {meta.description}
+              </p>
+            )}
+          </div>
+
+          <CacheBadge
+            fromCache={fromCache}
+            stale={stale}
+            cachedAt={cachedAt}
+            onRefresh={onRefresh}
+            refreshing={refreshing}
+            className="shrink-0"
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card via-card to-secondary/40">

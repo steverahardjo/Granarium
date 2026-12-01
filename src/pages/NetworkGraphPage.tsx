@@ -15,7 +15,7 @@ import { useApi } from "../lib/useApi";
 import { CommitNode, type CommitNodeData } from "../components/network/CommitNode";
 import type { GraphCommit } from "../lib/github/commitGraph";
 import { AppShell } from "../components/layout/AppShell";
-import { GitBranch } from "@phosphor-icons/react";
+import { RepoTabs } from "../components/layout/RepoTabs";
 import { ErrorBoundary, ErrorPage, ApiErrorPage } from "../components/ui/ErrorPage";
 import { Skeleton } from "../components/ui/Skeleton";
 
@@ -240,11 +240,7 @@ export function NetworkGraphPage({
             </svg>
             Back
           </button>
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-accent-foreground ring-1 ring-accent-foreground/10 relative">
-            <GitBranch weight="bold" className="w-3.5 h-3.5" />
-            Network
-            <span className="absolute -bottom-[5px] left-2 right-2 h-[2px] bg-accent rounded-full animate-fade-up" />
-          </button>
+          <RepoTabs owner={owner} repo={repo} active="network" onNavigateUrl={onNavigateUrl} />
         </div>
       </nav>
 

@@ -5,13 +5,14 @@ import { BranchTagSelector } from "../components/repo/BranchTagSelector";
 import { BranchTreeView } from "../components/branches/BranchTreeView";
 import { FileTreePanel } from "../components/files/FileTreePanel";
 import { FileViewerRouter } from "../components/files/FileViewerRouter";
+import { RepoTabs } from "../components/layout/RepoTabs";
 import { AppShell } from "../components/layout/AppShell";
 import { ErrorBoundary, ErrorPage, ApiErrorPage } from "../components/ui/ErrorPage";
 import { InlineError } from "../components/ui/InlineError";
 import { SkeletonRepoHeader } from "../components/ui/Skeleton";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { useFileSelection } from "../lib/hooks/useFileSelection";
-import { Code, GitPullRequest, GitBranch, CaretLeft, CaretRight, SidebarSimple, ChatCircleText } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, SidebarSimple } from "@phosphor-icons/react";
 
 export function RepoBrowser({
   owner,
@@ -135,31 +136,7 @@ export function RepoBrowser({
         onLogout={onLogout}
         onOpenGuide={onOpenGuide}
       >
-        <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-accent-foreground ring-1 ring-accent-foreground/10">
-          <Code weight="bold" className="w-3.5 h-3.5" />
-          Code
-        </button>
-        <button
-          onClick={() => onNavigateUrl(`${owner}/${repo}/pulls`)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors duration-300"
-        >
-          <GitPullRequest weight="bold" className="w-3.5 h-3.5" />
-          Pull Requests
-        </button>
-        <button
-          onClick={() => onNavigateUrl(`${owner}/${repo}/issues`)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors duration-300"
-        >
-          <ChatCircleText weight="bold" className="w-3.5 h-3.5" />
-          Issues
-        </button>
-        <button
-          onClick={() => onNavigateUrl(`${owner}/${repo}/network`)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted transition-colors duration-300"
-        >
-          <GitBranch weight="bold" className="w-3.5 h-3.5" />
-          Network
-        </button>
+        <RepoTabs owner={owner} repo={repo} active="code" onNavigateUrl={onNavigateUrl} />
       </AppShell>
 
       <main className="relative z-10 max-w-screen-2xl mx-auto px-6 py-8">

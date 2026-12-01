@@ -180,6 +180,13 @@ path → getFileViewMode()
 - Description, stats (stars, forks, default branch, license, last updated)
 - Language bar (top 6 languages with color key + percentage)
 - Topic pills
+- `variant="compact"` renders the single-row form (avatar, owner/repo, description,
+  cache badge) used above the issues and pull request lists
+
+**RepoTabs** (`components/layout/RepoTabs.tsx`) — The Code / Pull Requests / Issues /
+Network nav. Every repo page renders it inside `AppShell`'s children and marks itself
+active, so the tabs are available from the code browser, both lists, issue detail, and
+the network graph.
 
 **BranchTagSelector** — Dropdown with:
 - Fetches both branches and tags from `/api/github/:owner/:repo/refs`

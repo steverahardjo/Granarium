@@ -8,6 +8,7 @@ import {
   CheckCircle,
 } from "@phosphor-icons/react";
 import { AppShell } from "../components/layout/AppShell";
+import { RepoTabs } from "../components/layout/RepoTabs";
 import { ErrorBoundary, ApiErrorPage } from "../components/ui/ErrorPage";
 import { InlineError } from "../components/ui/InlineError";
 import { errorSummary } from "../lib/apiError";
@@ -311,7 +312,9 @@ export function IssuePage({
           authUser={authUser}
           onLogout={onLogout}
           onOpenGuide={onOpenGuide}
-        />
+        >
+          <RepoTabs owner={owner} repo={repo} active="issues" onNavigateUrl={onNavigateUrl} />
+        </AppShell>
 
         <main className="relative z-10 max-w-3xl mx-auto px-6 py-6">
           <div className="flex items-center gap-4 mb-5">

@@ -10,6 +10,9 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { AppShell } from "../components/layout/AppShell";
+import { RepoTabs } from "../components/layout/RepoTabs";
+import { RepoHeader } from "../components/repo/RepoHeader";
+import type { RepoMeta } from "../components/repo/RepoHeader";
 import { ErrorBoundary, ApiErrorPage } from "../components/ui/ErrorPage";
 import { InlineError } from "../components/ui/InlineError";
 import { errorSummary } from "../lib/apiError";
@@ -380,6 +383,12 @@ export function PullListPage({
   authUser,
   onLogout,
   onOpenGuide,
+  repoMeta,
+  metaFromCache,
+  metaStale,
+  metaCachedAt,
+  metaRefetch,
+  metaLoading,
 }: {
   owner: string;
   repo: string;
@@ -393,6 +402,12 @@ export function PullListPage({
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
   onOpenGuide: () => void;
+  repoMeta?: RepoMeta | null;
+  metaFromCache?: boolean;
+  metaStale?: boolean;
+  metaCachedAt?: number | null;
+  metaRefetch?: () => void;
+  metaLoading?: boolean;
 }) {
   const [tab, setTab] = useState<StateTab>("open");
   const [prs, setPrs] = useState<PRItem[]>([]);
@@ -485,9 +500,26 @@ export function PullListPage({
           authUser={authUser}
           onLogout={onLogout}
           onOpenGuide={onOpenGuide}
-        />
+        >
+          <RepoTabs owner={owner} repo={repo} active="pulls" onNavigateUrl={onNavigateUrl} />
+        </AppShell>
 
         <main className="relative z-10 max-w-3xl mx-auto px-6 py-6">
+          {repoMeta && (
+            <div className="mb-5 animate-fade-up">
+              <RepoHeader
+                variant="compact"
+                meta={repoMeta}
+                onRefresh={metaRefetch}
+                refreshing={metaLoading}
+                fromCache={metaFromCache}
+                stale={metaStale}
+                cachedAt={metaCachedAt}
+                onNavigate={onBack}
+              />
+            </div>
+          )}
+
           <div className="flex items-center gap-4 mb-6">
             <button
               onClick={onBack}
