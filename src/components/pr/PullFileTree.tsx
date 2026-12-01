@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useCallback, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFileTree, FileTree, useFileTreeSelection } from "@pierre/trees/react";
 import { prepareFileTreeInput } from "@pierre/trees";
 import { getTreeStyle } from "../../lib/treeStyles";

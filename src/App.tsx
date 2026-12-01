@@ -17,7 +17,7 @@ import { useEscapeGuide } from "./lib/hooks/useEscapeGuide";
 import { ShortcutOverlay } from "./components/ui/ShortcutOverlay";
 import { LoadingBar } from "./components/ui/LoadingBar";
 import { Toaster } from "./components/ui/Toaster";
-import { ErrorBoundary, ErrorPage, ApiErrorPage } from "./components/ui/ErrorPage";
+import { ErrorBoundary, ApiErrorPage } from "./components/ui/ErrorPage";
 import "./index.css";
 
 const PullRequestPage = lazy(() =>
@@ -290,7 +290,6 @@ function App() {
           input={input}
           onInputChange={setInput}
           onSearch={handleSearch}
-          onNavigateRepo={navigateToRepo}
           onNavigateUrl={navigateToUrl}
           theme={theme}
           onToggleTheme={toggleTheme}

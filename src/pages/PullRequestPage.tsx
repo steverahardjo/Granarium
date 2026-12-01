@@ -439,7 +439,6 @@ export function PullRequestPage({
                         wrapEnabled={wrapEnabled}
                         onWrapToggle={() => setWrapEnabled(!wrapEnabled)}
                         splitEnabled={splitMode}
-                        onSplitToggle={() => setSplitMode(!splitMode)}
                         onDiffScroll={handleDiffScroll}
                         onDiffWheel={handleDiffWheel}
                       />

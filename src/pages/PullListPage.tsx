@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { cachedFetch } from "../lib/cachedFetch";
 import {
   GitPullRequest,
@@ -7,11 +7,10 @@ import {
   GitMerge,
   GitFork,
   Tag,
-  Copy,
   X,
 } from "@phosphor-icons/react";
 import { AppShell } from "../components/layout/AppShell";
-import { ErrorBoundary, ErrorPage, ApiErrorPage } from "../components/ui/ErrorPage";
+import { ErrorBoundary, ApiErrorPage } from "../components/ui/ErrorPage";
 import { InlineError } from "../components/ui/InlineError";
 import { errorSummary } from "../lib/apiError";
 import { timeAgo } from "../lib/utils";
@@ -54,13 +53,11 @@ function CommentsPanel({
   repo,
   prNumber,
   onClose,
-  appTheme,
 }: {
   owner: string;
   repo: string;
   prNumber: number;
   onClose: () => void;
-  appTheme: "dark" | "light";
 }) {
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [page, setPage] = useState(1);
@@ -563,7 +560,6 @@ export function PullListPage({
             repo={repo}
             prNumber={activeComments}
             onClose={() => setActiveComments(null)}
-            appTheme={theme}
           />
         )}
       </div>

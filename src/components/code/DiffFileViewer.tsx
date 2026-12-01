@@ -5,7 +5,7 @@ import { Code } from "@phosphor-icons/react";
 import { useDiffComments } from "./hooks/useDiffComments";
 import { CommentAnnotationRenderer } from "./CommentComponents";
 import { ViewerToolbar } from "./ViewerToolbar";
-import { THEMES, type ThemeId } from "./types";
+import { type ThemeId } from "./types";
 import { ensurePatchHeaders } from "./utils";
 import { SkeletonCode } from "../ui/Skeleton";
 
@@ -26,7 +26,6 @@ interface DiffFileViewerProps {
   wrapEnabled?: boolean;
   onWrapToggle?: () => void;
   splitEnabled?: boolean;
-  onSplitToggle?: () => void;
   onDiffScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
   onDiffWheel?: (e: React.WheelEvent<HTMLDivElement>) => void;
 }
@@ -42,7 +41,6 @@ export function DiffFileViewer({
   wrapEnabled: externalWrapEnabled,
   onWrapToggle: externalOnWrapToggle,
   splitEnabled: externalSplitEnabled,
-  onSplitToggle: externalOnSplitToggle,
   onDiffScroll,
   onDiffWheel,
 }: DiffFileViewerProps) {
@@ -59,9 +57,6 @@ export function DiffFileViewer({
     ? externalWrapEnabled ?? true
     : internalWrapEnabled;
 
-  const toggleSplit = isPatchMode
-    ? externalOnSplitToggle
-    : () => setInternalDiffStyle(internalDiffStyle === "split" ? "unified" : "split");
   const toggleWrap = isPatchMode
     ? externalOnWrapToggle
     : () => setInternalWrapEnabled(!internalWrapEnabled);

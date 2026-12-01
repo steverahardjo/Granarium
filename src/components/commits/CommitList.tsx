@@ -35,15 +35,6 @@ type Commit = {
   parents: Array<{ sha: string; html_url?: string }>;
 };
 
-const DATE_PRESETS = [
-  { label: "All time", value: null },
-  { label: "Last week", days: 7 },
-  { label: "Last month", days: 30 },
-  { label: "Last 3 months", days: 90 },
-  { label: "Last 6 months", days: 180 },
-  { label: "Last year", days: 365 },
-] as const;
-
 export function CommitCard({ commit, onClick }: { commit: Commit; onClick?: () => void }) {
   const subject = commit.message.split("\n")[0] ?? commit.message;
   const committer = commit.committer?.login ?? commit.author?.name ?? "";

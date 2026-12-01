@@ -99,7 +99,7 @@ export async function getFileContent(
   }
 
   const encoding = data.encoding as string;
-  let content = data.content;
+  const content = data.content;
   let decoded = "";
 
   if (encoding === "base64" && content) {

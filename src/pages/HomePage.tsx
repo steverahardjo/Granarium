@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { FolderOpen, Lock, Star, GitFork, Circle, Info } from "@phosphor-icons/react";
-import { Listbox, ListboxButton, ListboxOptions, ListboxOption } from "@headlessui/react";
+import { FolderOpen, Lock, Star, Circle, Info } from "@phosphor-icons/react";
 import { cachedFetch } from "../lib/cachedFetch";
-import { Skeleton, SkeletonBar } from "../components/ui/Skeleton";
+import { Skeleton } from "../components/ui/Skeleton";
 import { ApiErrorPage } from "../components/ui/ErrorPage";
 
 interface Repo {

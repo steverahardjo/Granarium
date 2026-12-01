@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { devtoolsClient } from "../eventClient";
 
 export function CachePanel() {

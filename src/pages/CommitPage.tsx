@@ -24,7 +24,7 @@ import {
   createSelectionHandler,
   type FileLike,
 } from "../lib/treeUtils";
-import type { CommitFile, CommitData } from "./types/commit";
+import type { CommitData } from "./types/commit";
 
 function CommitTreeSidebar({
   commit,
