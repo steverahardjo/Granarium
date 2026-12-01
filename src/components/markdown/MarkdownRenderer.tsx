@@ -1,5 +1,6 @@
 import { useMemo, useEffect, useRef, useCallback } from "react";
 import { marked } from "marked";
+import { toast } from "../../lib/toast";
 import "../../../styles/markdown.css";
 
 marked.setOptions({
@@ -62,7 +63,10 @@ export function MarkdownRenderer({ content }: { content: string }) {
       }, COPY_RESET_DELAY);
 
       copyTimersRef.current.set(btn, timer);
-    }).catch(() => {});
+      toast.success("Copied to clipboard");
+    }).catch(() => {
+      toast.error("Could not copy to clipboard");
+    });
   }, []);
 
   useEffect(() => {

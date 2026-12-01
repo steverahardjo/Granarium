@@ -16,6 +16,7 @@ import { useNavigation } from "./lib/hooks/useNavigation";
 import { useEscapeGuide } from "./lib/hooks/useEscapeGuide";
 import { ShortcutOverlay } from "./components/ui/ShortcutOverlay";
 import { LoadingBar } from "./components/ui/LoadingBar";
+import { Toaster } from "./components/ui/Toaster";
 import { ErrorBoundary, ErrorPage, ApiErrorPage } from "./components/ui/ErrorPage";
 import "./index.css";
 
@@ -153,6 +154,7 @@ function App() {
   return (
     <ErrorBoundary>
     <LoadingBar />
+    <Toaster />
     <AuthGate authChecked={authChecked}>
       {!loggedIn ? (
         <LoginPage onContinueWithoutLogin={() => setLoggedIn(true)} />

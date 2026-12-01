@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from "react";
+import { toast } from "../../../lib/toast";
 
 export function useCopyToClipboard() {
   const [copied, setCopied] = useState(false);
@@ -10,7 +11,10 @@ export function useCopyToClipboard() {
       setCopied(true);
       clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setCopied(false), 2000);
-    } catch {}
+      toast.success("Copied to clipboard");
+    } catch {
+      toast.error("Could not copy to clipboard");
+    }
   }, []);
 
   return { copied, copy };
