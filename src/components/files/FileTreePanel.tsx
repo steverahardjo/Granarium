@@ -58,9 +58,12 @@ export function FileTreePanel({
   const hostRef = useRef<HTMLDivElement>(null);
   const prevPathRef = useRef<string>("");
 
+  // `useFileTree` requires a prepared input. Until the tree request resolves we
+  // hand it an empty one instead of switching shapes to the `paths` variant.
+  const emptyInput = useMemo(() => prepareFileTreeInput([]), []);
+
   const modelResult = useFileTree({
-    preparedInput: preparedInput ?? undefined,
-    paths: preparedInput ? undefined : [],
+    preparedInput: preparedInput ?? emptyInput,
     icons: { set: "complete", colored: appTheme === "dark" },
     search: true,
     density: "compact",

@@ -2,6 +2,8 @@ import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { timeAgo } from "../../lib/utils";
 
 export interface CommitNodeData {
+  /** xyflow requires node data to satisfy `Record<string, unknown>`. */
+  [key: string]: unknown;
   sha: string;
   message: string;
   author: {

@@ -21,7 +21,7 @@
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
 
-    "baseUrl": ".",
+    // `paths` resolves relative to this file; baseUrl is deprecated in TS 6.
     "paths": {
       "@/*": ["./src/*"]
     },

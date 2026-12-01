@@ -5,7 +5,7 @@ export async function getRepoMetadata(owner: string, repo: string, token?: strin
   const [repoResult, langResult, contribResult] = await Promise.allSettled([
     api.rest.repos.get({ owner, repo }),
     api.rest.repos.listLanguages({ owner, repo }),
-    api.rest.repos.listContributors({ owner, repo, per_page: 10, anon: false }),
+    api.rest.repos.listContributors({ owner, repo, per_page: 10, anon: "false" }),
   ]);
 
   // Rethrow the original Octokit error so the API route keeps the real status

@@ -8,6 +8,7 @@ import {
   useEdgesState,
   type Node,
   type Edge,
+  Position,
 } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import { useApi } from "../lib/useApi";
@@ -41,11 +42,11 @@ interface RefItem {
 const NODE_WIDTH = 260;
 const NODE_HEIGHT = 40;
 
-function getLayoutedElements(
-  nodes: Node[],
+function getLayoutedElements<T extends Node>(
+  nodes: T[],
   edges: Edge[],
   direction: "TB" | "LR" = "LR",
-): { nodes: Node[]; edges: Edge[] } {
+): { nodes: T[]; edges: Edge[] } {
   const dagreGraph = new dagre.graphlib.Graph();
   dagreGraph.setDefaultEdgeLabel(() => ({}));
   dagreGraph.setGraph({ rankdir: direction, nodesep: 50, ranksep: 140 });
@@ -67,8 +68,8 @@ function getLayoutedElements(
       if (!pos) return node;
       return {
         ...node,
-        targetPosition: isHorizontal ? "left" : "top",
-        sourcePosition: isHorizontal ? "right" : "bottom",
+        targetPosition: isHorizontal ? Position.Left : Position.Top,
+        sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
         position: {
           x: (pos.x ?? 0) - NODE_WIDTH / 2,
           y: (pos.y ?? 0) - NODE_HEIGHT / 2,
@@ -123,8 +124,8 @@ export function NetworkGraphPage({
     refetch: refetchRefs,
   } = useApi<{ branches: RefItem[]; tags: RefItem[] }>(refsUrl, { cache: "refs" });
 
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node<CommitNodeData>>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
   const branchColorMap = useMemo(() => {
     const map = new Map<string, string>();

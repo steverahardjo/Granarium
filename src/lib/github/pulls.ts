@@ -1,5 +1,26 @@
 import { createOctokit } from "./server";
 
+/**
+ * `GET /repos/{owner}/{repo}/pulls` returns the full pull-request object, but
+ * Octokit types it as `pull-request-simple`, which omits these counters. They
+ * are present in every real response — see the mapped defaults below.
+ */
+interface PullListExtras {
+  merged?: boolean | null;
+  mergeable?: boolean | null;
+  comments?: number;
+  review_comments?: number;
+  commits?: number;
+  additions?: number;
+  deletions?: number;
+  changed_files?: number;
+}
+
+type PullListEntry = Awaited<
+  ReturnType<ReturnType<typeof createOctokit>["rest"]["pulls"]["list"]>
+>["data"][number] &
+  PullListExtras;
+
 export async function getPulls(
   owner: string,
   repo: string,
@@ -20,7 +41,10 @@ export async function getPulls(
   const linkHeader = headers.link ?? "";
   const hasNext = linkHeader.includes('rel="next"');
 
-  const pulls = data.map((pr) => ({
+  // GitHub's list endpoint returns the full pull-request object (additions,
+  // deletions, changed_files, merged, …) but the OpenAPI schema Octokit codes
+  // against describes it as `pull-request-simple`, which omits them.
+  const pulls = data.map((pr: PullListEntry) => ({
     number: pr.number,
     title: pr.title,
     state: pr.state,
@@ -28,12 +52,12 @@ export async function getPulls(
     draft: pr.draft ?? false,
     merged: pr.merged ?? false,
     mergeable: pr.mergeable ?? null,
-    comments: pr.comments,
-    review_comments: pr.review_comments,
-    commits: pr.commits,
-    additions: pr.additions,
-    deletions: pr.deletions,
-    changed_files: pr.changed_files,
+    comments: pr.comments ?? 0,
+    review_comments: pr.review_comments ?? 0,
+    commits: pr.commits ?? 0,
+    additions: pr.additions ?? 0,
+    deletions: pr.deletions ?? 0,
+    changed_files: pr.changed_files ?? 0,
     created_at: pr.created_at,
     updated_at: pr.updated_at,
     closed_at: pr.closed_at ?? null,

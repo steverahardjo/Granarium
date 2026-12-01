@@ -20,7 +20,6 @@ import {
   Label,
   Popover,
   type DateValue,
-  type CalendarDate,
 } from "react-aria-components";
 
 type Commit = {
@@ -141,8 +140,9 @@ export function LatestCommitBar({ owner, repo, branch, onNavigateCommit }: { own
       { signal: controller.signal },
     )
       .then(({ data }) => {
-        if (!controller.signal.aborted && data.commits?.length) {
-          setCommit(data.commits[0]);
+        const latest = data.commits?.[0];
+        if (!controller.signal.aborted && latest) {
+          setCommit(latest);
         }
       })
       .catch((e: any) => {
