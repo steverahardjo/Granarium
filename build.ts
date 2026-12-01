@@ -143,6 +143,32 @@ const result = await Bun.build({
   ...cliConfig,
 });
 
+/**
+ * Bun older than 1.4 (the copy `bun run <script>` resolves from
+ * `node_modules/.bin`) injected the wrong chunk name into the built HTML once
+ * splitting was on: the page fetched a chunk that never mounts React and
+ * rendered blank. Compare the recorded entry point against the injected
+ * `<script src>` so that regression fails the build instead of shipping.
+ */
+const htmlOutput = result.outputs.find(output => output.path.endsWith(".html"));
+const jsEntry = result.outputs.find(
+  output => output.kind === "entry-point" && output.path.endsWith(".js"),
+);
+
+if (htmlOutput && jsEntry) {
+  const html = await Bun.file(htmlOutput.path).text();
+  const injected = html.match(/<script[^>]*\ssrc="\.?\/?([^"]+)"/)?.[1];
+
+  if (injected && path.basename(injected) !== path.basename(jsEntry.path)) {
+    throw new Error(
+      `index.html points at ${path.basename(injected)} but the entry point is ` +
+        `${path.basename(jsEntry.path)}. This is a Bun < 1.4 bundling bug — ` +
+        `run the build with Bun 1.4+ (node_modules/bun is pinned for ` +
+        `\`bun run build\`, so check its version).`,
+    );
+  }
+}
+
 const end = performance.now();
 
 const outputTable = result.outputs.map(output => ({
