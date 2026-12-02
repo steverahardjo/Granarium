@@ -8,7 +8,6 @@ import {
   FolderOpen,
   GitCommit,
   GitPullRequest,
-  Info,
   Lock,
   MagnifyingGlass,
   CaretRight,
@@ -23,7 +22,8 @@ import { Skeleton } from "../components/ui/Skeleton";
 import { InlineError } from "../components/ui/InlineError";
 import { TabStrip } from "../components/ui/TabStrip";
 import { CachedRepos } from "../components/repo/CachedRepos";
-import { RateLimitBadge } from "../components/ui/RateLimitBadge";
+import { AppShell } from "../components/layout/AppShell";
+import { HomeTab } from "../components/layout/RepoTabs";
 import { useCachedRepos } from "../lib/hooks/useCachedRepos";
 import { timeAgo } from "../lib/utils";
 import type {
@@ -46,7 +46,7 @@ interface Repo {
   owner: { login: string; avatar_url: string };
 }
 
-type HomeTab = "recent" | "yours";
+type ReposTab = "recent" | "yours";
 
 const PRESETS = [
   { label: "sindresorhus/got", hint: "HTTP client" },
@@ -93,6 +93,9 @@ export function HomePage({
   onNavigateUrl,
   authUser,
   onOpenGuide,
+  theme,
+  onToggleTheme,
+  onLogout,
 }: {
   input: string;
   onInputChange: (value: string) => void;
@@ -101,6 +104,9 @@ export function HomePage({
   onNavigateUrl: (url: string) => void;
   authUser: { login: string; avatar_url: string } | null;
   onOpenGuide: () => void;
+  theme: "dark" | "light";
+  onToggleTheme: () => void;
+  onLogout: () => void;
 }) {
   const { repos: cachedRepos } = useCachedRepos();
 
@@ -114,14 +120,14 @@ export function HomePage({
   const [reposLoading, setReposLoading] = useState(false);
   const [reposError, setReposError] = useState<string | null>(null);
   const [reposAttempt, setReposAttempt] = useState(0);
-  const [tab, setTab] = useState<HomeTab | null>(null);
+  const [tab, setTab] = useState<ReposTab | null>(null);
 
   const user = profile.data?.user ?? null;
   const login = user?.login ?? authUser?.login ?? null;
   const canListRepos = Boolean(profile.data) || Boolean(authUser);
 
   // Cached repos are instant, so they lead whenever there is history.
-  const activeTab: HomeTab =
+  const activeTab: ReposTab =
     tab ?? (cachedRepos && cachedRepos.length > 0 ? "recent" : "yours");
 
   // Load the API repo list only when its tab is actually opened — the home
@@ -162,6 +168,7 @@ export function HomePage({
   const unreadCount = notifications.filter((n) => n.unread).length;
 
   const greeting = user?.name?.split(" ")[0] ?? login ?? "there";
+  const ghUrl = login ? `https://github.com/${login}` : "https://github.com";
   const stats = user
     ? [
         { icon: Folders, value: user.public_repos.toLocaleString(), label: "Repos" },
@@ -173,7 +180,23 @@ export function HomePage({
   return (
     <div className="min-h-screen bg-background">
       <div className="fluid-mesh-bg" />
-      <div className="relative z-10 max-w-3xl mx-auto px-6 py-12 space-y-8">
+
+      <AppShell
+        input={input}
+        onInputChange={onInputChange}
+        onSearch={onSearch}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        ghUrl={ghUrl}
+        authUser={authUser}
+        onLogout={onLogout}
+        onOpenGuide={onOpenGuide}
+        showSearch={false}
+      >
+        <HomeTab active />
+      </AppShell>
+
+      <div className="relative z-10 max-w-3xl mx-auto px-6 py-10 sm:py-12 space-y-8">
         {/* Identity + greeting */}
         <header className="animate-fade-up">
           <div className="flex items-start gap-4">
@@ -208,16 +231,8 @@ export function HomePage({
                   </span>
                 )}
                 {user?.location && <span>· {user.location}</span>}
-                <RateLimitBadge className="!hidden sm:!inline-flex" />
               </div>
             </div>
-            <button
-              onClick={onOpenGuide}
-              className="p-2 rounded-lg text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted transition-colors duration-200 shrink-0"
-              title="Keyboard shortcuts (Esc)"
-            >
-              <Info weight="bold" className="w-4 h-4" />
-            </button>
           </div>
         </header>
 
@@ -364,7 +379,7 @@ export function HomePage({
             tabs={[
               { id: "recent", label: "Recently opened", count: cachedRepos?.length ?? null },
               ...(canListRepos
-                ? [{ id: "yours" as HomeTab, label: "Your repositories", count: repos.length || null }]
+                ? [{ id: "yours" as ReposTab, label: "Your repositories", count: repos.length || null }]
                 : []),
             ]}
           />

@@ -11,6 +11,29 @@ const TABS: { id: RepoTabId; label: string; icon: Icon; suffix: string }[] = [
 ];
 
 /**
+ * The Home entry of the app header strip. Repo pages render it as the one
+ * destination above the repository; the dashboard renders it active, so the
+ * strip tells you where you are instead of offering a link to itself.
+ */
+export function HomeTab({ active = false, onClick }: { active?: boolean; onClick?: () => void }) {
+  return (
+    <button
+      onClick={active ? undefined : onClick}
+      aria-current={active ? "page" : undefined}
+      title="Home"
+      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-300 ${
+        active
+          ? "bg-accent text-accent-foreground ring-1 ring-accent-foreground/10"
+          : "text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted"
+      }`}
+    >
+      <House weight="bold" className="w-3.5 h-3.5" />
+      Home
+    </button>
+  );
+}
+
+/**
  * The repo-level tab nav that lives in the app header. Shared by every repo
  * page so Home / Code / Pull Requests / Issues / Network are reachable from
  * anywhere inside a repository, not just from the code browser.
@@ -33,14 +56,7 @@ export function RepoTabs({
 }) {
   return (
     <>
-      <button
-        onClick={onGoHome}
-        title="Home"
-        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/60 transition-colors duration-300 hover:text-muted-foreground hover:bg-muted"
-      >
-        <House weight="bold" className="w-3.5 h-3.5" />
-        Home
-      </button>
+      <HomeTab onClick={onGoHome} />
       <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-border" />
       {TABS.map(({ id, label, icon: TabIcon, suffix }) => {
         const isActive = id === active;

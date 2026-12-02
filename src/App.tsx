@@ -166,6 +166,9 @@ function App() {
           onNavigateUrl={navigateToUrl}
           authUser={authUser}
           onOpenGuide={toggleGuide}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onLogout={handleLogout}
         />
       ) : statusCode === 404 ? (
         <NotFoundPage

@@ -13,6 +13,7 @@ export function AppShell({
   authUser,
   onLogout,
   onOpenGuide,
+  showSearch = true,
   children,
 }: {
   input: string;
@@ -24,22 +25,26 @@ export function AppShell({
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
   onOpenGuide: () => void;
+  /** The dashboard has its own hero search; the header drops its field there. */
+  showSearch?: boolean;
   children?: ReactNode;
 }) {
   return (
     <header className="sticky top-0 z-50 backdrop-blur-xl border-b border-border bg-background/80">
       <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4">
-        <form onSubmit={onSearch} className="order-1 flex items-center gap-2 flex-1 min-w-0 max-w-md">
-          <MagnifyingGlass weight="bold" className="w-4 h-4 text-muted-foreground/65 shrink-0" />
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => onInputChange(e.target.value)}
-            placeholder="owner/repo"
-            className="bg-transparent border-none text-sm text-muted-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:text-foreground/85 flex-1 min-w-0 transition-colors duration-300"
-          />
-        </form>
-        {/* Below sm the repo tabs move to their own scrolling row so Code /
+        {showSearch && (
+          <form onSubmit={onSearch} className="order-1 flex items-center gap-2 flex-1 min-w-0 max-w-md">
+            <MagnifyingGlass weight="bold" className="w-4 h-4 text-muted-foreground/65 shrink-0" />
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => onInputChange(e.target.value)}
+              placeholder="owner/repo"
+              className="bg-transparent border-none text-sm text-muted-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:text-foreground/85 flex-1 min-w-0 transition-colors duration-300"
+            />
+          </form>
+        )}
+        {/* Below sm the row of nav chips moves to its own scrolling row so Code /
             Pull Requests / Issues / Network stay reachable on a phone. */}
         <div className="order-3 -mx-4 flex w-full min-w-0 items-center gap-1 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:order-2 sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0 sm:pb-0">
           {children}
