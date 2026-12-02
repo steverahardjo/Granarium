@@ -125,6 +125,14 @@ export function CommitPage({
 
   const fileContent = selectedFile ? fileContents.get(selectedFile) ?? null : null;
 
+  // Arriving from a commit link with nothing selected left the whole diff pane
+  // showing "Select a file from the tree". Land on the first changed file.
+  useEffect(() => {
+    if (selectedFile) return;
+    const firstFile = commit?.files?.[0]?.filename;
+    if (firstFile) setSelectedFile(firstFile);
+  }, [commit, selectedFile]);
+
   useEffect(() => {
     if (!selectedFile) return;
     if (fileContents.has(selectedFile)) return;
