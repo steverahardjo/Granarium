@@ -354,10 +354,13 @@ The original list below is kept for context. Status as of `5a86b84`:
 | 5 | `lucide-react` cleanup | ✅ shipped — `ui/select.tsx` on `@phosphor-icons/react`, dep removed |
 | 6 | GitHub OAuth | ✅ shipped — `src/lib/auth.ts`, `pages/LoginPage.tsx` |
 | 7 | GraphQL hybrid | ⬜ not started — REST + 5-page commit fan-out still used |
-| 8 | Responsive layout | 🟨 partial — several `sm:` breakpoints, no mobile navigation |
+| 8 | Responsive layout | 🟨 partial — header + repo tabs scroll on phones and list columns collapse; still no mobile navigation drawer |
 | 9 | Service worker | ⬜ not started — offline reads only via IndexedDB cache |
 | 10 | GitHub Checks API | ⬜ not started |
 | 11 | Tests | ⬜ no test files; `bun test` is wired but unused |
+| 12 | Home dashboard (`/`) — greeting, stats, messages, recently opened | ✅ shipped — `pages/HomePage.tsx`, `GET /api/user`, `GET /api/user/notifications` |
+| 13 | Repo shortcuts from the IndexedDB cache | ✅ shipped — `lib/repoIndex.ts`, `components/repo/CachedRepos.tsx` |
+| 14 | UX review follow-ups (P1/P2) | 🟨 partial — see `docs/UX_REVIEW.md`; file deep links, PR conversation, commit metadata card, diff no-wrap still open |
 
 Original priorities:
 

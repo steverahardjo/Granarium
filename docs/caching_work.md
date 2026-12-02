@@ -12,8 +12,18 @@
 - **Endpoint:** `GET /api/user/repos?per_page=50&sort=updated`
 - **Shape:** `{ repos: Repo[], hasNext: boolean, page: number }`
 - **Repo fields:** `id, name, full_name, description, private, stargazers_count, forks_count, language, updated_at, html_url, owner`
-- **Auth:** Requires user token (401 otherwise)
+- **Auth:** Session token if present, otherwise the server token (guest mode)
 - **Cache category:** `user_repos`
+- **Fetched lazily:** only when the "Your repositories" tab is opened
+
+### 1.2a User profile + notifications (home dashboard)
+- **Endpoints:** `GET /api/user` → `{ user: UserProfile, viaSession: boolean }`;
+  `GET /api/user/notifications?per_page=20` → `{ notifications: UserNotification[], viaSession }`
+- **UserProfile fields:** `login, name, avatar_url, html_url, bio, company, location, blog, public_repos, public_gists, followers, following, created_at`
+- **UserNotification fields:** `id, unread, reason, title, kind (issue|pull|discussion|commit|release|other), number, repoFullName, repoOwner, repoName, updatedAt, htmlUrl`
+- **Auth:** Session token if present, otherwise the server token; `viaSession` tells the UI which identity the numbers belong to
+- **Cache categories:** `user_profile`, `notifications`
+- **Read-only:** nothing is ever marked as read, so the feed keeps matching GitHub
 
 ### 1.3 Repository metadata
 - **Endpoint:** `GET /api/github/:owner/:repo`
@@ -155,7 +165,9 @@ GitHub rate limits dictate the TTL values:
 | `pulls` | 1 min | 5 min | PRs update frequently |
 | `branches` | 2 min | 10 min | Branch list changes slowly |
 | `refs` | 2 min | 10 min | Same as branches |
-| `user_repos` | 2 min | — | Always requires auth |
+| `user_repos` | 2 min | 2 min | Profile dashboard; guest mode reads with the server token |
+| `user_profile` | 2 min | 5 min | `/api/user` — name, avatar, repo/follower counts |
+| `notifications` | 1 min | 2 min | `/api/user/notifications` — unread feed, newest first |
 
 ### 3.3 TTL selection logic
 
@@ -241,6 +253,21 @@ classified error page instead of a skeleton — see `docs/error_handling.md`.
 | `src/components/ui/RateLimitBadge.tsx` | **New.** Remaining quota in the app shell |
 | `src/components/ui/CacheBadge.tsx` | **New.** Cached-at age, stale marker, manual refresh |
 | `src/components/ui/ErrorPage.tsx` | Classified error variants + `ApiErrorPage` |
+
+---
+
+## 6a. Derived reads: the repo index
+
+`src/lib/repoIndex.ts` projects the repositories this browser has already opened
+out of the same `responses` store — it is **not** a cache category:
+
+- `cacheListRecords()` (in `cache.ts`) returns every record, expired ones included, without
+  mutating the store (no eviction, no TTL check).
+- `listCachedRepos()` keeps only keys matching `^/api/github/<owner>/<repo>$`, dedupes by
+  canonical `full_name`, sorts by `cachedAt` desc and caps at 50.
+- Entries stay listed after their TTL expires (marked `stale` in the UI) because "I opened this
+  repo" does not stop being true when the payload goes stale.
+- When IndexedDB is unavailable the list is empty — a shortcut list, never an error screen.
 
 ---
 

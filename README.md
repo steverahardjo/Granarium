@@ -11,6 +11,7 @@ A read-only GitHub frontend with a premium dev-tool aesthetic. Browse repositori
 - **Commit graph** — Interactive DAG visualization with React Flow, branch-colored nodes, zoom/pan
 - **Branch/tag selector** — Switch branches, browse refs
 - **Dark/light theme** — OLED black default, glass-morphism panels, purple/emerald accents
+- **Home dashboard** — greeting, GitHub stats, unread messages, and a one-click list of every repo this browser has already opened (read straight from the IndexedDB cache)
 - **Caching** — IndexedDB with TTL-based expiry per category
 - **Failure handling** — a failed request replaces the skeleton with one classified error page (offline / unreachable / rate limit / auth / server) and auto-retries on reconnect
 - **GitHub OAuth** — Optional login for higher rate limits
@@ -63,7 +64,7 @@ bun run start
 
 | URL | Page |
 |-----|------|
-| `/` | Landing / Home |
+| `/` | Home — greeting, stats, messages, recently opened repos |
 | `/owner/repo` | Repo browser (Code tab) |
 | `/owner/repo/pulls` | Pull request list |
 | `/owner/repo/pull/N` | Single pull request |
