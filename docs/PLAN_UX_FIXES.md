@@ -130,6 +130,12 @@ populated for the signed-out path too, (e) clears IndexedDB and checks the empty
   search, stat cards (repos / followers / following / cached here), **Messages**,
   then the **Recently opened | Your repositories** tabs. The API repo list is fetched only when
   its tab is opened; `/api/user/repos` now falls back to the server token like every other route.
+- `components/home/QuickOpen.tsx` — the quick-open field suggests `owner/repo` matches from what the
+  page already holds: the IndexedDB repo index plus the viewer's own repo list (cached entry wins a
+  collision, and a tiny trailing icon says which). Focusing the field is what asks for the repo
+  list, so the `user_repos` fetch happens on intent rather than on first paint. Rows are one
+  hairline panel with no dividers or headings on purpose — it should not read like the repo-page
+  lists. Keyboard: ↑/↓ move, Enter opens the highlighted (or first) match, Esc closes.
 - `pages/LandingPage.tsx` was removed — its presets survive as chips in the empty
   "Recently opened" state.
 
