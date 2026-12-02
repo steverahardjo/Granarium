@@ -220,7 +220,7 @@ export function IssueListPage({
   onToggleTheme,
   authUser,
   onLogout,
-  onOpenGuide,
+  onOpenCommands,
   onGoHome,
   repoMeta,
   metaFromCache,
@@ -240,7 +240,7 @@ export function IssueListPage({
   onToggleTheme: () => void;
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
-  onOpenGuide: () => void;
+  onOpenCommands: () => void;
   onGoHome: () => void;
   repoMeta?: RepoMeta | null;
   metaFromCache?: boolean;
@@ -341,7 +341,7 @@ export function IssueListPage({
           ghUrl={ghUrl}
           authUser={authUser}
           onLogout={onLogout}
-          onOpenGuide={onOpenGuide}
+          onOpenCommands={onOpenCommands}
         >
           <RepoTabs
             owner={owner}

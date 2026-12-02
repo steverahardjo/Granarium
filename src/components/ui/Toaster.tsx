@@ -92,7 +92,7 @@ export function Toaster() {
     <div
       aria-live="polite"
       aria-atomic="false"
-      className="pointer-events-none fixed bottom-4 right-4 z-[200] flex w-[min(22rem,calc(100vw-2rem))] flex-col items-end gap-2"
+      className="pointer-events-none fixed bottom-14 right-4 z-[200] flex w-[min(22rem,calc(100vw-2rem))] flex-col items-end gap-2"
     >
       {toasts.map((item) => (
         <ToastRow key={item.id} item={item} />

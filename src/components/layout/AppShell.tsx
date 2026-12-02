@@ -12,7 +12,7 @@ export function AppShell({
   ghUrl,
   authUser,
   onLogout,
-  onOpenGuide,
+  onOpenCommands,
   showSearch = true,
   children,
 }: {
@@ -24,7 +24,7 @@ export function AppShell({
   ghUrl: string;
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
-  onOpenGuide: () => void;
+  onOpenCommands: () => void;
   /** The dashboard has its own hero search; the header drops its field there. */
   showSearch?: boolean;
   children?: ReactNode;
@@ -36,6 +36,7 @@ export function AppShell({
           <form onSubmit={onSearch} className="order-1 flex items-center gap-2 flex-1 min-w-0 max-w-md">
             <MagnifyingGlass weight="bold" className="w-4 h-4 text-muted-foreground/65 shrink-0" />
             <input
+              data-command-search
               type="text"
               value={input}
               onChange={(e) => onInputChange(e.target.value)}
@@ -73,9 +74,9 @@ export function AppShell({
             <ArrowSquareOut weight="bold" className="w-4 h-4" />
           </a>
           <button
-            onClick={onOpenGuide}
+            onClick={onOpenCommands}
             className="text-muted-foreground/65 hover:text-muted-foreground transition-colors duration-300"
-            title="Keyboard shortcuts (Esc)"
+            title="Keyboard commands (Esc then :)"
           >
             <Info weight="bold" className="w-4 h-4" />
           </button>

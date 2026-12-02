@@ -95,7 +95,7 @@ export function NetworkGraphPage({
   onToggleTheme,
   authUser,
   onLogout,
-  onOpenGuide,
+  onOpenCommands,
   onGoHome,
 }: {
   owner: string;
@@ -109,7 +109,7 @@ export function NetworkGraphPage({
   onToggleTheme: () => void;
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
-  onOpenGuide: () => void;
+  onOpenCommands: () => void;
   onGoHome: () => void;
 }) {
   const commitsUrl = `/api/graph/${owner}/${repo}?max_pages=5`;
@@ -256,7 +256,7 @@ export function NetworkGraphPage({
         ghUrl={`https://github.com/${owner}/${repo}`}
         authUser={authUser}
         onLogout={onLogout}
-        onOpenGuide={onOpenGuide}
+        onOpenCommands={onOpenCommands}
       />
 
       <nav className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border">

@@ -473,7 +473,7 @@ export function IssuePage({
   onToggleTheme,
   authUser,
   onLogout,
-  onOpenGuide,
+  onOpenCommands,
   onGoHome,
 }: {
   owner: string;
@@ -488,7 +488,7 @@ export function IssuePage({
   onToggleTheme: () => void;
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
-  onOpenGuide: () => void;
+  onOpenCommands: () => void;
   onGoHome: () => void;
 }) {
   const { data: issue, error, loading, statusCode, refetch } = useApi<IssueItem>(
@@ -588,7 +588,7 @@ export function IssuePage({
           ghUrl={ghUrl}
           authUser={authUser}
           onLogout={onLogout}
-          onOpenGuide={onOpenGuide}
+          onOpenCommands={onOpenCommands}
         >
           <RepoTabs
             owner={owner}

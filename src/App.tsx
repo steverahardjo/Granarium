@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -10,10 +10,10 @@ import { useApi } from "./lib/useApi";
 import { setAuthFlag } from "./lib/cache";
 import { parseRoute, type ParsedRoute } from "./lib/parseRoute";
 import { devtoolsClient } from "./devtools/eventClient";
-import { useKeyboardGuide, type ShortcutContext } from "./lib/hooks/useKeyboardGuide";
+import { openDeck, useKeyboardRuntime } from "./lib/keyboard/store";
+import { scopeForRoute, useAppCommands } from "./lib/keyboard/useAppCommands";
 import { useNavigation } from "./lib/hooks/useNavigation";
-import { useEscapeGuide } from "./lib/hooks/useEscapeGuide";
-import { ShortcutOverlay } from "./components/ui/ShortcutOverlay";
+import { CommandChip, CommandDeck } from "./components/keyboard/CommandDeck";
 import { LoadingBar } from "./components/ui/LoadingBar";
 import { Toaster } from "./components/ui/Toaster";
 import { ErrorBoundary, ApiErrorPage } from "./components/ui/ErrorPage";
@@ -60,10 +60,11 @@ function App() {
   const [authChecked, setAuthChecked] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
 
-  const { guideOpen, toggleGuide, closeGuide, setActiveContext } = useKeyboardGuide();
   const { handleSearch, navigateToRepo, navigateToUrl, goHome } = useNavigation(input, setInput, setRoute);
 
-  useEscapeGuide(guideOpen, toggleGuide, closeGuide);
+  const commandScope = scopeForRoute(route);
+  useKeyboardRuntime(commandScope);
+  useAppCommands({ route, goHome, navigateToUrl });
 
   useEffect(() => {
     const path = window.location.pathname;
@@ -104,17 +105,6 @@ function App() {
       input,
     });
   }, [route, input]);
-
-  const activeShortcutContext: ShortcutContext = useMemo(() => {
-    if (!loggedIn) return "global";
-    if (route) return "repo";
-    if (authUser) return "home";
-    return "global";
-  }, [loggedIn, route, authUser]);
-
-  useEffect(() => {
-    setActiveContext(activeShortcutContext);
-  }, [activeShortcutContext, setActiveContext]);
 
   useEffect(() => {
     fetch("/api/auth/session")
@@ -165,7 +155,7 @@ function App() {
           onNavigateRepo={navigateToRepo}
           onNavigateUrl={navigateToUrl}
           authUser={authUser}
-          onOpenGuide={toggleGuide}
+          onOpenCommands={openDeck}
           theme={theme}
           onToggleTheme={toggleTheme}
           onLogout={handleLogout}
@@ -199,7 +189,7 @@ function App() {
             onToggleTheme={toggleTheme}
             authUser={authUser}
             onLogout={handleLogout}
-            onOpenGuide={toggleGuide}
+            onOpenCommands={openDeck}
             onGoHome={goHome}
             repoMeta={repoMeta}
             metaFromCache={metaFromCache}
@@ -223,7 +213,7 @@ function App() {
             onToggleTheme={toggleTheme}
             authUser={authUser}
             onLogout={handleLogout}
-            onOpenGuide={toggleGuide}
+            onOpenCommands={openDeck}
             onGoHome={goHome}
             repoMeta={repoMeta}
             metaFromCache={metaFromCache}
@@ -248,7 +238,7 @@ function App() {
             onToggleTheme={toggleTheme}
             authUser={authUser}
             onLogout={handleLogout}
-            onOpenGuide={toggleGuide}
+            onOpenCommands={openDeck}
             onGoHome={goHome}
           />
         </Suspense>
@@ -265,7 +255,7 @@ function App() {
           onToggleTheme={toggleTheme}
           authUser={authUser}
           onLogout={handleLogout}
-          onOpenGuide={toggleGuide}
+          onOpenCommands={openDeck}
           onGoHome={goHome}
         />
       ) : route.pullNumber !== null ? (
@@ -309,15 +299,12 @@ function App() {
           onToggleTheme={toggleTheme}
           authUser={authUser}
           onLogout={handleLogout}
-          onOpenGuide={toggleGuide}
+          onOpenCommands={openDeck}
           onGoHome={goHome}
         />
       )}
-      <ShortcutOverlay
-        open={guideOpen}
-        context={activeShortcutContext}
-        onClose={closeGuide}
-      />
+      <CommandChip />
+      <CommandDeck />
     </AuthGate>
     </ErrorBoundary>
   );

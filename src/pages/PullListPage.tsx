@@ -404,7 +404,7 @@ export function PullListPage({
   onToggleTheme,
   authUser,
   onLogout,
-  onOpenGuide,
+  onOpenCommands,
   onGoHome,
   repoMeta,
   metaFromCache,
@@ -424,7 +424,7 @@ export function PullListPage({
   onToggleTheme: () => void;
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
-  onOpenGuide: () => void;
+  onOpenCommands: () => void;
   onGoHome: () => void;
   repoMeta?: RepoMeta | null;
   metaFromCache?: boolean;
@@ -523,7 +523,7 @@ export function PullListPage({
           ghUrl={ghUrl}
           authUser={authUser}
           onLogout={onLogout}
-          onOpenGuide={onOpenGuide}
+          onOpenCommands={onOpenCommands}
         >
           <RepoTabs
             owner={owner}

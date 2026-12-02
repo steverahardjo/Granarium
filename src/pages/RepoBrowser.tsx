@@ -32,7 +32,7 @@ export function RepoBrowser({
   onToggleTheme,
   authUser,
   onLogout,
-  onOpenGuide,
+  onOpenCommands,
   onGoHome,
 }: {
   owner: string;
@@ -52,7 +52,7 @@ export function RepoBrowser({
   onToggleTheme: () => void;
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
-  onOpenGuide: () => void;
+  onOpenCommands: () => void;
   onGoHome: () => void;
 }) {
   const [branch, setBranch] = useState<string>(() => {
@@ -136,7 +136,7 @@ export function RepoBrowser({
         ghUrl={ghUrl}
         authUser={authUser}
         onLogout={onLogout}
-        onOpenGuide={onOpenGuide}
+        onOpenCommands={onOpenCommands}
       >
         <RepoTabs
           owner={owner}

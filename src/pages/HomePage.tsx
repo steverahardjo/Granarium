@@ -91,7 +91,7 @@ export function HomePage({
   onNavigateRepo,
   onNavigateUrl,
   authUser,
-  onOpenGuide,
+  onOpenCommands,
   theme,
   onToggleTheme,
   onLogout,
@@ -102,7 +102,7 @@ export function HomePage({
   onNavigateRepo: (owner: string, repo: string) => void;
   onNavigateUrl: (url: string) => void;
   authUser: { login: string; avatar_url: string } | null;
-  onOpenGuide: () => void;
+  onOpenCommands: () => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
   onLogout: () => void;
@@ -231,7 +231,7 @@ export function HomePage({
         ghUrl={ghUrl}
         authUser={authUser}
         onLogout={onLogout}
-        onOpenGuide={onOpenGuide}
+        onOpenCommands={onOpenCommands}
         showSearch={false}
       >
         <HomeTab active />

@@ -126,6 +126,7 @@ export function QuickOpen({
         />
         <input
           ref={inputRef}
+          data-command-search
           type="text"
           value={value}
           onChange={(e) => {
