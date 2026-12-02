@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { HomePage } from "./pages/HomePage";
-import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RepoBrowser } from "./pages/RepoBrowser";
@@ -159,20 +158,15 @@ function App() {
       {!loggedIn ? (
         <LoginPage onContinueWithoutLogin={() => setLoggedIn(true)} />
       ) : !route ? (
-        authUser ? (
-          <HomePage
-            authUser={authUser}
-            onNavigateRepo={navigateToRepo}
-            onOpenGuide={toggleGuide}
-          />
-        ) : (
-          <LandingPage
-            input={input}
-            onInputChange={setInput}
-            onSearch={handleSearch}
-            onNavigateRepo={navigateToRepo}
-          />
-        )
+        <HomePage
+          input={input}
+          onInputChange={setInput}
+          onSearch={handleSearch}
+          onNavigateRepo={navigateToRepo}
+          onNavigateUrl={navigateToUrl}
+          authUser={authUser}
+          onOpenGuide={toggleGuide}
+        />
       ) : statusCode === 404 ? (
         <NotFoundPage
           owner={route.owner}

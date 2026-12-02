@@ -1,11 +1,36 @@
-import { useState, useEffect, useCallback } from "react";
-import { FolderOpen, Lock, Star, Circle, Info } from "@phosphor-icons/react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  ArrowSquareOut,
+  Bell,
+  ChatCircleText,
+  Circle,
+  Folders,
+  FolderOpen,
+  GitCommit,
+  GitPullRequest,
+  Info,
+  Lock,
+  MagnifyingGlass,
+  CaretRight,
+  Star,
+  Tag,
+  Users,
+  UsersThree,
+} from "@phosphor-icons/react";
 import { cachedFetch } from "../lib/cachedFetch";
+import { useApi } from "../lib/useApi";
 import { Skeleton } from "../components/ui/Skeleton";
-import { ApiErrorPage } from "../components/ui/ErrorPage";
+import { InlineError } from "../components/ui/InlineError";
 import { TabStrip } from "../components/ui/TabStrip";
 import { CachedRepos } from "../components/repo/CachedRepos";
+import { RateLimitBadge } from "../components/ui/RateLimitBadge";
 import { useCachedRepos } from "../lib/hooks/useCachedRepos";
+import { timeAgo } from "../lib/utils";
+import type {
+  NotificationKind,
+  UserNotification,
+  UserProfileResponse,
+} from "./types/user";
 
 interface Repo {
   id: number;
@@ -23,169 +48,430 @@ interface Repo {
 
 type HomeTab = "recent" | "yours";
 
+const PRESETS = [
+  { label: "sindresorhus/got", hint: "HTTP client" },
+  { label: "facebook/react", hint: "UI framework" },
+  { label: "ghostty-org/ghostty/pull/12291", hint: "Large PR" },
+] as const;
+
+const KIND_ICON: Record<NotificationKind, typeof GitPullRequest> = {
+  issue: ChatCircleText,
+  pull: GitPullRequest,
+  discussion: ChatCircleText,
+  commit: GitCommit,
+  release: Tag,
+  other: Bell,
+};
+
+function StatCard({
+  icon: Icon,
+  value,
+  label,
+}: {
+  icon: typeof Star;
+  value: string;
+  label: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground/45">
+        <Icon weight="bold" className="w-3 h-3" />
+        {label}
+      </div>
+      <div className="mt-1 text-lg font-semibold tabular-nums text-foreground/85">
+        {value}
+      </div>
+    </div>
+  );
+}
+
 export function HomePage({
+  input,
+  onInputChange,
+  onSearch,
   onNavigateRepo,
+  onNavigateUrl,
   authUser,
   onOpenGuide,
 }: {
+  input: string;
+  onInputChange: (value: string) => void;
+  onSearch: (e: React.FormEvent) => void;
   onNavigateRepo: (owner: string, repo: string) => void;
+  onNavigateUrl: (url: string) => void;
   authUser: { login: string; avatar_url: string } | null;
   onOpenGuide: () => void;
 }) {
-  const [repos, setRepos] = useState<Repo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-
   const { repos: cachedRepos } = useCachedRepos();
+
+  const profile = useApi<UserProfileResponse>("/api/user", { cache: "user_profile" });
+  const messages = useApi<{ notifications: UserNotification[] }>(
+    "/api/user/notifications?per_page=20",
+    { cache: "notifications" },
+  );
+
+  const [repos, setRepos] = useState<Repo[]>([]);
+  const [reposLoading, setReposLoading] = useState(false);
+  const [reposError, setReposError] = useState<string | null>(null);
+  const [reposAttempt, setReposAttempt] = useState(0);
   const [tab, setTab] = useState<HomeTab | null>(null);
 
-  const retry = useCallback(() => {
-    setError(null);
-    setLoading(true);
-    setAttempt((a) => a + 1);
-  }, []);
+  const user = profile.data?.user ?? null;
+  const login = user?.login ?? authUser?.login ?? null;
+  const canListRepos = Boolean(profile.data) || Boolean(authUser);
 
-  useEffect(() => {
-    cachedFetch<{ repos: Repo[] }>("/api/user/repos?per_page=50&sort=updated", "user_repos")
-      .then(({ data }) => {
-        setRepos(data.repos ?? []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(err.message);
-        setLoading(false);
-      });
-  }, [attempt]);
-
-  // Locally cached repos are instant and need no request, so they lead.
+  // Cached repos are instant, so they lead whenever there is history.
   const activeTab: HomeTab =
     tab ?? (cachedRepos && cachedRepos.length > 0 ? "recent" : "yours");
 
-  const openRepo = useCallback(
-    (fullName: string) => {
-      const [owner, reponame] = fullName.split("/");
-      if (owner && reponame) onNavigateRepo(owner, reponame);
-    },
-    [onNavigateRepo],
+  // Load the API repo list only when its tab is actually opened — the home
+  // screen must not spend a request nobody asked for.
+  const wantsRepos = activeTab === "yours" && canListRepos;
+  const reposLoaded = useMemo(
+    () => repos.length > 0 || reposError !== null,
+    [repos.length, reposError],
   );
+
+  useEffect(() => {
+    if (!wantsRepos || (reposLoaded && reposAttempt === 0)) return;
+    let cancelled = false;
+    setReposLoading(true);
+    setReposError(null);
+    cachedFetch<{ repos: Repo[] }>("/api/user/repos?per_page=50&sort=updated", "user_repos")
+      .then(({ data }) => {
+        if (!cancelled) setRepos(data.repos ?? []);
+      })
+      .catch((err) => {
+        if (!cancelled) setReposError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setReposLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsRepos, reposLoaded, reposAttempt]);
+
+  const retryRepos = useCallback(() => {
+    setReposError(null);
+    setReposAttempt((a) => a + 1);
+  }, []);
+
+  const notifications = messages.data?.notifications ?? [];
+  const viaSession = profile.data?.viaSession ?? Boolean(authUser);
+  const unreadCount = notifications.filter((n) => n.unread).length;
+
+  const greeting = user?.name?.split(" ")[0] ?? login ?? "there";
+  const stats = user
+    ? [
+        { icon: Folders, value: user.public_repos.toLocaleString(), label: "Repos" },
+        { icon: Users, value: user.followers.toLocaleString(), label: "Followers" },
+        { icon: UsersThree, value: user.following.toLocaleString(), label: "Following" },
+      ]
+    : [];
 
   return (
     <div className="min-h-screen bg-background">
       <div className="fluid-mesh-bg" />
-      <div className="relative z-10 max-w-2xl mx-auto px-6 py-16">
-        <div className="animate-fade-up">
-          {authUser && (
-            <div className="flex items-center gap-4 mb-8">
+      <div className="relative z-10 max-w-3xl mx-auto px-6 py-12 space-y-8">
+        {/* Identity + greeting */}
+        <header className="animate-fade-up">
+          <div className="flex items-start gap-4">
+            {(user?.avatar_url ?? authUser?.avatar_url) ? (
               <img
-                src={authUser.avatar_url}
-                alt={authUser.login}
-                className="w-12 h-12 rounded-full ring-1 ring-border"
+                src={user?.avatar_url ?? authUser?.avatar_url}
+                alt={login ?? "avatar"}
+                className="w-14 h-14 rounded-full ring-1 ring-border"
               />
-              <div className="flex-1">
-                <h1 className="text-xl font-semibold text-foreground">
-                  {authUser.login}
-                </h1>
-                <p className="text-muted-foreground text-sm">
-                  Repositories
-                </p>
+            ) : (
+              <Skeleton className="w-14 h-14 rounded-full" />
+            )}
+            <div className="flex-1 min-w-0">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                {profile.loading && !user ? (
+                  <Skeleton className="h-7 w-48 rounded" />
+                ) : (
+                  <>Hi, {greeting} 👋</>
+                )}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground/75 truncate">
+                {user?.bio ??
+                  (user
+                    ? "Welcome back to Granarium."
+                    : "A hyper-performant, stylish frontend for GitHub repositories.")}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground/50">
+                {login && <span className="font-mono">@{login}</span>}
+                {!viaSession && login && (
+                  <span className="rounded-full border border-border bg-secondary/40 px-2 py-[1px] text-[10px]">
+                    guest · server token
+                  </span>
+                )}
+                {user?.location && <span>· {user.location}</span>}
+                <RateLimitBadge className="!hidden sm:!inline-flex" />
               </div>
-              <button
-                onClick={onOpenGuide}
-                className="p-2 rounded-lg text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted transition-colors duration-200"
-                title="Keyboard shortcuts (Esc)"
-              >
-                <Info weight="bold" className="w-4 h-4" />
-              </button>
+            </div>
+            <button
+              onClick={onOpenGuide}
+              className="p-2 rounded-lg text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted transition-colors duration-200 shrink-0"
+              title="Keyboard shortcuts (Esc)"
+            >
+              <Info weight="bold" className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
+        {/* Quick open */}
+        <form onSubmit={onSearch} className="flex gap-2 animate-fade-up">
+          <div className="flex-1 relative">
+            <MagnifyingGlass
+              weight="bold"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/65"
+            />
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => onInputChange(e.target.value)}
+              placeholder="owner/repo or https://github.com/…"
+              aria-label="Repository to open"
+              className="w-full bg-secondary border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-foreground/85 placeholder:text-muted-foreground/60 focus:outline-none focus:border-input transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            />
+          </div>
+          <button
+            type="submit"
+            aria-label="Open repository"
+            className="bg-muted border border-border rounded-xl px-4 py-2.5 text-muted-foreground hover:text-foreground/90 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          >
+            <CaretRight weight="bold" className="w-4 h-4" />
+          </button>
+        </form>
+
+        {/* GitHub stats */}
+        {stats.length > 0 && (
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-2 animate-fade-up">
+            {stats.map((stat) => (
+              <StatCard key={stat.label} {...stat} />
+            ))}
+            <StatCard
+              icon={FolderOpen}
+              value={(cachedRepos?.length ?? 0).toLocaleString()}
+              label="Cached here"
+            />
+          </section>
+        )}
+
+        {/* Messages */}
+        <section className="animate-fade-up">
+          <div className="mb-2 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-foreground/80">Messages</h2>
+            {unreadCount > 0 && (
+              <span className="rounded-full bg-accent px-2 py-[1px] text-[10px] font-medium text-accent-foreground tabular-nums">
+                {unreadCount} unread
+              </span>
+            )}
+          </div>
+
+          {messages.loading && !messages.data && (
+            <div className="space-y-1">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3"
+                >
+                  <Skeleton className="w-4 h-4 rounded shrink-0" />
+                  <Skeleton className="h-3.5 flex-1 rounded" />
+                  <Skeleton className="h-3 w-12 rounded" />
+                </div>
+              ))}
             </div>
           )}
 
+          {!messages.loading && messages.error && (
+            <p className="rounded-xl border border-dashed border-border/70 px-4 py-4 text-xs text-muted-foreground/55">
+              {messages.statusCode === 401
+                ? "Messages need a signed-in session or a server token."
+                : messages.error}
+            </p>
+          )}
+
+          {!messages.error && !messages.loading && notifications.length === 0 && (
+            <p className="rounded-xl border border-dashed border-border/70 px-4 py-4 text-xs text-muted-foreground/55">
+              You're all caught up — no unread notifications.
+            </p>
+          )}
+
+          {notifications.length > 0 && (
+            <ul className="space-y-1">
+              {notifications.slice(0, 8).map((n) => {
+                const Icon = KIND_ICON[n.kind] ?? Bell;
+                const opensInApp =
+                  (n.kind === "issue" || n.kind === "pull") && n.number !== null;
+                return (
+                  <li key={n.id}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        opensInApp
+                          ? onNavigateUrl(
+                              `${n.repoOwner}/${n.repoName}/${n.kind === "pull" ? "pull" : "issues"}/${n.number}`,
+                            )
+                          : onNavigateRepo(n.repoOwner, n.repoName)
+                      }
+                      className="w-full text-left flex items-start gap-3 px-4 py-2.5 rounded-xl bg-card border border-border hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-foreground/25 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group"
+                    >
+                      <Icon
+                        weight="bold"
+                        className="mt-0.5 w-4 h-4 shrink-0 text-muted-foreground/55 group-hover:text-foreground/70 transition-colors"
+                      />
+                      <span className="flex-1 min-w-0">
+                        <span className="block truncate text-[13px] text-foreground/85 group-hover:text-foreground transition-colors">
+                          {n.title}
+                        </span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground/50">
+                          <span className="font-mono">{n.repoFullName}</span>
+                          <span>· {n.reason.replace(/_/g, " ")}</span>
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/40">
+                        {timeAgo(n.updatedAt)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {notifications.length > 0 && (
+            <a
+              href="https://github.com/notifications"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex items-center gap-1 text-[11px] text-muted-foreground/45 hover:text-muted-foreground transition-colors"
+            >
+              All notifications on GitHub
+              <ArrowSquareOut weight="bold" className="w-3 h-3" />
+            </a>
+          )}
+        </section>
+
+        {/* Repos */}
+        <section className="animate-fade-up">
           <TabStrip
-            className="mb-3"
+            className="mb-2"
             value={activeTab}
             onChange={setTab}
             tabs={[
               { id: "recent", label: "Recently opened", count: cachedRepos?.length ?? null },
-              { id: "yours", label: "Your repositories", count: repos.length || null },
+              ...(canListRepos
+                ? [{ id: "yours" as HomeTab, label: "Your repositories", count: repos.length || null }]
+                : []),
             ]}
           />
 
           {activeTab === "recent" ? (
-            <CachedRepos repos={cachedRepos} onOpen={onNavigateRepo} />
-          ) : loading && !error ? (
-            <div className="space-y-3">
-              {Array.from({ length: 8 }).map((_, i) => (
+            <>
+              <CachedRepos repos={cachedRepos} onOpen={onNavigateRepo} />
+              {cachedRepos?.length === 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/40">
+                    Try
+                  </span>
+                  {PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => onInputChange(preset.label)}
+                      className="rounded-full border border-border bg-secondary/40 px-2.5 py-1 font-mono text-[10px] text-muted-foreground/60 hover:text-foreground/80 hover:bg-secondary transition-colors"
+                      title={preset.hint}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : reposLoading ? (
+            <div className="space-y-1">
+              {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  className="flex items-start gap-3 p-4 rounded-xl border border-border/40 bg-card/40"
+                  className="flex items-center gap-3 rounded-xl border border-border/60 bg-card px-4 py-3"
                 >
-                  <Skeleton className="w-4 h-4 rounded mt-0.5 shrink-0" />
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <Skeleton className="h-4 w-2/3 rounded" />
-                    <Skeleton className="h-3 w-full rounded" />
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <Skeleton className="h-3 w-16 rounded" />
-                    <Skeleton className="h-3 w-8 rounded" />
+                  <Skeleton className="w-4 h-4 rounded shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-3.5 w-1/2 rounded" />
+                    <Skeleton className="h-3 w-2/3 rounded" />
                   </div>
                 </div>
               ))}
             </div>
-          ) : error ? (
-            <ApiErrorPage error={error} onRetry={retry} />
+          ) : reposError ? (
+            <div className="space-y-2">
+              <InlineError message={reposError} />
+              <button
+                type="button"
+                onClick={retryRepos}
+                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground/70 hover:text-foreground/85 transition-colors"
+              >
+                Retry
+              </button>
+            </div>
           ) : (
             <>
-              <div className="space-y-1">
+              <ul className="space-y-1">
                 {repos.map((repo) => (
-                  <button
-                    key={repo.id}
-                    onClick={() => openRepo(repo.full_name)}
-                    className="w-full text-left flex items-center gap-3 px-4 py-3 rounded-xl
-                      bg-card border border-border hover:bg-secondary
-                      transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]
-                      group"
-                  >
-                    <div className="shrink-0 text-muted-foreground/60 group-hover:text-accent-foreground transition-colors duration-300">
-                      {repo.private ? (
-                        <Lock weight="bold" className="w-4 h-4" />
-                      ) : (
-                        <FolderOpen weight="bold" className="w-4 h-4" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-foreground group-hover:text-foreground/90 truncate">
-                        {repo.full_name}
-                      </div>
-                      {repo.description && (
-                        <div className="text-xs text-muted-foreground/55 truncate mt-0.5">
-                          {repo.description}
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      {repo.language && (
-                        <span className="flex items-center gap-1 text-[11px] text-muted-foreground/55">
-                          <Circle weight="fill" className="w-1.5 h-1.5" />
-                          {repo.language}
-                        </span>
-                      )}
-                      <span className="flex items-center gap-1 text-[11px] text-muted-foreground/55">
-                        <Star weight="bold" className="w-3 h-3" />
-                        {repo.stargazers_count}
+                  <li key={repo.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const [owner, name] = repo.full_name.split("/");
+                        if (owner && name) onNavigateRepo(owner, name);
+                      }}
+                      className="w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl bg-card border border-border hover:bg-secondary transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group"
+                    >
+                      <span className="shrink-0 text-muted-foreground/60 group-hover:text-foreground/70 transition-colors">
+                        {repo.private ? (
+                          <Lock weight="bold" className="w-4 h-4" />
+                        ) : (
+                          <FolderOpen weight="bold" className="w-4 h-4" />
+                        )}
                       </span>
-                    </div>
-                  </button>
+                      <span className="flex-1 min-w-0">
+                        <span className="block truncate text-sm font-medium text-foreground/85 group-hover:text-foreground transition-colors">
+                          {repo.full_name}
+                        </span>
+                        {repo.description && (
+                          <span className="block truncate text-[11px] text-muted-foreground/50 mt-0.5">
+                            {repo.description}
+                          </span>
+                        )}
+                      </span>
+                      <span className="hidden sm:flex items-center gap-3 shrink-0 text-[11px] text-muted-foreground/55">
+                        {repo.language && (
+                          <span className="flex items-center gap-1">
+                            <Circle weight="fill" className="w-1.5 h-1.5" />
+                            {repo.language}
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1">
+                          <Star weight="bold" className="w-3 h-3" />
+                          {repo.stargazers_count.toLocaleString()}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
                 ))}
-              </div>
+              </ul>
 
               {repos.length === 0 && (
-                <p className="text-muted-foreground text-sm text-center py-12">
+                <p className="py-8 text-center text-sm text-muted-foreground/55">
                   No repositories found.
                 </p>
               )}
             </>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
