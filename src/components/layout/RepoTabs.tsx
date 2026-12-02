@@ -35,7 +35,7 @@ export function RepoTabs({
             key={id}
             onClick={isActive ? undefined : () => onNavigateUrl(`${owner}/${repo}${suffix}`)}
             aria-current={isActive ? "page" : undefined}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-300 ${
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-300 ${
               isActive
                 ? "bg-accent text-accent-foreground ring-1 ring-accent-foreground/10"
                 : "text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted"

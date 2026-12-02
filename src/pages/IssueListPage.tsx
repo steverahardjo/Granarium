@@ -187,7 +187,7 @@ export function IssueRow({
         </div>
       </td>
 
-      <td className="py-2.5 px-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground/55">
+      <td className="hidden md:table-cell py-2.5 px-2 align-middle whitespace-nowrap text-[11px] text-muted-foreground/55">
         <span title={new Date(issue.created_at).toLocaleString()}>
           {timeAgo(issue.created_at)}
         </span>
@@ -396,15 +396,21 @@ export function IssueListPage({
                         </th>
                         <th
                           scope="col"
-                          className="w-[74px] md:w-[92px] py-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45 whitespace-nowrap"
+                          className="hidden md:table-cell w-[74px] md:w-[92px] py-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45 whitespace-nowrap"
                         >
                           Opened
                         </th>
                         <th
                           scope="col"
-                          className="w-[68px] md:w-[92px] py-2 pl-2 pr-3 text-right text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45 whitespace-nowrap"
+                          className="w-[52px] md:w-[92px] py-2 pl-2 pr-3 text-right text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/45 whitespace-nowrap"
                         >
-                          Comments
+                          <span className="sr-only">Comments</span>
+                          <ChatCircleText
+                            weight="bold"
+                            aria-hidden
+                            className="ml-auto w-3 h-3 text-muted-foreground/45 sm:hidden"
+                          />
+                          <span className="hidden sm:inline">Comments</span>
                         </th>
                       </tr>
                     </thead>

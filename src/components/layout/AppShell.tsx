@@ -28,8 +28,8 @@ export function AppShell({
 }) {
   return (
     <header className="sticky top-0 z-50 backdrop-blur-xl border-b border-border bg-background/80">
-      <div className="max-w-screen-2xl mx-auto px-6 py-3 flex items-center gap-4">
-        <form onSubmit={onSearch} className="flex items-center gap-2 flex-1 max-w-md">
+      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4">
+        <form onSubmit={onSearch} className="order-1 flex items-center gap-2 flex-1 min-w-0 max-w-md">
           <MagnifyingGlass weight="bold" className="w-4 h-4 text-muted-foreground/65 shrink-0" />
           <input
             type="text"
@@ -39,10 +39,12 @@ export function AppShell({
             className="bg-transparent border-none text-sm text-muted-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:text-foreground/85 flex-1 min-w-0 transition-colors duration-300"
           />
         </form>
-        <div className="flex items-center gap-1">
+        {/* Below sm the repo tabs move to their own scrolling row so Code /
+            Pull Requests / Issues / Network stay reachable on a phone. */}
+        <div className="order-3 -mx-4 flex w-full min-w-0 items-center gap-1 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:order-2 sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0 sm:pb-0">
           {children}
         </div>
-        <div className="flex items-center gap-3 ml-auto">
+        <div className="order-2 ml-auto flex items-center gap-2 sm:order-3 sm:gap-3">
           <RateLimitBadge />
           {authUser && (
             <div className="flex items-center gap-2">
