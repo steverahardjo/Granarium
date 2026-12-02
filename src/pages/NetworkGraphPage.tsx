@@ -41,6 +41,9 @@ interface RefItem {
 
 const NODE_WIDTH = 260;
 const NODE_HEIGHT = 40;
+const FIT_PADDING = 64;
+const MIN_FIT_ZOOM = 0.45;
+const MAX_FIT_ZOOM = 0.9;
 
 function getLayoutedElements<T extends Node>(
   nodes: T[],
@@ -146,6 +149,7 @@ export function NetworkGraphPage({
   }, [refs]);
 
   const layoutApplied = useRef(false);
+  const paneRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<{ x: number; y: number; zoom: number }>({ x: 0, y: 0, zoom: 0.55 });
 
   useEffect(() => {
@@ -192,15 +196,39 @@ export function NetworkGraphPage({
     requestAnimationFrame(() => {
       const xs = layoutedNodes.map((n) => n.position.x);
       const ys = layoutedNodes.map((n) => n.position.y);
-      const maxX = Math.max(...xs);
-      const maxY = Math.max(...ys);
+      const minX = Math.min(...xs);
+      const maxX = Math.max(...xs) + NODE_WIDTH;
       const minY = Math.min(...ys);
+      const maxY = Math.max(...ys) + NODE_HEIGHT;
 
-      setViewport({
-        x: -(maxX - window.innerWidth / 3),
-        y: -((maxY + minY) / 2 - window.innerHeight / 3),
-        zoom: 0.55,
-      });
+      const paneWidth = paneRef.current?.clientWidth ?? window.innerWidth;
+      const paneHeight = paneRef.current?.clientHeight ?? window.innerHeight - 152;
+      const graphWidth = Math.max(maxX - minX, 1);
+      const graphHeight = Math.max(maxY - minY, 1);
+
+      // Fit the whole history when it fits. A 500-commit repo is ~200k px wide,
+      // so below the floor we stop shrinking and let the user pan — a 0.01 zoom
+      // renders a 1px band that looks like a broken page.
+      const fitZoom = Math.min(
+        (paneWidth - FIT_PADDING * 2) / graphWidth,
+        (paneHeight - FIT_PADDING * 2) / graphHeight,
+      );
+      const zoom = Math.min(Math.max(fitZoom, MIN_FIT_ZOOM), MAX_FIT_ZOOM);
+
+      // Centre what fits; otherwise anchor to the start of history so the pane
+      // shows commits rather than empty canvas (the bug this replaces).
+      const scaledWidth = graphWidth * zoom;
+      const scaledHeight = graphHeight * zoom;
+      const x =
+        scaledWidth + FIT_PADDING * 2 <= paneWidth
+          ? (paneWidth - scaledWidth) / 2 - minX * zoom
+          : FIT_PADDING - minX * zoom;
+      const y =
+        scaledHeight + FIT_PADDING * 2 <= paneHeight
+          ? (paneHeight - scaledHeight) / 2 - minY * zoom
+          : FIT_PADDING - minY * zoom;
+
+      setViewport({ x, y, zoom });
     });
   }, [commits, branchColorMap, branchNameMap]);
 
@@ -244,7 +272,7 @@ export function NetworkGraphPage({
         </div>
       </nav>
 
-      <main className="relative z-10" style={{ height: "calc(100vh - 9.5rem)" }}>
+      <main ref={paneRef} className="relative z-10" style={{ height: "calc(100vh - 9.5rem)" }}>
         <ErrorBoundary
           fallback={
             <ErrorPage
