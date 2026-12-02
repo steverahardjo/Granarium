@@ -474,6 +474,7 @@ export function IssuePage({
   authUser,
   onLogout,
   onOpenGuide,
+  onGoHome,
 }: {
   owner: string;
   repo: string;
@@ -488,6 +489,7 @@ export function IssuePage({
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
   onOpenGuide: () => void;
+  onGoHome: () => void;
 }) {
   const { data: issue, error, loading, statusCode, refetch } = useApi<IssueItem>(
     `/api/github/${owner}/${repo}/issues/${issueNumber}`,
@@ -588,7 +590,13 @@ export function IssuePage({
           onLogout={onLogout}
           onOpenGuide={onOpenGuide}
         >
-          <RepoTabs owner={owner} repo={repo} active="issues" onNavigateUrl={onNavigateUrl} />
+          <RepoTabs
+            owner={owner}
+            repo={repo}
+            active="issues"
+            onNavigateUrl={onNavigateUrl}
+            onGoHome={onGoHome}
+          />
         </AppShell>
 
         <main className="relative z-10 w-full px-4 sm:px-6 py-6">

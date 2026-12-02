@@ -33,6 +33,7 @@ export function RepoBrowser({
   authUser,
   onLogout,
   onOpenGuide,
+  onGoHome,
 }: {
   owner: string;
   repo: string;
@@ -52,6 +53,7 @@ export function RepoBrowser({
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
   onOpenGuide: () => void;
+  onGoHome: () => void;
 }) {
   const [branch, setBranch] = useState<string>(() => {
     if (typeof window === "undefined") return "main";
@@ -136,7 +138,13 @@ export function RepoBrowser({
         onLogout={onLogout}
         onOpenGuide={onOpenGuide}
       >
-        <RepoTabs owner={owner} repo={repo} active="code" onNavigateUrl={onNavigateUrl} />
+        <RepoTabs
+          owner={owner}
+          repo={repo}
+          active="code"
+          onNavigateUrl={onNavigateUrl}
+          onGoHome={onGoHome}
+        />
       </AppShell>
 
       <main className="relative z-10 max-w-screen-2xl mx-auto px-6 py-8">

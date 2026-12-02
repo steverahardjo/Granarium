@@ -197,6 +197,7 @@ function App() {
             authUser={authUser}
             onLogout={handleLogout}
             onOpenGuide={toggleGuide}
+            onGoHome={goHome}
             repoMeta={repoMeta}
             metaFromCache={metaFromCache}
             metaStale={metaStale}
@@ -220,6 +221,7 @@ function App() {
             authUser={authUser}
             onLogout={handleLogout}
             onOpenGuide={toggleGuide}
+            onGoHome={goHome}
             repoMeta={repoMeta}
             metaFromCache={metaFromCache}
             metaStale={metaStale}
@@ -244,6 +246,7 @@ function App() {
             authUser={authUser}
             onLogout={handleLogout}
             onOpenGuide={toggleGuide}
+            onGoHome={goHome}
           />
         </Suspense>
       ) : route.networkGraph ? (
@@ -260,6 +263,7 @@ function App() {
           authUser={authUser}
           onLogout={handleLogout}
           onOpenGuide={toggleGuide}
+          onGoHome={goHome}
         />
       ) : route.pullNumber !== null ? (
         <Suspense fallback={<PageFallback />}>
@@ -303,6 +307,7 @@ function App() {
           authUser={authUser}
           onLogout={handleLogout}
           onOpenGuide={toggleGuide}
+          onGoHome={goHome}
         />
       )}
       <ShortcutOverlay

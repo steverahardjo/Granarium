@@ -1,4 +1,4 @@
-import { ChatCircleText, Code, GitBranch, GitPullRequest } from "@phosphor-icons/react";
+import { ChatCircleText, Code, GitBranch, GitPullRequest, House } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 
 export type RepoTabId = "code" | "pulls" | "issues" | "network";
@@ -12,22 +12,36 @@ const TABS: { id: RepoTabId; label: string; icon: Icon; suffix: string }[] = [
 
 /**
  * The repo-level tab nav that lives in the app header. Shared by every repo
- * page so Code / Pull Requests / Issues / Network are reachable from anywhere
- * inside a repository, not just from the code browser.
+ * page so Home / Code / Pull Requests / Issues / Network are reachable from
+ * anywhere inside a repository, not just from the code browser.
+ *
+ * Home leads the strip because it is the one destination above the repo, so
+ * leaving a repo never depends on a page-level back button.
  */
 export function RepoTabs({
   owner,
   repo,
   active,
   onNavigateUrl,
+  onGoHome,
 }: {
   owner: string;
   repo: string;
   active: RepoTabId;
   onNavigateUrl: (url: string) => void;
+  onGoHome: () => void;
 }) {
   return (
     <>
+      <button
+        onClick={onGoHome}
+        title="Home"
+        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground/60 transition-colors duration-300 hover:text-muted-foreground hover:bg-muted"
+      >
+        <House weight="bold" className="w-3.5 h-3.5" />
+        Home
+      </button>
+      <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-border" />
       {TABS.map(({ id, label, icon: TabIcon, suffix }) => {
         const isActive = id === active;
         return (

@@ -96,6 +96,7 @@ export function NetworkGraphPage({
   authUser,
   onLogout,
   onOpenGuide,
+  onGoHome,
 }: {
   owner: string;
   repo: string;
@@ -109,6 +110,7 @@ export function NetworkGraphPage({
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
   onOpenGuide: () => void;
+  onGoHome: () => void;
 }) {
   const commitsUrl = `/api/graph/${owner}/${repo}?max_pages=5`;
   const refsUrl = `/api/github/${owner}/${repo}/refs`;
@@ -268,7 +270,13 @@ export function NetworkGraphPage({
             </svg>
             Back
           </button>
-          <RepoTabs owner={owner} repo={repo} active="network" onNavigateUrl={onNavigateUrl} />
+          <RepoTabs
+            owner={owner}
+            repo={repo}
+            active="network"
+            onNavigateUrl={onNavigateUrl}
+            onGoHome={onGoHome}
+          />
         </div>
       </nav>
 

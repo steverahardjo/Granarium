@@ -221,6 +221,7 @@ export function IssueListPage({
   authUser,
   onLogout,
   onOpenGuide,
+  onGoHome,
   repoMeta,
   metaFromCache,
   metaStale,
@@ -240,6 +241,7 @@ export function IssueListPage({
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
   onOpenGuide: () => void;
+  onGoHome: () => void;
   repoMeta?: RepoMeta | null;
   metaFromCache?: boolean;
   metaStale?: boolean;
@@ -341,7 +343,13 @@ export function IssueListPage({
           onLogout={onLogout}
           onOpenGuide={onOpenGuide}
         >
-          <RepoTabs owner={owner} repo={repo} active="issues" onNavigateUrl={onNavigateUrl} />
+          <RepoTabs
+            owner={owner}
+            repo={repo}
+            active="issues"
+            onNavigateUrl={onNavigateUrl}
+            onGoHome={onGoHome}
+          />
         </AppShell>
 
         <main className="relative z-10 w-full px-4 sm:px-6 py-6">
