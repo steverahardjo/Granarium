@@ -360,6 +360,7 @@ The original list below is kept for context. Status as of `5a86b84`:
 | 11 | Tests | ⬜ no test files; `bun test` is wired but unused |
 | 12 | Home dashboard (`/`) — greeting, stats, messages, recently opened | ✅ shipped — `pages/HomePage.tsx`, `GET /api/user`, `GET /api/user/notifications` |
 | 13 | Repo shortcuts from the IndexedDB cache | ✅ shipped — `lib/repoIndex.ts`, `components/repo/CachedRepos.tsx` |
+| 15 | Open in editor + viewer focus mode | ✅ shipped — `lib/editorLinks.ts`, `components/code/OpenInEditor.tsx`; deep links need a configured local repo root and the editor's URL handler |
 | 14 | UX review follow-ups (P1/P2) | 🟨 partial — see `docs/UX_REVIEW.md`; file deep links, PR conversation, commit metadata card, diff no-wrap still open |
 
 Original priorities:

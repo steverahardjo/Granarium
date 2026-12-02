@@ -129,14 +129,21 @@ populated for the signed-out path too, (e) clears IndexedDB and checks the empty
 - `pages/LandingPage.tsx` was removed — its presets survive as chips in the empty
   "Recently opened" state.
 
-## Phase 5 — Open a file in a local editor (planned, needs decisions)
+## Phase 5 — Open a file in a local editor (shipped)
 
-Add an "open externally" affordance to the file viewer toolbar: an expand/chevron control on the
-right plus editor logos (VS Code / the local agentic IDE / Neovim). Open questions: which URL
-schemes count as real (`vscode://file/<abs path>`, `idea://open?file=…`), what to do for Neovim
-(no registered protocol — clipboard command, or a small local helper endpoint), and whether the
-button needs a repository clone path the browser cannot know. Ship only schemes that actually
-work from a browser.
+Decisions taken with the operator: **browser deep links**, **file viewer toolbar only**, and a
+**configurable local repo root**.
+
+- `src/lib/editorLinks.ts` — `readRepoRoot` / `writeRepoRoot` (localStorage `granarium:local-repo-root`),
+  `resolveLocalPath(root, repo, path)`, `buildEditorUrl` (`vscode|cursor|zed` → `scheme://file/<abs>:<line>:<col>`),
+  `buildNvimCommand`, `buildRelativeReference`.
+- `src/components/code/OpenInEditor.tsx` — toolbar menu: root input (persisted), resolved path preview,
+  VS Code / Cursor / Zed deep links (disabled until a root is set), "Neovim command" (copy, no scheme
+  exists) and "copy owner/repo:path". Rendered through a portal and anchored to the viewer's right edge,
+  re-measured every frame because the repo page shifts while it loads.
+- `CodeViewer` also gained a focus-mode expand toggle; the expanded card is portalled to `document.body`
+  because `position: fixed` inside the animated page wrapper is contained by its transform.
+- `MarkdownViewer` gets the same menu (no expand toggle yet).
 
 ## Phase 4 — Deferred (tracked, not in this branch)
 

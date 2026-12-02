@@ -6,6 +6,7 @@ A read-only GitHub frontend with a premium dev-tool aesthetic. Browse repositori
 
 - **Code browser** — Syntax highlighting via Shiki, file tree with `@pierre/trees`
 - **File viewers** — Code, Markdown, images, audio, CSV/TSV tables, binary detection
+- **Open in editor / focus mode** — toolbar menu for deep links (`vscode://`, `cursor://`, `zed://`) using a local repo root you set once, a Neovim copy-command fallback, and an expand toggle for full-viewport reading
 - **Diff viewer** — Side-by-side diffs for commits and PRs with `@pierre/diffs`
 - **Pull requests** — Infinite scroll PR list with state tabs, slide-in comments panel
 - **Commit graph** — Interactive DAG visualization with React Flow, branch-colored nodes, zoom/pan
