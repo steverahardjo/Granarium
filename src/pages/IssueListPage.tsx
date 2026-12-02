@@ -1,3 +1,4 @@
+import { labelChipStyle } from "../lib/labelStyle";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { cachedFetch } from "../lib/cachedFetch";
 import {
@@ -84,9 +85,11 @@ function StateTabButton({
 /** One issues-table row: state marker, title + metadata, author, date, comments. */
 export function IssueRow({
   issue,
+  theme,
   onNavigate,
 }: {
   issue: IssueItem;
+  theme: "dark" | "light";
   onNavigate: () => void;
 }) {
   const priority = priorityField(issue.issue_field_values);
@@ -151,11 +154,7 @@ export function IssueRow({
                 <span
                   key={l.name}
                   className="px-1.5 py-[1px] rounded-full text-[9px] font-medium border"
-                  style={{
-                    color: `#${l.color}`,
-                    borderColor: `#${l.color}40`,
-                    background: `#${l.color}10`,
-                  }}
+                  style={labelChipStyle(l.color, theme)}
                 >
                   {l.name}
                 </span>
@@ -414,6 +413,7 @@ export function IssueListPage({
                         <IssueRow
                           key={issue.number}
                           issue={issue}
+                          theme={theme}
                           onNavigate={() => handleNavigateIssue(issue.number)}
                         />
                       ))}

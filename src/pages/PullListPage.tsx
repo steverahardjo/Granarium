@@ -15,6 +15,7 @@ import { ErrorBoundary, ApiErrorPage } from "../components/ui/ErrorPage";
 import { InlineError } from "../components/ui/InlineError";
 import { errorSummary } from "../lib/apiError";
 import { timeAgo } from "../lib/utils";
+import { labelChipStyle } from "../lib/labelStyle";
 
 interface PRItem {
   number: number;
@@ -275,10 +276,12 @@ function prStateLabel(pr: PRItem) {
 /** One pull-request table row, mirroring the issues table. */
 function PRRow({
   pr,
+  theme,
   onNavigate,
   onOpenComments,
 }: {
   pr: PRItem;
+  theme: "dark" | "light";
   onNavigate: () => void;
   onOpenComments: () => void;
 }) {
@@ -324,11 +327,7 @@ function PRRow({
                 <span
                   key={l.name}
                   className="px-1.5 py-[1px] rounded-full text-[9px] font-medium border"
-                  style={{
-                    color: `#${l.color}`,
-                    borderColor: `#${l.color}40`,
-                    background: `#${l.color}10`,
-                  }}
+                  style={labelChipStyle(l.color, theme)}
                 >
                   {l.name}
                 </span>
@@ -599,6 +598,7 @@ export function PullListPage({
                         <PRRow
                           key={pr.number}
                           pr={pr}
+                          theme={theme}
                           onNavigate={() => handleNavigatePR(pr.number)}
                           onOpenComments={() => setActiveComments(pr.number)}
                         />
