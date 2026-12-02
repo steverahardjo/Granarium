@@ -122,8 +122,12 @@ populated for the signed-out path too, (e) clears IndexedDB and checks the empty
   session token when present, else the server token; `viaSession` marks which one.
 - `GET /api/user/notifications?per_page=20` → unread feed mapped to internal routes
   (`kind: issue|pull|…`, `number`, `repoOwner`/`repoName`); read-only, nothing is marked read.
-- `pages/HomePage.tsx` renders: greeting ("Hi, {name} 👋"), bio, identity badge, rate-limit pill,
-  quick-open search, stat cards (repos / followers / following / cached here), **Messages**,
+- `pages/HomePage.tsx` renders inside `AppShell` — the same header as every repo page, so
+  theme, logout, the GitHub link, shortcuts and the rate-limit badge are reachable from the
+  dashboard too. The header hides its own search field here (`showSearch={false}`) because the
+  page's quick-open form is the intended search; the strip shows Home as the active
+  `HomeTab`. Below the header: greeting ("Hi, {name} 👋"), bio, identity badge, quick-open
+  search, stat cards (repos / followers / following / cached here), **Messages**,
   then the **Recently opened | Your repositories** tabs. The API repo list is fetched only when
   its tab is opened; `/api/user/repos` now falls back to the server token like every other route.
 - `pages/LandingPage.tsx` was removed — its presets survive as chips in the empty
