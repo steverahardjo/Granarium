@@ -262,6 +262,9 @@ export function CommitPage({
                     mode={appTheme}
                     theme={codeTheme}
                     onThemeChange={setCodeTheme}
+                    owner={owner}
+                    repo={repo}
+                    filePath={selectedFile}
                   />
                 )
               ) : contentLoading ? (

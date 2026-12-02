@@ -19,12 +19,19 @@ export function FileViewerRouter({
   codeTheme,
   onCodeThemeChange,
   appTheme,
+  owner,
+  repo,
+  filePath,
 }: {
   fileState: FileState;
   fileLoading: boolean;
   codeTheme: ThemeId;
   onCodeThemeChange: (theme: ThemeId) => void;
   appTheme: "dark" | "light";
+  owner?: string;
+  repo?: string;
+  /** Repo-relative path of the open file, for the "open in editor" link. */
+  filePath?: string | null;
 }) {
   const loadingFallback = <SkeletonCode lines={8} />;
 
@@ -50,6 +57,9 @@ export function FileViewerRouter({
             mode={appTheme}
             theme={codeTheme}
             onThemeChange={onCodeThemeChange}
+            owner={owner}
+            repo={repo}
+            filePath={filePath ?? undefined}
           />
         </Suspense>
       );
@@ -60,6 +70,9 @@ export function FileViewerRouter({
           <MarkdownViewer
             content={fileState.content}
             filename={fileState.filename}
+            owner={owner}
+            repo={repo}
+            filePath={filePath ?? undefined}
           />
         </Suspense>
       );

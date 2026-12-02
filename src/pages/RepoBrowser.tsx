@@ -61,7 +61,7 @@ export function RepoBrowser({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const railTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { codeTheme, setCodeTheme } = useCodeTheme(theme);
-  const { fileState, fileLoading, fileError, handleFileSelect, clearSelection, retryFile } = useFileSelection(owner, repo, branch);
+  const { selectedFile, fileState, fileLoading, fileError, handleFileSelect, clearSelection, retryFile } = useFileSelection(owner, repo, branch);
 
   useEffect(() => {
     handleFileSelect("README.md");
@@ -293,6 +293,9 @@ export function RepoBrowser({
                     codeTheme={codeTheme}
                     onCodeThemeChange={setCodeTheme}
                     appTheme={theme}
+                    owner={owner}
+                    repo={repo}
+                    filePath={selectedFile}
                   />
                 </ErrorBoundary>
               )}

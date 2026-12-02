@@ -20,4 +20,9 @@ export interface CodeViewerProps {
   mode: "dark" | "light";
   theme: ThemeId;
   onThemeChange: (theme: ThemeId) => void;
+  /** Repo identity, so the toolbar can build an "open in editor" link. */
+  owner?: string;
+  repo?: string;
+  /** Repo-relative path; falls back to `filename` when the caller has no path. */
+  filePath?: string;
 }

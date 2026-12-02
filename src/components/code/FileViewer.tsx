@@ -1,10 +1,12 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { File } from "@pierre/diffs/react";
 import { getFiletypeFromFileName } from "@pierre/diffs";
 import type { FileContents } from "@pierre/diffs";
-import { Code, Copy, Check } from "@phosphor-icons/react";
+import { Code, Copy, Check, ArrowsOutSimple, ArrowsInSimple } from "@phosphor-icons/react";
 import { useCopyToClipboard } from "./hooks/useCopyToClipboard";
 import { ViewerToolbar } from "./ViewerToolbar";
+import { OpenInEditor } from "./OpenInEditor";
 import { THEMES, type ThemeId, type CodeViewerProps } from "./types";
 import { getLanguageLabel, getLanguageColor, formatFileSize } from "./utils";
 
@@ -18,9 +20,23 @@ export function CodeViewer({
   mode,
   theme,
   onThemeChange,
+  owner,
+  repo,
+  filePath,
 }: CodeViewerProps) {
   const { copied, copy } = useCopyToClipboard();
   const [wrapEnabled, setWrapEnabled] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  // Escape leaves the focused (full-viewport) reading mode.
+  useEffect(() => {
+    if (!expanded) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpanded(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [expanded]);
 
   const detectedLang = useMemo(
     () => forcedLang ?? getFiletypeFromFileName(filename),
@@ -45,8 +61,17 @@ export function CodeViewer({
 
   const lineCount = content.split("\n").length;
 
-  return (
-    <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden relative">
+  const canOpenExternally = Boolean(owner && repo && (filePath || filename));
+
+  const card = (
+    <div
+      data-viewer-frame
+      className={
+        expanded
+          ? "fixed inset-0 z-50 flex flex-col bg-card"
+          : "rounded-xl bg-card ring-1 ring-border overflow-hidden relative"
+      }
+    >
       <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-secondary">
         <div className="flex items-center gap-2 text-xs text-muted-foreground/85 min-w-0">
           <Code weight="bold" className="w-3.5 h-3.5 shrink-0" />
@@ -66,7 +91,7 @@ export function CodeViewer({
             {lineCount} {lineCount === 1 ? "line" : "lines"}
           </span>
         </div>
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           <ViewerToolbar
             theme={theme}
             mode={mode}
@@ -74,9 +99,35 @@ export function CodeViewer({
             wrapEnabled={wrapEnabled}
             onWrapToggle={() => setWrapEnabled(!wrapEnabled)}
           />
+          {canOpenExternally && (
+            <OpenInEditor
+              owner={owner!}
+              repo={repo!}
+              filePath={filePath || filename}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-pressed={expanded}
+            className="rounded-md px-1.5 py-1 text-muted-foreground/60 hover:text-foreground/85 hover:bg-muted transition-colors duration-300"
+            title={expanded ? "Collapse (Esc)" : "Expand viewer"}
+          >
+            {expanded ? (
+              <ArrowsInSimple weight="bold" className="w-3.5 h-3.5" />
+            ) : (
+              <ArrowsOutSimple weight="bold" className="w-3.5 h-3.5" />
+            )}
+          </button>
         </div>
       </div>
-      <div className="overflow-x-auto overflow-y-auto max-h-[600px] min-w-0">
+      <div
+        className={
+          expanded
+            ? "flex-1 min-h-0 overflow-auto"
+            : "overflow-x-auto overflow-y-auto max-h-[600px] min-w-0"
+        }
+      >
         <File
           file={file}
           options={{
@@ -100,4 +151,8 @@ export function CodeViewer({
       </button>
     </div>
   );
+
+  // `position: fixed` inside the animated page wrapper is contained by its
+  // transform, so full-viewport mode has to leave that subtree entirely.
+  return expanded ? createPortal(card, document.body) : card;
 }
