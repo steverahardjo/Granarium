@@ -5,7 +5,7 @@
 
 /* ==========================================================================
    Granarium design tokens — Linear-derived system
-   Reference: docs/design_system.md · plan: docs/PLAN_LINEAR_DESIGN.md
+   UI conventions: CLAUDE.md · open refinements: docs/PLAN_LINEAR_DESIGN.md
    Light mode is signaled by a `.light` class on <html>; :root is dark-native.
    ========================================================================== */
 

@@ -29,6 +29,7 @@ There is no test suite yet (`bun test` is unused) — do not claim tests passed.
 | Issues / pulls | `src/pages/IssueListPage.tsx`, `PullListPage.tsx`, `IssuePage.tsx`, `PullRequestPage.tsx` |
 | Issue metadata (types, status, fields, hierarchy, deps, linked PRs) | `src/lib/issueMetadata.ts`, `src/components/issues/IssueMeta.tsx`, `GET /issues/:n/meta` |
 | Markdown | `src/components/markdown/*` |
+| Keyboard model + command deck | `src/lib/keyboard/{types,dispatcher,store,useAppCommands}.ts`, `src/components/keyboard/CommandDeck.tsx` |
 | Caching / API plumbing | `src/lib/cache.ts`, `cachedFetch.ts`, `useApi.ts`, `fetchBus.ts` |
 | Server + API proxy | `src/index.ts`, `src/lib/github/*` |
 
@@ -40,7 +41,13 @@ There is no test suite yet (`bun test` is unused) — do not claim tests passed.
   `text-muted-foreground/60..75`. No hard-coded hex colors except language swatches.
 - Motion: 300 ms, `ease-[cubic-bezier(0.32,0.72,0,1)]`; no JS animation libraries.
 - Repo-level navigation lives in `RepoTabs`; every repo page must render it from
-  `AppShell`'s children so Code / Pull Requests / Issues / Network are always reachable.
+  `AppShell`'s children so Home / Code / Pull Requests / Issues / Network are always reachable.
+  The dashboard renders inside `AppShell` too (with `showSearch={false}`, since its hero
+  quick-open is the search there).
+- Keyboard: `Esc` leaves insert mode or dismisses the top layer, `:` enters kakoune mode (pinned
+  toast, pointer locked by a transparent guard), `: ?` opens the deck, `q` leaves the mode.
+  A command is only ever listed in the deck if it is registered in `lib/keyboard` *and* has a
+  working handler — never document a key you have not bound.
 - Repo identity comes from `RepoHeader` (`variant="full"` under the code browser,
   `variant="compact"` above list pages). Both share `RepoMeta` and `CacheBadge`.
 - Lists use infinite scroll with an `IntersectionObserver` sentinel; keep the

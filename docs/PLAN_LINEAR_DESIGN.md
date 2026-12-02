@@ -1,8 +1,19 @@
 # Plan — Codebase-wide redesign on the Linear design system
 
-**Status:** proposal (not applied)
-**Source of truth:** [`linear-app` DESIGN.md](https://github.com/nexu-io/open-design/tree/main/design-systems/linear-app) (Open Design, 9-section schema) — mirrored summary in §2 below.
-**Scope:** every rendered surface in `src/` — 55 `.tsx` + 37 `.ts` files, 8 111 lines of TSX, 11 683 lines of TS+TSX total.
+**Status:** partially applied — P0 (tokens) and P5 (light parity) shipped; P1–P4 and P6 remain.
+**Source of truth for what exists now:** `styles/globals.css` (tokens), `CLAUDE.md` (UI conventions).
+**Source of truth for the target:** [`linear-app` DESIGN.md](https://github.com/nexu-io/open-design/tree/main/design-systems/linear-app) (Open Design, 9-section schema) — mirrored summary in §2 below.
+**Scope:** every rendered surface in `src/`.
+
+> **State check (2026-12-02).** The palette and light theme in §2 are live: `:root` is the Linear
+> dark ladder (`#08090a` / `#0f1011` / `#191a1b` / `#28282c`), `.light` mirrors it, fonts are Inter +
+> JetBrains Mono, and the accent is indigo (`--brand #5e6ad2`, `--accent-foreground #b3b4ff`). So the
+> "today" column in §1 below describes the *pre-token* app and must not be read as current.
+> Still open: the type scale and the 94 remaining `text-[Npx]` sizes (P1), surface/blur discipline
+> (P2 — 16 `backdrop-blur` hits, mesh gradient still in `src/index.css`), the primitive sweep (P3),
+> a Shiki theme matching the tokens (P4-2 — still `github-dark-default`), and `docs/design_system.md`
+> plus `scripts/design-lint.ts` (P6). `ShortcutOverlay.tsx` no longer exists: the keyboard guide is
+> now `components/keyboard/CommandDeck.tsx` (see `docs/PLAN_KEYBOARD.md`).
 
 ---
 
@@ -109,7 +120,7 @@ Each phase is independently shippable and verifiable. Phases 0–2 are the codeb
 | `ui/card.tsx` | Map to `<Panel>`: `bg-surface` + hairline ring, r12, no `shadow-sm`; title 20/590/−0.24, description 15/400 `text-muted`. |
 | `ui/input.tsx`, `ui/select.tsx`, `ui/textarea` | `bg-white/[0.02]`, `1px solid rgba(255,255,255,0.08)`, r6, padding `12px 14px`, focus = multi-layer shadow; remove `dark:` variant scaffolding (we are dark-first, `:root` *is* dark). |
 | `ui/ErrorPage.tsx`, `ui/InlineError.tsx` | Status colors from the palette (`danger`/`warning`/`success`), remove `text-red-400` ×15 / `text-amber-400` ×7 literals. |
-| `ui/RateLimitBadge.tsx`, `CacheBadge.tsx`, `LoadingBar.tsx`, `ThemeToggle.tsx`, `ShortcutOverlay.tsx` | Retype to micro/tiny + 510; overlay → `bg-black/85`, dialog shadow stack, r12. |
+| `ui/RateLimitBadge.tsx`, `CacheBadge.tsx`, `LoadingBar.tsx`, `ThemeToggle.tsx`, `keyboard/CommandDeck.tsx` | Retype to micro/tiny + 510; overlay → `bg-black/85`, dialog shadow stack, r12. |
 | `layout/AppShell.tsx` | Sticky opaque panel header, 13 px/510 links, `text-muted` → hover `text-primary`, hairline bottom border, search as command-palette-style trigger. |
 | `pr/PRHeader.tsx`, `repo/RepoHeader.tsx`, `repo/BranchTagSelector.tsx`, `code/ViewerToolbar.tsx`, `commits/CommitList.tsx`, `pr/PullFileTree.tsx` | Pill/badge unification, list-row hover = `surface-hover`, remove remaining fractional alphas, 4-6 px radii on inline chips. |
 | `pages/*` (11 files) | Section spacing on the 8 px grid, page headers on `panel`, card shells → `<Panel>`, remove the last 3 `text-[9px]` micro-labels. |
@@ -126,7 +137,7 @@ Derive `.light` overlays for the new vars, verify the 4 text tiers on `#f7f8f8`,
 
 ### P6 — Documentation & guards (1 commit)
 1. `docs/design_system.md` — the constraint list from §2, mirrors Linear's DESIGN.md structure so future work reads one file.
-2. Update `README.md` §Design and `docs/HANDOVER.md` status banner.
+2. Update `README.md` §Design and `docs/HANDOVER.md` §7.1 (both already moved to the shipped tokens).
 3. Add `scripts/design-lint.ts` (`bun run lint:design`) failing on: hex literals, `text-[`N`px]`, `font-bold|font-extrabold`, `backdrop-blur` outside allowlist, `bg-(white|black)/`, `transition-all`, `rounded-[`. Wire into `package.json`.
 4. Delete dead primitives found during the sweep (`ui/select.tsx` lucide usage, `src/APITester.tsx`) if still unused — this also closes HANDOVER item #5.
 

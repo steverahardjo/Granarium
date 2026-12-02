@@ -93,7 +93,7 @@ per `repo_meta` fetch, keyed `"/api/github/<owner>/<repo>"`, each with `data`, `
    and a `stale` marker reusing `CacheBadge` semantics (`cached`/`stale` wording is already in
    `caching_work.md`). Rows are real `<button>`s, `aria-label` includes the full name, keyboard
    focus ring on `focus-visible`.
-4. `src/pages/LandingPage.tsx` — under the search field, a two-item tab strip
+4. ~~`src/pages/LandingPage.tsx`~~ → `src/pages/HomePage.tsx` (the landing page was removed, see Phase 3.5) — a two-item tab strip
    **Repos** / **Presets** (`role="tablist"`, `aria-selected`, arrow-key support is not required but
    Tab order must be sane). *Repos* shows the cached list; empty state points at the search box.
    Presets keep the existing three entries. The old collapsed "Quick open" disclosure is removed —
@@ -101,7 +101,7 @@ per `repo_meta` fetch, keyed `"/api/github/<owner>/<repo>"`, each with `data`, `
 5. `src/pages/HomePage.tsx` — same strip above the API repo list: **Recently opened** (cached,
    client-side, instant) / **Your repositories** (the existing `user_repos` fetch). Default tab:
    Recently opened when non-empty, else Your repositories.
-6. `src/App.tsx` — pass `onNavigateRepo` into `LandingPage` (it currently only gets input/search),
+6. `src/App.tsx` — pass `onNavigateRepo` into the home page (it currently only gets input/search),
    so a cached row can open a repo without going through the form.
 7. `README.md` + `docs/caching_work.md` — document the repo index (a derived read of the
    `responses` store, not a new cache category) and note that it survives TTL expiry.

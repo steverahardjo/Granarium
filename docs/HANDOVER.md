@@ -21,7 +21,7 @@
 
 ## 1. What Is This
 
-Granarium is a read-only GitHub frontend — a hyper-performant, stylish alternative to browsing repos on github.com. It consumes the GitHub REST API, renders repos/files/commits/diffs with server-proxied API calls and a Pierre Computer Company–inspired design language.
+Granarium is a read-only GitHub frontend — a hyper-performant, stylish alternative to browsing repos on github.com. It consumes the GitHub REST API, renders repos/files/commits/diffs with server-proxied API calls, and follows a Linear-derived design-token system (`styles/globals.css`).
 
 **No backend. No database.** Pure Bun + React + GitHub API.
 
@@ -99,15 +99,18 @@ granarium/
 │       ├── useApi.ts                # Generic fetch hook (loading, error, refetch)
 │       └── utils.ts                 # cn() helper (clsx + tailwind-merge)
 ├── styles/
-│   └── globals.css                  # Tailwind v4 + Ethereal Glass tokens + Shiki overrides
+│   └── globals.css                  # Tailwind v4 + Linear-derived tokens + Shiki overrides
 ├── build.ts                         # Bun build script (HTML entrypoints + tailwind plugin)
 ├── package.json
 ├── tsconfig.json
 ├── bunfig.toml                      # serve.static plugins + BUN_PUBLIC_* env
 ├── .env.example                     # GITHUB_TOKEN template
-├── PLAN.md                          # Full architecture plan (535 lines)
-└── README.md                        # Project overview (138 lines)
+└── README.md                        # Project overview
 ```
+
+_The tree above is the July snapshot: since then `lib/keyboard/`, `components/keyboard/`,
+`components/home/`, `lib/repoIndex.ts` and the `docs/` plans were added, and `docs/PLAN.md`
+was deleted (it described a TanStack Start stack the app never used)._
 
 ---
 
@@ -236,22 +239,21 @@ browser, both lists, issue detail, and the network graph.
 
 | Token | Value | Usage |
 |---|---|---|
-| `--background` | `#050505` | Page background — OLED black |
-| `--foreground` | `#fafafa` | Primary text |
-| `--card` | `#0a0a0a` | Card surfaces and inner cores |
-| `--popover` | `#0a0a0a` | Dropdown/popover backgrounds |
-| `--primary` | `#fafafa` | Primary button/CTA text |
-| `--primary-foreground` | `#0a0a0a` | Primary button/CTA background |
-| `--secondary` | `#141414` | Subtle surface — outer shells, input backgrounds |
-| `--muted` | `#111111` | Hover states, interactive surfaces — darker than secondary |
-| `--muted-foreground` | `rgba(255,255,255,0.45)` | Secondary text, labels |
-| `--accent` | `rgba(139,92,246,0.15)` | Accent tinted surfaces (purple) |
-| `--accent-foreground` | `rgba(139,92,246,0.6)` | Accent text |
-| `--border` | `rgba(255,255,255,0.06)` | Hairline borders, card rings |
-| `--input` | `rgba(255,255,255,0.08)` | Input field borders, stronger rings |
-| `--ring` | `rgba(255,255,255,0.12)` | Focus rings |
-| `--destructive` | `rgba(255,100,80,0.7)` | Error text / destructive actions |
-| `--radius` | `0.625rem` | Base border radius |
+| `--background` | `#08090a` | Page canvas |
+| `--panel` | `#0f1011` | Sticky headers, sidebar |
+| `--card` | `#191a1b` | Cards, popovers, code shells |
+| `--secondary` | `#28282c` | Hover / pressed on a surface |
+| `--foreground` | `#f7f8f8` | Primary text |
+| `--text-body` / `--text-muted` / `--text-faint` | `#d0d6e0` / `#8a8f98` / `#62666d` | Text tiers |
+| `--muted-foreground` | `#8a8f98` | Secondary text, labels |
+| `--brand` | `#5e6ad2` | Indigo brand mark |
+| `--accent` | `rgba(113,112,255,0.14)` | Accent tinted surfaces |
+| `--accent-foreground` | `#b3b4ff` | Accent text |
+| `--accent-hover` | `#828fff` | Accent solid (deck, active pills) |
+| `--border` / `--border-strong` | `rgba(255,255,255,0.05)` / `0.08` | Hairlines |
+| `--input` / `--ring` | `rgba(255,255,255,0.08)` / `0.16` | Field borders, focus rings |
+| `--destructive` / `--success` / `--warning` | `#e5484f` / `#27a644` / `#f59e0b` | Status |
+| `--radius` | `6px` | Base radius (legacy reads only) |
 
 **Surface hierarchy (darkest → lightest):** `background` → `card`/`popover` → `muted` → `secondary`
 
@@ -259,24 +261,21 @@ browser, both lists, issue detail, and the network graph.
 
 | Token | Value | Usage |
 |---|---|---|
-| `--background` | `#fcfcfc` | Page background — very slightly off-white |
-| `--foreground` | `#09090b` | Primary text — near-black, slightly cool |
-| `--card` | `#ffffff` | Card surfaces — pure white, pops off background |
-| `--popover` | `#ffffff` | Dropdown/popover backgrounds |
-| `--primary` | `#09090b` | Primary button/CTA text |
-| `--primary-foreground` | `#fcfcfc` | Primary button/CTA background |
-| `--secondary` | `#f5f4f6` | Subtle surface — warm gray with violet undertone |
-| `--muted` | `#eeeef0` | Hover states, interactive surfaces — perceptibly darker than secondary |
-| `--muted-foreground` | `rgba(0,0,0,0.5)` | Secondary text, labels |
-| `--accent` | `rgba(120,80,240,0.08)` | Accent tinted surfaces (purple) |
-| `--accent-foreground` | `rgba(120,80,240,0.6)` | Accent text |
-| `--border` | `rgba(0,0,0,0.06)` | Hairline borders, card rings |
-| `--input` | `rgba(0,0,0,0.1)` | Input field borders, stronger rings |
-| `--ring` | `rgba(0,0,0,0.12)` | Focus rings |
-| `--destructive` | `rgba(255,100,80,0.9)` | Error text / destructive actions |
-| `--radius` | `0.625rem` | Base border radius |
+| `--background` | `#f7f8f8` | Page canvas |
+| `--panel` / `--card` | `#ffffff` | Panels, cards |
+| `--secondary` / `--muted` | `#f3f4f5` | Subtle surfaces, hovers |
+| `--foreground` | `#09090b` | Primary text |
+| `--text-body` / `--text-muted` / `--text-faint` | `#2f3338` / `#52565e` / `#6b7075` | Text tiers |
+| `--muted-foreground` | `#52565e` | Secondary text, labels |
+| `--brand` | `#4f5ac4` | Indigo brand mark |
+| `--accent` | `rgba(79,90,196,0.09)` | Accent tinted surfaces |
+| `--accent-foreground` | `#4f5ac4` | Accent text |
+| `--accent-hover` | `#5b5bd6` | Accent solid |
+| `--border` / `--border-strong` | `rgba(0,0,0,0.08)` / `0.12` | Hairlines |
+| `--input` / `--ring` | `rgba(0,0,0,0.12)` / `0.16` | Field borders, focus rings |
+| `--destructive` / `--success` / `--warning` | `#d93d3d` / `#1f8f3a` / `#b7791f` | Status |
 
-**Surface hierarchy (lightest → darkest):** `card`/`popover` → `background` → `secondary` → `muted`
+**Surface hierarchy (lightest → darkest):** `card`/`panel` → `background` → `secondary` → `muted`
 
 #### Tailwind Mapping (`@theme inline`)
 
@@ -363,10 +362,12 @@ The original list below is kept for context. Status as of `5a86b84`:
 | 13 | Repo shortcuts from the IndexedDB cache | ✅ shipped — `lib/repoIndex.ts`, `components/repo/CachedRepos.tsx` |
 | 15 | Open in editor + viewer focus mode | ✅ shipped — `lib/editorLinks.ts`, `components/code/OpenInEditor.tsx`; deep links need a configured local repo root and the editor's URL handler |
 | 14 | UX review follow-ups (P1/P2) | 🟨 partial — see `docs/UX_REVIEW.md`; file deep links, PR conversation, commit metadata card, diff no-wrap still open |
+| 16 | Keyboard model + command deck (`:` mode, `: ?` guide, `g` sequences, `/` search) | ✅ shipped — `lib/keyboard/*`, `components/keyboard/CommandDeck.tsx`, `docs/PLAN_KEYBOARD.md`; roving-list and viewer keys are phases 2–3 |
+| 17 | Home quick-open autocomplete over cached + own repos | ✅ shipped — `components/home/QuickOpen.tsx` |
 
 Original priorities:
 
-1. **Wire `@pierre/diffs`** — render commit/PR diffs in `components/diff/DiffViewer.tsx`
+1. **Wire `@pierre/diffs`** — render commit/PR diffs in `components/code/DiffFileViewer.tsx`
 2. **Markdown renderer** — README, issue bodies, PR descriptions, comments
 3. **Issues/PRs UI** — infinite-scroll lists + detail views (API endpoints are ready)
 4. **Error boundaries** — wrap the tree, code viewer, and commit list in error boundaries
