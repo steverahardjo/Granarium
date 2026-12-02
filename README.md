@@ -11,8 +11,9 @@ A read-only GitHub frontend with a premium dev-tool aesthetic. Browse repositori
 - **Pull requests** — Infinite scroll PR list with state tabs, slide-in comments panel
 - **Commit graph** — Interactive DAG visualization with React Flow, branch-colored nodes, zoom/pan
 - **Branch/tag selector** — Switch branches, browse refs
-- **Dark/light theme** — OLED black default, glass-morphism panels, purple/emerald accents
-- **Home dashboard** — greeting, GitHub stats, unread messages, and a one-click list of every repo this browser has already opened (read straight from the IndexedDB cache)
+- **Keyboard model** — `Esc` leaves insert, `:` enters kakoune mode (pinned toast, pointer locked), `: ?` opens a translucent command deck listing only the keys that actually work on the current page, `g h/c/p/i/n` navigates, `/` focuses search
+- **Dark/light theme** — OLED-black default, elevation by luminance step, indigo accent (`--brand` `#5e6ad2`)
+- **Home dashboard** — greeting, GitHub stats, unread messages, and a one-click list of every repo this browser has already opened (read straight from the IndexedDB cache), with quick-open autocomplete over cached + own repos
 - **Caching** — IndexedDB with TTL-based expiry per category
 - **Failure handling** — a failed request replaces the skeleton with one classified error page (offline / unreachable / rate limit / auth / server) and auto-retries on reconnect
 - **GitHub OAuth** — Optional login for higher rate limits
@@ -21,7 +22,7 @@ A read-only GitHub frontend with a premium dev-tool aesthetic. Browse repositori
 
 | Layer | Technology |
 |-------|------------|
-| Runtime | Bun 1.3 |
+| Runtime | Bun 1.4.5 (pinned in `devDependencies`) |
 | UI | React 19, Tailwind CSS v4 |
 | Syntax highlighting | Shiki |
 | File tree | `@pierre/trees` |
@@ -69,6 +70,8 @@ bun run start
 | `/owner/repo` | Repo browser (Code tab) |
 | `/owner/repo/pulls` | Pull request list |
 | `/owner/repo/pull/N` | Single pull request |
+| `/owner/repo/issues` | Issue list |
+| `/owner/repo/issues/N` | Single issue |
 | `/owner/repo/commit/SHA` | Commit detail with diff |
 | `/owner/repo/network` | Commit network graph |
 
@@ -92,13 +95,17 @@ bun run start
 |-----|----------|
 | `docs/error_handling.md` | Failure taxonomy, error pages, retry rules, server contract |
 | `docs/caching_work.md` | Data inventory, IndexedDB schema, TTLs, rate-limit adaptation |
+| `docs/PLAN_KEYBOARD.md` | Keyboard model, key map, command deck, later phases |
+| `docs/PLAN_UX_FIXES.md` | UX review plan and its status table |
 | `docs/HANDOVER.md` | Project snapshot + onboarding (dated; see the status banner) |
-| `docs/PLAN.md`, `docs/PLAN_SEARCH.md` | Original architecture plans |
 
 ## Design
 
-- Background: OLED black `#050505`
-- Accents: purple `#8b5cf6`, emerald `#10b981`
-- Typography: DM Sans (sans) + JetBrains Mono (mono)
-- Panels: glass-morphism with low-opacity borders
-- Font scale: 13px–40px across xs–4xl
+Tokens live in `styles/globals.css` (Linear-derived; `:root` is dark-native, `.light` opts in).
+UI conventions — surfaces, motion, icons — are in `CLAUDE.md`.
+
+- Canvas `#08090a`, surfaces `#191a1b`, hover `#28282c`; light mode `#f7f8f8` / `#ffffff`
+- Accent: indigo `--brand #5e6ad2`, `--accent-foreground #b3b4ff` (light: `#4f5ac4`)
+- Typography: Inter (sans) + JetBrains Mono (mono)
+- Elevation by luminance step plus a hairline ring; blur is reserved for sticky headers, toasts and the command deck
+- Motion: 300 ms `cubic-bezier(0.32,0.72,0,1)`
