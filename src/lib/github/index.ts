@@ -7,3 +7,4 @@ export * from "./pulls";
 export * from "./branches";
 export * from "./rateLimit";
 export * from "./graphql";
+export * from "./user";

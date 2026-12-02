@@ -26,6 +26,8 @@ import {
   getBranchesAndTags,
   createOctokit,
   getRateLimitSnapshot,
+  getUserProfile,
+  getNotifications,
 } from "./lib/github";
 import {
   getAuthRedirectUrl,
@@ -182,8 +184,9 @@ const server = serve({
 
     "/api/user/repos": {
       async GET(req) {
+        // Same rule as the rest of the app: a session token wins, and guest mode
+        // falls back to the server token (see docs/error_handling.md).
         const token = getAuthToken(req);
-        if (!token) return apiError("Not authenticated", 401);
         try {
           const url = new URL(req.url);
           const page = intParam(url.searchParams.get("page"), 1);
@@ -211,6 +214,37 @@ const server = serve({
             owner: { login: r.owner.login, avatar_url: r.owner.avatar_url },
           }));
           return Response.json({ repos, hasNext, page });
+        } catch (e: any) {
+          return apiError(e.message, e.status ?? 500);
+        }
+      },
+    },
+
+    "/api/user": {
+      async GET(req) {
+        try {
+          const token = getAuthToken(req);
+          const profile = await getUserProfile(token);
+          return Response.json({
+            user: profile,
+            // Guest mode is documented as "use the server token"; the client
+            // surfaces which identity the numbers belong to.
+            viaSession: Boolean(token),
+          });
+        } catch (e: any) {
+          return apiError(e.message, e.status ?? 500);
+        }
+      },
+    },
+
+    "/api/user/notifications": {
+      async GET(req) {
+        try {
+          const token = getAuthToken(req);
+          const url = new URL(req.url);
+          const perPage = intParam(url.searchParams.get("per_page"), 20);
+          const notifications = await getNotifications(token, perPage);
+          return Response.json({ notifications, viaSession: Boolean(token) });
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
         }

@@ -16,7 +16,9 @@ export type CacheCategory =
   | "pulls"
   | "branches"
   | "refs"
-  | "user_repos";
+  | "user_repos"
+  | "user_profile"
+  | "notifications";
 
 interface TTLConfig {
   authenticated: number;
@@ -35,6 +37,8 @@ const TTL: Record<CacheCategory, TTLConfig> = {
   branches:      { authenticated: 2 * 60_000,  unauthenticated: 10 * 60_000 },
   refs:          { authenticated: 2 * 60_000,  unauthenticated: 10 * 60_000 },
   user_repos:    { authenticated: 2 * 60_000,  unauthenticated: 0 },
+  user_profile:  { authenticated: 2 * 60_000,  unauthenticated: 5 * 60_000 },
+  notifications: { authenticated: 1 * 60_000,  unauthenticated: 2 * 60_000 },
 };
 
 export function getCacheTTL(category: CacheCategory): number {
