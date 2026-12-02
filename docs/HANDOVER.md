@@ -195,10 +195,11 @@ the two-layer split in a sidebar (`Planning`/`People`/`Hierarchy`/`Dependencies`
 `Development`/`Details`). Iterations are a Projects-only field and would arrive as a
 custom issue field; nothing is hard-coded to a project board.
 
-**RepoTabs** (`components/layout/RepoTabs.tsx`) — The Code / Pull Requests / Issues /
-Network nav. Every repo page renders it inside `AppShell`'s children and marks itself
-active, so the tabs are available from the code browser, both lists, issue detail, and
-the network graph.
+**RepoTabs** (`components/layout/RepoTabs.tsx`) — The Home / Code / Pull Requests /
+Issues / Network nav. Home leads out of the repository to the dashboard, so leaving a
+repo never depends on a page-level back button. Every repo page renders it inside
+`AppShell`'s children and marks itself active, so the tabs are available from the code
+browser, both lists, issue detail, and the network graph.
 
 **BranchTagSelector** — Dropdown with:
 - Fetches both branches and tags from `/api/github/:owner/:repo/refs`
