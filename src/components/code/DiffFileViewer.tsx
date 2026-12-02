@@ -26,6 +26,9 @@ interface DiffFileViewerProps {
   wrapEnabled?: boolean;
   onWrapToggle?: () => void;
   splitEnabled?: boolean;
+  onSplitToggle?: () => void;
+  /** Stretch the box to its parent's height instead of capping the diff. */
+  fill?: boolean;
   onDiffScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
   onDiffWheel?: (e: React.WheelEvent<HTMLDivElement>) => void;
 }
@@ -41,6 +44,8 @@ export function DiffFileViewer({
   wrapEnabled: externalWrapEnabled,
   onWrapToggle: externalOnWrapToggle,
   splitEnabled: externalSplitEnabled,
+  onSplitToggle: externalOnSplitToggle,
+  fill = false,
   onDiffScroll,
   onDiffWheel,
 }: DiffFileViewerProps) {
@@ -72,7 +77,11 @@ export function DiffFileViewer({
   const annotations = useMemo(() => getLineAnnotations(), [getLineAnnotations]);
 
   return (
-    <div className="rounded-xl bg-card ring-1 ring-border overflow-hidden">
+    <div
+      className={`rounded-xl bg-card ring-1 ring-border overflow-hidden ${
+        fill ? "flex h-full flex-col" : ""
+      }`}
+    >
       <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-secondary">
         <div className="flex items-center gap-2 text-xs text-muted-foreground/85 min-w-0">
           <Code weight="bold" className="w-3.5 h-3.5 shrink-0" />
@@ -80,17 +89,19 @@ export function DiffFileViewer({
         </div>
         {isPatchMode ? (
           <div className="flex items-center shrink-0">
-            {toggleWrap && (
-              <button
-                onClick={toggleWrap}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
-                  wrapEnabled ? "text-accent bg-accent/10" : "text-muted-foreground/50 hover:text-muted-foreground"
-                }`}
-                title={wrapEnabled ? "Disable wrap" : "Enable wrap"}
-              >
-                Wrap
-              </button>
-            )}
+            {/* Patch diffs are opened by the PR page, whose header used to own
+                the theme/split/wrap controls. Keep them attached to the diff
+                box instead of a page-level toolbar. */}
+            <ViewerToolbar
+              theme={theme}
+              mode={mode}
+              onThemeChange={onThemeChange}
+              wrapEnabled={wrapEnabled}
+              onWrapToggle={toggleWrap ?? (() => {})}
+              showSplitToggle={!!externalOnSplitToggle}
+              splitEnabled={diffStyle === "split"}
+              onSplitToggle={externalOnSplitToggle}
+            />
           </div>
         ) : (
           <div className="flex items-center shrink-0">
@@ -109,8 +120,8 @@ export function DiffFileViewer({
       </div>
 
       <div
-        className="overflow-x-auto overflow-y-auto min-w-0"
-        style={{ maxHeight: "70vh" }}
+        className={`overflow-x-auto overflow-y-auto min-w-0 ${fill ? "flex-1 min-h-0" : ""}`}
+        style={fill ? undefined : { maxHeight: "70vh" }}
         onScroll={onDiffScroll}
         onWheel={onDiffWheel}
       >

@@ -11,7 +11,6 @@ import {
 import { PRHeader } from "../components/pr/PRHeader";
 import { PullFileTree } from "../components/pr/PullFileTree";
 import { DiffFileViewer } from "../components/code/DiffFileViewer";
-import { ViewerToolbar } from "../components/code/ViewerToolbar";
 import type { PullFile, PullData, PullFilesPage } from "../components/pr/types";
 import { ErrorBoundary, ApiErrorPage } from "../components/ui/ErrorPage";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
@@ -244,20 +243,6 @@ export function PullRequestPage({
             </button>
             <div className="h-4 w-px bg-border shrink-0" />
 
-            <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors shrink-0"
-              title={sidebarOpen ? "Hide file tree" : "Show file tree"}
-            >
-              {sidebarOpen ? (
-                <CaretLeft weight="bold" className="w-3.5 h-3.5" />
-              ) : (
-                <CaretRight weight="bold" className="w-3.5 h-3.5" />
-              )}
-              <span className="hidden sm:inline">{sidebarOpen ? "Hide tree" : "Show tree"}</span>
-            </button>
-
-            <div className="h-4 w-px bg-border shrink-0" />
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <GitPullRequest
                 weight="bold"
@@ -280,17 +265,6 @@ export function PullRequestPage({
                 {formatElapsed(elapsed)}
               </span>
             )}
-
-            <ViewerToolbar
-              theme={codeTheme}
-              mode={appTheme}
-              onThemeChange={setCodeTheme}
-              wrapEnabled={wrapEnabled}
-              onWrapToggle={() => setWrapEnabled(!wrapEnabled)}
-              showSplitToggle
-              splitEnabled={splitMode}
-              onSplitToggle={() => setSplitMode(!splitMode)}
-            />
 
             <div className="h-4 w-px bg-border shrink-0" />
             <ThemeToggle
@@ -355,15 +329,30 @@ export function PullRequestPage({
             </aside>
 
             <div className="flex-1 flex flex-col min-w-0 min-h-0">
-              <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md px-4 sm:px-8 py-3 border-b border-border/40 flex items-center justify-between shrink-0">
-                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-[0.08em]">
-                  Files changed
-                  {pr && (
-                    <span className="ml-2 text-muted-foreground/60 font-mono text-xs normal-case tracking-normal">
-                      {pr.changed_files} files · +{pr.additions?.toLocaleString()} −{pr.deletions?.toLocaleString()}
-                    </span>
-                  )}
-                </h2>
+              <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md px-4 sm:px-8 py-3 border-b border-border/40 flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <button
+                    onClick={() => setSidebarOpen(!sidebarOpen)}
+                    className="p-1 rounded text-muted-foreground/55 hover:text-muted-foreground hover:bg-muted transition-colors shrink-0"
+                    title={sidebarOpen ? "Hide file tree" : "Show file tree"}
+                    aria-label={sidebarOpen ? "Hide file tree" : "Show file tree"}
+                    aria-expanded={sidebarOpen}
+                  >
+                    {sidebarOpen ? (
+                      <CaretLeft weight="bold" className="w-3.5 h-3.5" />
+                    ) : (
+                      <CaretRight weight="bold" className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                  <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-[0.08em] truncate">
+                    Files changed
+                    {pr && (
+                      <span className="ml-2 text-muted-foreground/60 font-mono text-xs normal-case tracking-normal">
+                        {pr.changed_files} files · +{pr.additions?.toLocaleString()} −{pr.deletions?.toLocaleString()}
+                      </span>
+                    )}
+                  </h2>
+                </div>
 
                 <div className="flex items-center gap-1">
                   <button
@@ -392,8 +381,11 @@ export function PullRequestPage({
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto bg-background">
-                <div className="px-4 sm:px-8 py-6 space-y-6">
+              {/* The PR summary stays pinned: the diff below owns the rest of
+                  the pane and scrolls internally, so the code box always reaches
+                  the bottom edge even when the patch is only a few lines. */}
+              {(filesPartialError || pr || isLoading) && (
+                <div className="shrink-0 px-4 sm:px-8 pt-5 space-y-4">
                   {filesPartialError && (
                     <div className="rounded-xl bg-card ring-1 ring-border px-4 py-3 flex items-center justify-between gap-4">
                       <p className="text-xs text-muted-foreground/70">
@@ -418,47 +410,49 @@ export function PullRequestPage({
                       <div className="h-3 bg-secondary rounded w-1/2" />
                     </div>
                   ) : null}
-
-                  {isLoading && <SkeletonCode lines={12} />}
-
-                  {!isLoading && files.length === 0 && filesComplete && (
-                    <div className="rounded-xl bg-card ring-1 ring-border p-8 text-center text-muted-foreground/60 text-sm">
-                      No files to display
-                    </div>
-                  )}
-
-                  {!isLoading && activeFileData && activeFileData.patch && (
-                    <div className="min-h-0">
-                      <DiffFileViewer
-                        key={activeFileData.filename}
-                        patch={activeFileData.patch}
-                        filename={activeFileData.filename}
-                        mode={appTheme}
-                        theme={codeTheme}
-                        onThemeChange={setCodeTheme}
-                        wrapEnabled={wrapEnabled}
-                        onWrapToggle={() => setWrapEnabled(!wrapEnabled)}
-                        splitEnabled={splitMode}
-                        onDiffScroll={handleDiffScroll}
-                        onDiffWheel={handleDiffWheel}
-                      />
-                    </div>
-                  )}
-
-                  {!isLoading && activeFileData && !activeFileData.patch && (
-                    <div className="rounded-xl bg-card ring-1 ring-border p-6 text-center text-muted-foreground/50 text-xs">
-                      {activeFileData.status === "removed"
-                        ? "File removed — no diff available"
-                        : "Binary file — diff unavailable"}
-                    </div>
-                  )}
-
-                  {!isLoading && !activeFileData && files.length > 0 && (
-                    <div className="rounded-xl bg-card ring-1 ring-border p-8 flex items-center justify-center">
-                      <p className="text-muted-foreground/50 text-sm">Select a file from the tree</p>
-                    </div>
-                  )}
                 </div>
+              )}
+
+              <div className="flex-1 min-h-0 flex flex-col px-4 sm:px-8 py-4">
+                {isLoading && <SkeletonCode lines={12} />}
+
+                {!isLoading && files.length === 0 && filesComplete && (
+                  <div className="rounded-xl bg-card ring-1 ring-border p-8 text-center text-muted-foreground/60 text-sm">
+                    No files to display
+                  </div>
+                )}
+
+                {!isLoading && activeFileData && activeFileData.patch && (
+                  <DiffFileViewer
+                    key={activeFileData.filename}
+                    patch={activeFileData.patch}
+                    filename={activeFileData.filename}
+                    mode={appTheme}
+                    theme={codeTheme}
+                    onThemeChange={setCodeTheme}
+                    wrapEnabled={wrapEnabled}
+                    onWrapToggle={() => setWrapEnabled(!wrapEnabled)}
+                    splitEnabled={splitMode}
+                    onSplitToggle={() => setSplitMode(!splitMode)}
+                    fill
+                    onDiffScroll={handleDiffScroll}
+                    onDiffWheel={handleDiffWheel}
+                  />
+                )}
+
+                {!isLoading && activeFileData && !activeFileData.patch && (
+                  <div className="rounded-xl bg-card ring-1 ring-border p-6 text-center text-muted-foreground/50 text-xs">
+                    {activeFileData.status === "removed"
+                      ? "File removed — no diff available"
+                      : "Binary file — diff unavailable"}
+                  </div>
+                )}
+
+                {!isLoading && !activeFileData && files.length > 0 && (
+                  <div className="flex-1 min-h-[240px] rounded-xl bg-card ring-1 ring-border flex items-center justify-center">
+                    <p className="text-muted-foreground/50 text-sm">Select a file from the tree</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
