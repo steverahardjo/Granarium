@@ -9,8 +9,6 @@ import {
   GitCommit,
   GitPullRequest,
   Lock,
-  MagnifyingGlass,
-  CaretRight,
   Star,
   Tag,
   Users,
@@ -22,6 +20,7 @@ import { Skeleton } from "../components/ui/Skeleton";
 import { InlineError } from "../components/ui/InlineError";
 import { TabStrip } from "../components/ui/TabStrip";
 import { CachedRepos } from "../components/repo/CachedRepos";
+import { QuickOpen, type QuickOpenEntry } from "../components/home/QuickOpen";
 import { AppShell } from "../components/layout/AppShell";
 import { HomeTab } from "../components/layout/RepoTabs";
 import { useCachedRepos } from "../lib/hooks/useCachedRepos";
@@ -121,6 +120,9 @@ export function HomePage({
   const [reposError, setReposError] = useState<string | null>(null);
   const [reposAttempt, setReposAttempt] = useState(0);
   const [tab, setTab] = useState<ReposTab | null>(null);
+  // Focusing the quick-open box is a request to see your own repos, so the list
+  // starts loading then instead of waiting for the "Your repositories" tab.
+  const [searchEngaged, setSearchEngaged] = useState(false);
 
   const user = profile.data?.user ?? null;
   const login = user?.login ?? authUser?.login ?? null;
@@ -130,9 +132,11 @@ export function HomePage({
   const activeTab: ReposTab =
     tab ?? (cachedRepos && cachedRepos.length > 0 ? "recent" : "yours");
 
-  // Load the API repo list only when its tab is actually opened — the home
-  // screen must not spend a request nobody asked for.
-  const wantsRepos = activeTab === "yours" && canListRepos;
+  // Load the API repo list only when it is actually wanted — the "Your
+  // repositories" tab or the quick-open suggestions. The home screen must not
+  // spend a request nobody asked for, and `user_repos` is cached, so focusing
+  // the box repeatedly costs nothing.
+  const wantsRepos = (activeTab === "yours" || searchEngaged) && canListRepos;
   const reposLoaded = useMemo(
     () => repos.length > 0 || reposError !== null,
     [repos.length, reposError],
@@ -166,6 +170,43 @@ export function HomePage({
   const notifications = messages.data?.notifications ?? [];
   const viaSession = profile.data?.viaSession ?? Boolean(authUser);
   const unreadCount = notifications.filter((n) => n.unread).length;
+
+  // Both suggestion sources are already in memory: the IndexedDB repo index and
+  // the viewer's repo list. Cached wins a collision because it is what the app
+  // can open offline.
+  const quickOpenEntries = useMemo(() => {
+    const entries: QuickOpenEntry[] = [];
+    const seen = new Set<string>();
+
+    for (const cached of cachedRepos ?? []) {
+      const id = cached.fullName.toLowerCase();
+      if (seen.has(id)) continue;
+      seen.add(id);
+      entries.push({
+        owner: cached.owner,
+        repo: cached.repo,
+        fullName: cached.fullName,
+        source: "cached",
+        isPrivate: cached.isPrivate,
+      });
+    }
+
+    for (const repo of repos) {
+      const id = repo.full_name.toLowerCase();
+      const [owner, name] = repo.full_name.split("/");
+      if (!owner || !name || seen.has(id)) continue;
+      seen.add(id);
+      entries.push({
+        owner,
+        repo: name,
+        fullName: repo.full_name,
+        source: "yours",
+        isPrivate: repo.private,
+      });
+    }
+
+    return entries;
+  }, [cachedRepos, repos]);
 
   const greeting = user?.name?.split(" ")[0] ?? login ?? "there";
   const ghUrl = login ? `https://github.com/${login}` : "https://github.com";
@@ -237,29 +278,17 @@ export function HomePage({
         </header>
 
         {/* Quick open */}
-        <form onSubmit={onSearch} className="flex gap-2 animate-fade-up">
-          <div className="flex-1 relative">
-            <MagnifyingGlass
-              weight="bold"
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/65"
-            />
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => onInputChange(e.target.value)}
-              placeholder="owner/repo or https://github.com/…"
-              aria-label="Repository to open"
-              className="w-full bg-secondary border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-foreground/85 placeholder:text-muted-foreground/60 focus:outline-none focus:border-input transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
-            />
-          </div>
-          <button
-            type="submit"
-            aria-label="Open repository"
-            className="bg-muted border border-border rounded-xl px-4 py-2.5 text-muted-foreground hover:text-foreground/90 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]"
-          >
-            <CaretRight weight="bold" className="w-4 h-4" />
-          </button>
-        </form>
+        <QuickOpen
+          value={input}
+          onChange={onInputChange}
+          onSubmit={onSearch}
+          entries={quickOpenEntries}
+          onOpen={(owner, repo) => {
+            setSearchEngaged(true);
+            onNavigateRepo(owner, repo);
+          }}
+          onFocus={() => setSearchEngaged(true)}
+        />
 
         {/* GitHub stats */}
         {stats.length > 0 && (
