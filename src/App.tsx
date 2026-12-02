@@ -170,6 +170,7 @@ function App() {
             input={input}
             onInputChange={setInput}
             onSearch={handleSearch}
+            onNavigateRepo={navigateToRepo}
           />
         )
       ) : statusCode === 404 ? (

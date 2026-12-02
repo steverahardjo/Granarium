@@ -16,6 +16,8 @@ interface CacheRecord {
   cachedAt?: number;
 }
 
+export type { CacheRecord };
+
 function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
@@ -109,6 +111,23 @@ export async function cacheDelete(key: string): Promise<void> {
     tx.objectStore(STORE_NAME).delete(key);
   });
   dbg("DELETE", key);
+}
+
+/**
+ * Read every record, including expired ones, without mutating the store.
+ *
+ * Used by the repo index: it needs the repos this browser has *seen*, not only
+ * the ones still inside their TTL, and must never trigger an eviction pass.
+ */
+export async function cacheListRecords(): Promise<CacheRecord[]> {
+  const db = await getDB();
+  const records = await new Promise<CacheRecord[]>((resolve, reject) => {
+    const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
+    req.onsuccess = () => resolve(req.result as CacheRecord[]);
+    req.onerror = () => reject(req.error);
+  });
+  dbg("LIST", `${records.length} records`);
+  return records;
 }
 
 export async function cacheClear(): Promise<void> {
