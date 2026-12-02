@@ -78,7 +78,7 @@ function CommitTreeSidebar({
         </h3>
         {commit && (
           <span className="text-[10px] text-muted-foreground/50 font-mono">
-            {commit.files.length} · +{commit.stats?.additions ?? 0}/\u2212{commit.stats?.deletions ?? 0}
+            {`${commit.files.length} · +${commit.stats?.additions ?? 0} \u2212${commit.stats?.deletions ?? 0}`}
           </span>
         )}
       </div>
