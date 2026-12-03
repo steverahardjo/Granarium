@@ -326,10 +326,17 @@ Port 3000 is the default. If another process (e.g. Open WebUI) binds it, use `PO
 
 ### 8.4 Old Dependencies
 - `src/APITester.tsx` is a Bootstrap leftover from the template, not used outside `ui/select.tsx`
-- `src/react.svg` and `src/logo.svg` are template leftovers
+- the template `react.svg` / `logo.svg` files were deleted; brand art now lives in `public/granarium-*` (see §8.5)
 - `components/ui/` shadcn primitives (`button`, `card`, `input`, `label`, `select`, `textarea`) are mostly unused — the app uses custom-styled components instead. `select.tsx` now uses `@phosphor-icons/react` like the rest of the app
 
-### 8.5 `@pierre/diffs` — wired
+### 8.5 Brand assets
+`public/granarium-icon.{svg,png,jpeg}` is the app tile (favicon, apple-touch-icon,
+login card, header mark) and `public/granarium-logo-{dark,light}.*` are full lockups for
+surfaces outside the app. The header does **not** use the lockup files: their panel
+background is baked in, so `components/brand/Brand.tsx` renders the tile plus a
+`font-semibold` wordmark that inherits `--foreground` in both themes.
+
+### 8.6 `@pierre/diffs` — wired
 Integrated since this document was written: `src/components/code/DiffFileViewer.tsx`
 renders commit and PR diffs (side-by-side or unified), fed by
 `/api/github/:owner/:repo/commit/:sha/diff` and `/pulls/:number/files`.
