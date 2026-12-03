@@ -29,13 +29,16 @@ function RowSkeletons() {
 
 /**
  * The dashboard's repo list, master–detail: the list keeps the left column and
- * the selected repository opens a detail card in a column to its right, which
+ * the row under the pointer opens a detail card in a column to its right, which
  * grows from nothing so the list only gives up the room it has to.
  *
- * Nothing here fetches. Clicking a row selects it; clicking the selected row
- * again (or the panel's primary button) opens the repository, so the old
- * one-click path is still one click away and the list stays a directory rather
- * than a set of links.
+ * Nothing here fetches. Hovering (or focusing) a row previews it; clicking pins
+ * the card, and clicking the pinned row again — or the card's primary button —
+ * opens the repository, so the old one-click path is still one click away.
+ *
+ * Hover is cleared when the pointer leaves the whole grid, never per row: the
+ * card opening narrows the list, and a per-row leave would drop the card the
+ * moment the cursor lands on the panel.
  *
  * Below `lg` there is no room for a second column: the detail card stacks under
  * the list and is scrolled into view on selection.
@@ -52,38 +55,53 @@ export function RepoSplit({
   empty?: React.ReactNode;
   className?: string;
 }) {
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  /** Clicked row: survives the pointer leaving, so the card can be used. */
+  const [pinnedKey, setPinnedKey] = useState<string | null>(null);
+  /** Row under the pointer or keyboard focus — a preview, not a commitment. */
+  const [hoverKey, setHoverKey] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  // Keep the last selection rendered while the column collapses, so the card
-  // fades out instead of vanishing a frame before the animation starts.
+  // Keep the last card rendered while the column collapses, so it fades out
+  // instead of vanishing a frame before the animation starts.
   const lastEntry = useRef<RepoEntry | null>(null);
 
-  const selected = entries?.find((entry) => entry.key === selectedKey) ?? null;
+  const activeKey = hoverKey ?? pinnedKey;
+  const active = entries?.find((entry) => entry.key === activeKey) ?? null;
 
   useEffect(() => {
-    if (selected) lastEntry.current = selected;
-  }, [selected]);
+    if (active) lastEntry.current = active;
+  }, [active]);
 
-  // A tab switch or a refetch can take the selected repo out of the list.
+  // A tab switch or a refetch can take the active repo out of the list.
   useEffect(() => {
-    if (selectedKey && entries && !entries.some((entry) => entry.key === selectedKey)) {
-      setSelectedKey(null);
-    }
-  }, [entries, selectedKey]);
+    if (!entries) return;
+    const present = new Set(entries.map((entry) => entry.key));
+    if (pinnedKey && !present.has(pinnedKey)) setPinnedKey(null);
+    if (hoverKey && !present.has(hoverKey)) setHoverKey(null);
+  }, [entries, pinnedKey, hoverKey]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!active) return;
     if (!window.matchMedia("(max-width: 1023px)").matches) return;
     panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [selected]);
+  }, [active]);
 
   const open = (entry: RepoEntry) => onOpen(entry.owner, entry.repo);
-  const shown = selected ?? lastEntry.current;
+  const shown = active ?? lastEntry.current;
+  const hide = () => {
+    setPinnedKey(null);
+    setHoverKey(null);
+  };
 
   return (
     <div
+      onMouseLeave={() => setHoverKey(null)}
+      onBlur={(e) => {
+        // Tabbing out of the section closes the preview; focus moving into the
+        // card itself (the open button) must not.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHoverKey(null);
+      }}
       className={`lg:grid lg:grid-cols-[minmax(0,1fr)_var(--repo-detail)] lg:items-start lg:gap-3 lg:transition-[grid-template-columns] ${EASE} ${className}`}
-      style={{ "--repo-detail": selected ? DETAIL_WIDTH : "0px" } as React.CSSProperties}
+      style={{ "--repo-detail": active ? DETAIL_WIDTH : "0px" } as React.CSSProperties}
     >
       <div className="min-w-0">
         {entries === null ? (
@@ -93,26 +111,29 @@ export function RepoSplit({
         ) : (
           <ul className="space-y-1">
             {entries.map((entry) => {
-              const isSelected = entry.key === selectedKey;
+              const isActive = entry.key === activeKey;
+              const isPinned = entry.key === pinnedKey;
               return (
                 <li key={entry.key}>
                   <button
                     type="button"
-                    onClick={() => (isSelected ? open(entry) : setSelectedKey(entry.key))}
-                    aria-expanded={isSelected}
+                    onMouseEnter={() => setHoverKey(entry.key)}
+                    onFocus={() => setHoverKey(entry.key)}
+                    onClick={() => (isPinned ? open(entry) : setPinnedKey(entry.key))}
+                    aria-expanded={isActive}
                     aria-controls="repo-detail"
                     aria-label={
-                      isSelected ? `Open ${entry.fullName}` : `Show details for ${entry.fullName}`
+                      isPinned ? `Open ${entry.fullName}` : `Show details for ${entry.fullName}`
                     }
                     className={`group flex w-full items-center gap-3 rounded-xl border border-border px-4 py-2.5 text-left ring-1 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-foreground/25 ${
-                      isSelected
+                      isActive
                         ? "bg-surface-hover ring-brand/40"
                         : "bg-card ring-transparent hover:bg-secondary"
                     }`}
                   >
                     <span
                       className={`shrink-0 transition-colors duration-300 ${
-                        isSelected
+                        isActive
                           ? "text-accent-foreground/70"
                           : "text-muted-foreground/60 group-hover:text-foreground/70"
                       }`}
@@ -162,7 +183,7 @@ export function RepoSplit({
                       weight="bold"
                       aria-hidden
                       className={`h-3 w-3 shrink-0 transition-all duration-300 ${
-                        isSelected
+                        isActive
                           ? "translate-x-0.5 text-accent-foreground/70"
                           : "text-muted-foreground/25 group-hover:text-muted-foreground/50"
                       }`}
@@ -175,18 +196,19 @@ export function RepoSplit({
         )}
       </div>
 
-      {/* The column is 0 px wide until something is selected; `overflow-hidden`
-          plus the pinned inner width keeps the card from reflowing mid-animation. */}
+      {/* The column is 0 px wide until a row is previewed or pinned;
+          `overflow-hidden` plus the fixed inner width keeps the card from
+          reflowing mid-animation. */}
       <div
         ref={panelRef}
         className="mt-3 min-w-0 overflow-hidden lg:sticky lg:top-20 lg:mt-0 lg:self-start"
       >
         <div
           className={`transition-opacity duration-300 ease-out lg:w-[22rem] ${
-            selected ? "opacity-100" : "pointer-events-none opacity-0"
+            active ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         >
-          {shown && <RepoDetail entry={shown} onOpen={() => open(shown)} onClose={() => setSelectedKey(null)} />}
+          {shown && <RepoDetail entry={shown} onOpen={() => open(shown)} onClose={hide} />}
         </div>
       </div>
     </div>
