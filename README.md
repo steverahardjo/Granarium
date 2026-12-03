@@ -13,7 +13,7 @@ A read-only GitHub frontend with a premium dev-tool aesthetic. Browse repositori
 - **Branch/tag selector** — Switch branches, browse refs
 - **Keyboard model** — `Esc` leaves insert, `:` enters kakoune mode (pinned toast, pointer locked), `: ?` opens a translucent command deck listing only the keys that actually work on the current page, `g h/c/p/i/n` navigates, `/` focuses search
 - **Dark/light theme** — OLED-black default, elevation by luminance step, indigo accent (`--brand` `#5e6ad2`)
-- **Home dashboard** — greeting, GitHub stats, unread messages, and a repo list whose rows preview a detail card beside the list on hover (language, stars, forks, cache age) with a one-click open — covering every repo this browser has already opened (read straight from the IndexedDB cache), plus quick-open autocomplete over cached + own repos
+- **Home dashboard** — a three-column layout (identity + stats + messages rail / repo list / inspector) where hovering a row previews its detail card in the right column (language, stars, forks, cache age) with a one-click open — covering every repo this browser has already opened (read straight from the IndexedDB cache), plus quick-open autocomplete over cached + own repos
 - **Caching** — IndexedDB with TTL-based expiry per category
 - **Failure handling** — a failed request replaces the skeleton with one classified error page (offline / unreachable / rate limit / auth / server) and auto-retries on reconnect
 - **GitHub OAuth** — Optional login for higher rate limits
