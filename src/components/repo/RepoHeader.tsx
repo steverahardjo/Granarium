@@ -1,6 +1,7 @@
 import { GitFork, Star, Circle, GitBranch, Clock, BookOpen } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { CacheBadge } from "../ui/CacheBadge";
+import { languageColor, languageShares } from "../../lib/languageColors";
 
 export type RepoMeta = {
   full_name: string;
@@ -38,34 +39,26 @@ function StatPill({ icon, value, label, accent }: { icon: ReactNode; value: stri
 }
 
 function LanguageBar({ languages }: { languages: Record<string, number> }) {
-  const total = Object.values(languages).reduce((s, n) => s + n, 0);
-  if (total === 0) return null;
-  const colors: Record<string, string> = {
-    JavaScript: "#f1e05a", TypeScript: "#3178c6", Rust: "#dea584", Python: "#3572A5",
-    Go: "#00ADD8", Java: "#b07219", Ruby: "#701516", C: "#555555", "C++": "#f34b7d",
-    HTML: "#e34c26", CSS: "#563d7c", Shell: "#89e051", Swift: "#F05138",
-    Kotlin: "#A97BFF", Dart: "#00B4AB", Lua: "#000080", Scala: "#c22d40",
-  };
-  const top = Object.entries(languages)
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, 6);
+  const shares = languageShares(languages);
+  if (shares.length === 0) return null;
+  const top = shares.slice(0, 6);
 
   return (
     <div className="mt-3">
       <div className="flex gap-0.5 h-1.5 rounded-full overflow-hidden mb-2">
-        {top.map(([lang, count]) => (
+        {top.map((share) => (
           <div
-            key={lang}
+            key={share.name}
             className="h-full transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-125"
-            style={{ width: `${(count / total) * 100}%`, backgroundColor: colors[lang] ?? "#6b7280" }}
+            style={{ width: `${share.percent}%`, backgroundColor: languageColor(share.name) }}
           />
         ))}
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {top.map(([lang, count]) => (
-          <span key={lang} className="text-[10px] text-muted-foreground/70 flex items-center gap-1.5 font-mono">
-            <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: colors[lang] ?? "#6b7280" }} />
-            {lang} <span className="text-muted-foreground/50">{((count / total) * 100).toFixed(1)}%</span>
+        {top.map((share) => (
+          <span key={share.name} className="text-[10px] text-muted-foreground/70 flex items-center gap-1.5 font-mono">
+            <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: languageColor(share.name) }} />
+            {share.name} <span className="text-muted-foreground/50">{share.percent.toFixed(1)}%</span>
           </span>
         ))}
       </div>
