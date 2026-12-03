@@ -3,12 +3,10 @@ import {
   ArrowSquareOut,
   Bell,
   ChatCircleText,
-  Circle,
   Folders,
   FolderOpen,
   GitCommit,
   GitPullRequest,
-  Lock,
   Star,
   Tag,
   Users,
@@ -19,11 +17,16 @@ import { useApi } from "../lib/useApi";
 import { Skeleton } from "../components/ui/Skeleton";
 import { InlineError } from "../components/ui/InlineError";
 import { TabStrip } from "../components/ui/TabStrip";
-import { CachedRepos } from "../components/repo/CachedRepos";
+import { RepoSplit } from "../components/home/RepoSplit";
 import { QuickOpen, type QuickOpenEntry } from "../components/home/QuickOpen";
 import { AppShell } from "../components/layout/AppShell";
 import { HomeTab } from "../components/layout/RepoTabs";
 import { useCachedRepos } from "../lib/hooks/useCachedRepos";
+import {
+  repoEntryFromCached,
+  repoEntryFromUserRepo,
+  type RepoEntry,
+} from "../lib/repoEntry";
 import { timeAgo } from "../lib/utils";
 import type {
   NotificationKind,
@@ -79,6 +82,37 @@ function StatCard({
       </div>
       <div className="mt-1 text-lg font-semibold tabular-nums text-foreground/85">
         {value}
+      </div>
+    </div>
+  );
+}
+
+/** Shown when this browser has never opened a repo — plus the presets to try. */
+function RecentEmpty({ onPick }: { onPick: (value: string) => void }) {
+  return (
+    <div>
+      <div className="rounded-xl border border-dashed border-border/70 px-4 py-8 text-center">
+        <FolderOpen weight="bold" className="mx-auto mb-2 h-5 w-5 text-muted-foreground/25" />
+        <p className="text-xs text-muted-foreground/60">Nothing opened yet in this browser.</p>
+        <p className="mt-1 text-[11px] text-muted-foreground/40">
+          Repos you open are cached locally and land here for one-click access.
+        </p>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/40">
+          Try
+        </span>
+        {PRESETS.map((preset) => (
+          <button
+            key={preset.label}
+            type="button"
+            onClick={() => onPick(preset.label)}
+            className="rounded-full border border-border bg-secondary/40 px-2.5 py-1 font-mono text-[10px] text-muted-foreground/60 transition-colors hover:bg-secondary hover:text-foreground/80"
+            title={preset.hint}
+          >
+            {preset.label}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -208,6 +242,15 @@ export function HomePage({
     return entries;
   }, [cachedRepos, repos]);
 
+  const cachedEntries = useMemo(
+    () => (cachedRepos ? cachedRepos.map(repoEntryFromCached) : null),
+    [cachedRepos],
+  );
+  const userEntries = useMemo(
+    () => repos.map(repoEntryFromUserRepo).filter((entry): entry is RepoEntry => entry !== null),
+    [repos],
+  );
+
   const greeting = user?.name?.split(" ")[0] ?? login ?? "there";
   const ghUrl = login ? `https://github.com/${login}` : "https://github.com";
   const stats = user
@@ -237,9 +280,9 @@ export function HomePage({
         <HomeTab active />
       </AppShell>
 
-      <div className="relative z-10 max-w-3xl mx-auto px-6 py-10 sm:py-12 space-y-8">
+      <div className="relative z-10 mx-auto max-w-5xl px-6 py-10 sm:py-12 space-y-8">
         {/* Identity + greeting */}
-        <header className="animate-fade-up">
+        <header className="mx-auto w-full max-w-3xl animate-fade-up">
           <div className="flex items-start gap-4">
             {(user?.avatar_url ?? authUser?.avatar_url) ? (
               <img
@@ -278,21 +321,23 @@ export function HomePage({
         </header>
 
         {/* Quick open */}
-        <QuickOpen
-          value={input}
-          onChange={onInputChange}
-          onSubmit={onSearch}
-          entries={quickOpenEntries}
-          onOpen={(owner, repo) => {
-            setSearchEngaged(true);
-            onNavigateRepo(owner, repo);
-          }}
-          onFocus={() => setSearchEngaged(true)}
-        />
+        <div className="mx-auto w-full max-w-3xl">
+          <QuickOpen
+            value={input}
+            onChange={onInputChange}
+            onSubmit={onSearch}
+            entries={quickOpenEntries}
+            onOpen={(owner, repo) => {
+              setSearchEngaged(true);
+              onNavigateRepo(owner, repo);
+            }}
+            onFocus={() => setSearchEngaged(true)}
+          />
+        </div>
 
         {/* GitHub stats */}
         {stats.length > 0 && (
-          <section className="grid grid-cols-2 sm:grid-cols-4 gap-2 animate-fade-up">
+          <section className="mx-auto grid w-full max-w-3xl grid-cols-2 gap-2 animate-fade-up sm:grid-cols-4">
             {stats.map((stat) => (
               <StatCard key={stat.label} {...stat} />
             ))}
@@ -305,7 +350,7 @@ export function HomePage({
         )}
 
         {/* Messages */}
-        <section className="animate-fade-up">
+        <section className="mx-auto w-full max-w-3xl animate-fade-up">
           <div className="mb-2 flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground/80">Messages</h2>
             {unreadCount > 0 && (
@@ -399,8 +444,8 @@ export function HomePage({
           )}
         </section>
 
-        {/* Repos */}
-        <section className="animate-fade-up">
+        {/* Repos — list beside detail, so the section is wider than the column above */}
+        <section className="mx-auto w-full max-w-4xl animate-fade-up">
           <TabStrip
             className="mb-2"
             value={activeTab}
@@ -414,42 +459,13 @@ export function HomePage({
           />
 
           {activeTab === "recent" ? (
-            <>
-              <CachedRepos repos={cachedRepos} onOpen={onNavigateRepo} />
-              {cachedRepos?.length === 0 && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/40">
-                    Try
-                  </span>
-                  {PRESETS.map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => onInputChange(preset.label)}
-                      className="rounded-full border border-border bg-secondary/40 px-2.5 py-1 font-mono text-[10px] text-muted-foreground/60 hover:text-foreground/80 hover:bg-secondary transition-colors"
-                      title={preset.hint}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : reposLoading ? (
-            <div className="space-y-1">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="flex items-center gap-3 rounded-xl border border-border/60 bg-card px-4 py-3"
-                >
-                  <Skeleton className="w-4 h-4 rounded shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-3.5 w-1/2 rounded" />
-                    <Skeleton className="h-3 w-2/3 rounded" />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <RepoSplit
+              entries={cachedEntries}
+              onOpen={onNavigateRepo}
+              empty={<RecentEmpty onPick={onInputChange} />}
+            />
+          ) : reposLoading && repos.length === 0 ? (
+            <RepoSplit entries={null} onOpen={onNavigateRepo} />
           ) : reposError ? (
             <div className="space-y-2">
               <InlineError message={reposError} />
@@ -462,58 +478,15 @@ export function HomePage({
               </button>
             </div>
           ) : (
-            <>
-              <ul className="space-y-1">
-                {repos.map((repo) => (
-                  <li key={repo.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const [owner, name] = repo.full_name.split("/");
-                        if (owner && name) onNavigateRepo(owner, name);
-                      }}
-                      className="w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl bg-card border border-border hover:bg-secondary transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group"
-                    >
-                      <span className="shrink-0 text-muted-foreground/60 group-hover:text-foreground/70 transition-colors">
-                        {repo.private ? (
-                          <Lock weight="bold" className="w-4 h-4" />
-                        ) : (
-                          <FolderOpen weight="bold" className="w-4 h-4" />
-                        )}
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block truncate text-sm font-medium text-foreground/85 group-hover:text-foreground transition-colors">
-                          {repo.full_name}
-                        </span>
-                        {repo.description && (
-                          <span className="block truncate text-[11px] text-muted-foreground/50 mt-0.5">
-                            {repo.description}
-                          </span>
-                        )}
-                      </span>
-                      <span className="hidden sm:flex items-center gap-3 shrink-0 text-[11px] text-muted-foreground/55">
-                        {repo.language && (
-                          <span className="flex items-center gap-1">
-                            <Circle weight="fill" className="w-1.5 h-1.5" />
-                            {repo.language}
-                          </span>
-                        )}
-                        <span className="flex items-center gap-1">
-                          <Star weight="bold" className="w-3 h-3" />
-                          {repo.stargazers_count.toLocaleString()}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-
-              {repos.length === 0 && (
+            <RepoSplit
+              entries={userEntries}
+              onOpen={onNavigateRepo}
+              empty={
                 <p className="py-8 text-center text-sm text-muted-foreground/55">
                   No repositories found.
                 </p>
-              )}
-            </>
+              }
+            />
           )}
         </section>
       </div>
