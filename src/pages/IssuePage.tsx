@@ -589,6 +589,7 @@ export function IssuePage({
           authUser={authUser}
           onLogout={onLogout}
           onOpenCommands={onOpenCommands}
+          onHome={onGoHome}
         >
           <RepoTabs
             owner={owner}

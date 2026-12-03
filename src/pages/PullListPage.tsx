@@ -524,6 +524,7 @@ export function PullListPage({
           authUser={authUser}
           onLogout={onLogout}
           onOpenCommands={onOpenCommands}
+          onHome={onGoHome}
         >
           <RepoTabs
             owner={owner}

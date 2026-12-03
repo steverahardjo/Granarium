@@ -2,6 +2,7 @@ import { ArrowSquareOut, MagnifyingGlass, SignOut, Info } from "@phosphor-icons/
 import type { ReactNode } from "react";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { RateLimitBadge } from "../ui/RateLimitBadge";
+import { BrandMark, BrandWordmark } from "../brand/Brand";
 
 export function AppShell({
   input,
@@ -13,6 +14,7 @@ export function AppShell({
   authUser,
   onLogout,
   onOpenCommands,
+  onHome,
   showSearch = true,
   children,
 }: {
@@ -25,6 +27,8 @@ export function AppShell({
   authUser: { login: string; avatar_url: string } | null;
   onLogout: () => void;
   onOpenCommands: () => void;
+  /** Omitted on the dashboard, where the brand would link to the current page. */
+  onHome?: () => void;
   /** The dashboard has its own hero search; the header drops its field there. */
   showSearch?: boolean;
   children?: ReactNode;
@@ -32,8 +36,28 @@ export function AppShell({
   return (
     <header className="sticky top-0 z-50 backdrop-blur-xl border-b border-border bg-background/80">
       <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4">
+        {onHome ? (
+          <a
+            href="/"
+            aria-label="Granarium home"
+            title="Granarium home"
+            onClick={(e) => {
+              e.preventDefault();
+              onHome();
+            }}
+            className="order-1 flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <BrandMark className="w-6 h-6" />
+            <BrandWordmark className="hidden sm:inline" />
+          </a>
+        ) : (
+          <div className="order-1 flex shrink-0 items-center gap-2">
+            <BrandMark className="w-6 h-6" />
+            <BrandWordmark className="hidden sm:inline" />
+          </div>
+        )}
         {showSearch && (
-          <form onSubmit={onSearch} className="order-1 flex items-center gap-2 flex-1 min-w-0 max-w-md">
+          <form onSubmit={onSearch} className="order-2 flex items-center gap-2 flex-1 min-w-0 max-w-md">
             <MagnifyingGlass weight="bold" className="w-4 h-4 text-muted-foreground/65 shrink-0" />
             <input
               data-command-search
@@ -47,10 +71,10 @@ export function AppShell({
         )}
         {/* Below sm the row of nav chips moves to its own scrolling row so Code /
             Pull Requests / Issues / Network stay reachable on a phone. */}
-        <div className="order-3 -mx-4 flex w-full min-w-0 items-center gap-1 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:order-2 sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0 sm:pb-0">
+        <div className="order-4 -mx-4 flex w-full min-w-0 items-center gap-1 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:order-3 sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0 sm:pb-0">
           {children}
         </div>
-        <div className="order-2 ml-auto flex items-center gap-2 sm:order-3 sm:gap-3">
+        <div className="order-3 ml-auto flex items-center gap-2 sm:order-4 sm:gap-3">
           <RateLimitBadge />
           {authUser && (
             <div className="flex items-center gap-2">

@@ -257,6 +257,7 @@ export function NetworkGraphPage({
         authUser={authUser}
         onLogout={onLogout}
         onOpenCommands={onOpenCommands}
+        onHome={onGoHome}
       />
 
       <nav className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border">
