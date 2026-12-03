@@ -6,7 +6,6 @@ import {
   GitFork,
   Lock,
   Star,
-  X,
 } from "@phosphor-icons/react";
 import { CacheBadge } from "../ui/CacheBadge";
 import { timeAgo } from "../../lib/utils";
@@ -28,20 +27,12 @@ function MetaRow({ label, children }: { label: string; children: React.ReactNode
  * came in with. It deliberately fetches nothing: opening a repo is what spends a
  * request, and the dashboard must stay free of fan-out.
  */
-export function RepoDetail({
-  entry,
-  onOpen,
-  onClose,
-}: {
-  entry: RepoEntry;
-  onOpen: () => void;
-  onClose: () => void;
-}) {
+export function RepoDetail({ entry, onOpen }: { entry: RepoEntry; onOpen: () => void }) {
   return (
     <aside
       id="repo-detail"
       aria-label={`Details for ${entry.fullName}`}
-      className="rounded-2xl border border-border bg-card p-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
+      className="rounded-2xl border border-border bg-card p-4"
     >
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface text-muted-foreground/60 ring-1 ring-border">
@@ -58,21 +49,11 @@ export function RepoDetail({
             <span className="text-muted-foreground/30">/</span>
             <span className="font-medium text-foreground">{entry.repo}</span>
           </p>
-          <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-muted-foreground/40">
-            {entry.isPrivate ? "Private" : "Public"}
-            {entry.source === "cached" && " · opened in this browser"}
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground/40">
+            <span>{entry.isPrivate ? "Private" : "Public"}</span>
+            {entry.source === "cached" && <span>· opened here</span>}
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          title="Close details"
-          aria-label="Close details"
-          className="-mr-1 -mt-1 rounded-lg p-1 text-muted-foreground/40 transition-colors duration-300 hover:bg-secondary hover:text-foreground/80"
-        >
-          <X weight="bold" className="w-3.5 h-3.5" />
-        </button>
       </div>
 
       <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground/70">
