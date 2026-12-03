@@ -280,7 +280,7 @@ export function HomePage({
         <HomeTab active />
       </AppShell>
 
-      <div className="relative z-10 mx-auto max-w-5xl px-6 py-10 sm:py-12 space-y-8">
+      <div className="relative z-10 mx-auto max-w-6xl px-6 py-10 sm:py-12 space-y-8">
         {/* Identity + greeting */}
         <header className="mx-auto w-full max-w-3xl animate-fade-up">
           <div className="flex items-start gap-4">
@@ -445,7 +445,7 @@ export function HomePage({
         </section>
 
         {/* Repos — list beside detail, so the section is wider than the column above */}
-        <section className="mx-auto w-full max-w-4xl animate-fade-up">
+        <section className="animate-fade-up">
           <TabStrip
             className="mb-2"
             value={activeTab}
