@@ -59,26 +59,34 @@ Before saying a change is done:
 
 1. `bunx tsc --noEmit` and `bun run lint` — both must be silent.
 2. `bun run build` when you touched build config, `package.json`, or entry points.
-3. **Look at it.** For anything visual, capture real screenshots of the changed
-   routes and inspect them before reporting. The app is auth-gated, so click
-   "Continue without login" first. A dev server is usually already running on
-   `:3000` with HMR.
-4. **Then ask the operator to confirm visually** — say which URLs/screens you
-   captured, what you expected to see, and what you noticed. Do not declare a visual
-   change finished on tooling output alone.
+3. **Hand the visual pass to the operator.** Do not capture or inspect screenshots
+   yourself. Instead post a **review checklist** (see below) covering every screen the
+   change can affect, and wait for the operator's verdict before calling it done.
+4. Do not declare a visual change finished on tooling output alone — `tsc`/`lint`/`build`
+   say nothing about how the header, a list or a diff actually reads.
 
-Minimal screenshot loop (no Playwright in this repo; Chrome + CDP via Bun works):
+### Review checklist spec
 
-```bash
-google-chrome --headless=new --disable-gpu --no-sandbox --hide-scrollbars \
-  --remote-debugging-port=9222 --window-size=1500,950 about:blank &
-# then: PUT http://127.0.0.1:9222/json/new?<url>, speak CDP over its webSocketDebuggerUrl
-# (Page.navigate → Runtime.evaluate to click through the login gate →
-#  Page.captureScreenshot), and read the PNG back with an image-capable tool.
-```
+Write the checklist as a numbered list, one row per thing to look at. Every row states:
 
-Always check both the sidebar-open and sidebar-collapsed states for repo pages, and
-dark theme at minimum (light theme via the header sun icon when color changed).
+- **Where** — exact route/URL (`/`, `/facebook/react`, `/facebook/react/pulls`, …) and
+  whether it is desktop (≥1280 px) or narrow (≈430 px).
+- **Theme** — which theme(s) to toggle. Dark is the default; a row that only matters in
+  one theme says so.
+- **What changed** — the one or two elements that moved, appeared or were re-styled.
+- **Expected** — the concrete result, specific enough to fail: "mark + wordmark sit left
+  of the search field, tabs stay on the right of it", not "header looks fine".
+- **Watch for** — the likely regressions of that change (overflow at 430 px, misaligned
+  baseline, focus ring clipped, stale cache badge, etc.).
+
+Rules:
+
+- Cover every route touched *and* the states around it: sidebar open and collapsed for
+  repo pages, empty/loading/error where the change can reach them, narrow viewport for
+  anything in the header or a list, and light theme whenever a colour changed.
+- The dev server is usually already up on `:3000` with HMR; the app is auth-gated, so
+  mention that "Continue without login" is the first click.
+- If the operator reports a problem, fix it and re-issue only the affected rows.
 
 ## Data & caching rules
 
