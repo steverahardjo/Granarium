@@ -1,5 +1,6 @@
 import { ArrowRight } from "@phosphor-icons/react";
 import githubSvg from "../../public/github.svg";
+import { BrandMark } from "../components/brand/Brand";
 
 export function LoginPage({
   onContinueWithoutLogin,
@@ -12,9 +13,7 @@ export function LoginPage({
       <div className="relative z-10 w-full max-w-md px-6">
         <div className="bg-card border border-border rounded-2xl p-8 animate-fade-up">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-accent/20 flex items-center justify-center">
-              <img src={githubSvg} alt="GitHub" className="w-5 h-5" />
-            </div>
+            <BrandMark className="w-10 h-10" />
             <h1 className="text-xl font-semibold text-foreground tracking-tight">
               Granarium
             </h1>
