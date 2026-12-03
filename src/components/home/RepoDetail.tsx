@@ -7,9 +7,16 @@ import {
   Lock,
   Star,
 } from "@phosphor-icons/react";
+import { useMemo } from "react";
 import { CacheBadge } from "../ui/CacheBadge";
+import { Skeleton } from "../ui/Skeleton";
 import { timeAgo } from "../../lib/utils";
+import { languageColor, languageShares } from "../../lib/languageColors";
+import { useRepoLanguages } from "../../lib/hooks/useRepoLanguages";
 import type { RepoEntry } from "../../lib/repoEntry";
+
+/** How many languages the card lists; the rest collapse into one line. */
+const LISTED_LANGUAGES = 6;
 
 function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -23,9 +30,72 @@ function MetaRow({ label, children }: { label: string; children: React.ReactNode
 }
 
 /**
+ * The repo's language mix as shares of its bytes: a colour-coded bar for the
+ * shape of it, and the exact percentages underneath.
+ *
+ * Rows from the repo index already know this; the rest fetch it on demand (see
+ * `useRepoLanguages`), so the section shows a skeleton while it waits and
+ * disappears entirely when the breakdown is unavailable.
+ */
+function LanguageBreakdown({ entry }: { entry: RepoEntry }) {
+  const { languages, loading } = useRepoLanguages(entry);
+  const shares = useMemo(() => (languages ? languageShares(languages) : []), [languages]);
+
+  if (shares.length === 0) {
+    if (!loading) return null;
+    return (
+      <div className="mt-4 space-y-2" aria-busy>
+        <p className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/40">Languages</p>
+        <Skeleton className="h-1.5 w-full rounded-full" />
+        <Skeleton className="h-2.5 w-1/2 rounded" />
+      </div>
+    );
+  }
+
+  const top = shares.slice(0, LISTED_LANGUAGES);
+  const rest = shares.length - top.length;
+
+  return (
+    <div className="mt-4">
+      <p className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/40">Languages</p>
+
+      <div className="mt-2 flex h-1.5 gap-px overflow-hidden rounded-full bg-muted/60">
+        {top.map((share) => (
+          <div
+            key={share.name}
+            title={`${share.name} · ${share.percent.toFixed(1)}%`}
+            className="h-full transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+            style={{ width: `${share.percent}%`, backgroundColor: languageColor(share.name) }}
+          />
+        ))}
+      </div>
+
+      <ul className="mt-2 space-y-1">
+        {top.map((share) => (
+          <li key={share.name} className="flex items-center gap-2 text-[11px]">
+            <span
+              aria-hidden
+              className="h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{ backgroundColor: languageColor(share.name) }}
+            />
+            <span className="min-w-0 flex-1 truncate text-muted-foreground/70">{share.name}</span>
+            <span className="shrink-0 tabular-nums text-muted-foreground/50">
+              {share.percent.toFixed(1)}%
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      {rest > 0 && <p className="mt-1.5 text-[10px] text-muted-foreground/40">+{rest} more</p>}
+    </div>
+  );
+}
+
+/**
  * What the browser already knows about one repository — the fields the list row
- * came in with. It deliberately fetches nothing: opening a repo is what spends a
- * request, and the dashboard must stay free of fan-out.
+ * came in with. Opening a repo is what spends a request; the one exception is
+ * the language breakdown, which arrives debounced and cached (see
+ * `useRepoLanguages`), so sweeping the list still cannot fan out.
  */
 export function RepoDetail({ entry, onOpen }: { entry: RepoEntry; onOpen: () => void }) {
   return (
@@ -81,6 +151,8 @@ export function RepoDetail({ entry, onOpen }: { entry: RepoEntry; onOpen: () => 
         )}
         {entry.updatedAt && <MetaRow label="Updated">{timeAgo(entry.updatedAt)}</MetaRow>}
       </dl>
+
+      <LanguageBreakdown entry={entry} />
 
       <div className="mt-4 space-y-2">
         <button

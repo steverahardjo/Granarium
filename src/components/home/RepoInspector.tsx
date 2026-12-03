@@ -59,8 +59,13 @@ export function RepoInspector({
     };
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    // The card grows when the language breakdown lands; re-clamp with it so the
+    // row alignment does not go stale on content that arrives late.
+    const observer = new ResizeObserver(schedule);
+    if (cardRef.current) observer.observe(cardRef.current);
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      observer.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
