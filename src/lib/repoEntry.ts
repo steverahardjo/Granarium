@@ -16,6 +16,12 @@ export interface RepoEntry {
   fullName: string;
   description: string | null;
   language: string | null;
+  /**
+   * Byte counts per language, when the row already has them — the repo index
+   * carries them because it was built from a full metadata payload. `null`
+   * means "not known yet", which is what the API repo list ships with.
+   */
+  languages: Record<string, number> | null;
   stars: number | null;
   forks: number | null;
   isPrivate: boolean;
@@ -39,6 +45,7 @@ export function repoEntryFromCached(entry: CachedRepo): RepoEntry {
     fullName: entry.fullName,
     description: entry.description,
     language: entry.language,
+    languages: entry.languages,
     stars: entry.stars,
     forks: null,
     isPrivate: entry.isPrivate,
@@ -73,6 +80,8 @@ export function repoEntryFromUserRepo(entry: UserRepoLike): RepoEntry | null {
     fullName: `${owner}/${repo}`,
     description: entry.description,
     language: entry.language,
+    // `/api/user/repos` has no byte breakdown — the inspector fetches it on demand.
+    languages: null,
     stars: typeof entry.stargazers_count === "number" ? entry.stargazers_count : null,
     forks: typeof entry.forks_count === "number" ? entry.forks_count : null,
     isPrivate: entry.private === true,

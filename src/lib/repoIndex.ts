@@ -12,6 +12,8 @@ export interface CachedRepo {
   fullName: string;
   description: string | null;
   language: string | null;
+  /** Byte counts per language, when the cached payload carried them. */
+  languages: Record<string, number> | null;
   stars: number | null;
   isPrivate: boolean;
   cachedAt: number;
@@ -27,8 +29,20 @@ interface RepoMetaPayload {
   full_name?: string;
   description?: string | null;
   language?: string | null;
+  /** `GET /repos/:owner/:repo/languages` shape, merged into the meta payload. */
+  languages?: Record<string, number>;
   stargazers_count?: number;
   private?: boolean;
+}
+
+/** A cached payload can be older than the field it carries — type, don't trust. */
+function asLanguageMap(value: unknown): Record<string, number> | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const clean: Record<string, number> = {};
+  for (const [name, bytes] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof bytes === "number" && Number.isFinite(bytes)) clean[name] = bytes;
+  }
+  return clean;
 }
 
 /**
@@ -74,6 +88,7 @@ export async function listCachedRepos(): Promise<CachedRepo[]> {
       fullName: `${owner}/${repo}`,
       description: meta.description ?? null,
       language: meta.language ?? null,
+      languages: asLanguageMap(meta.languages),
       stars: typeof meta.stargazers_count === "number" ? meta.stargazers_count : null,
       isPrivate: meta.private === true,
       cachedAt,
