@@ -577,6 +577,20 @@ const server = serve({
       },
     },
 
+    "/api/github/:owner/:repo/languages": {
+      async GET(req) {
+        try {
+          const { owner, repo } = req.params;
+          const token = getAuthToken(req);
+          const api = createOctokit(token);
+          const { data } = await api.rest.repos.listLanguages({ owner, repo });
+          return Response.json(data);
+        } catch (e: any) {
+          return apiError(e.message, e.status ?? 500);
+        }
+      },
+    },
+
     "/api/github/:owner/:repo": {
       async GET(req) {
         try {
