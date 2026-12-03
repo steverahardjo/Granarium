@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CaretRight, Circle, FolderOpen, Lock, Star } from "@phosphor-icons/react";
 import { Skeleton } from "../ui/Skeleton";
 import type { RepoEntry } from "../../lib/repoEntry";
@@ -42,8 +42,8 @@ export function RepoSplit({
   /** `null` while the source is still loading. */
   entries: RepoEntry[] | null;
   onOpen: (owner: string, repo: string) => void;
-  /** Fires with the previewed row, or `null` when nothing is active. */
-  onActiveChange?: (entry: RepoEntry | null) => void;
+  /** Fires with the previewed row (and its element, for anchoring), or `null`. */
+  onActiveChange?: (entry: RepoEntry | null, row: HTMLElement | null) => void;
   empty?: React.ReactNode;
   className?: string;
 }) {
@@ -52,14 +52,18 @@ export function RepoSplit({
   /** Row under the pointer or keyboard focus — a preview, not a commitment. */
   const [hoverKey, setHoverKey] = useState<string | null>(null);
 
+  /** Row elements, so the page can line the inspector card up with the row. */
+  const rowRefs = useRef(new Map<string, HTMLButtonElement>());
+
   const activeKey = hoverKey ?? pinnedKey;
   const active = entries?.find((entry) => entry.key === activeKey) ?? null;
 
   useEffect(() => {
-    onActiveChange?.(active);
-  }, [active, onActiveChange]);
+    const row = activeKey ? rowRefs.current.get(activeKey) ?? null : null;
+    onActiveChange?.(active, row);
+  }, [active, activeKey, onActiveChange]);
 
-  useEffect(() => () => onActiveChange?.(null), [onActiveChange]);
+  useEffect(() => () => onActiveChange?.(null, null), [onActiveChange]);
 
   // A tab switch or a refetch can take the active repo out of the list.
   useEffect(() => {
@@ -87,6 +91,10 @@ export function RepoSplit({
               <li key={entry.key}>
                 <button
                   type="button"
+                  ref={(el) => {
+                    if (el) rowRefs.current.set(entry.key, el);
+                    else rowRefs.current.delete(entry.key);
+                  }}
                   onMouseEnter={() => setHoverKey(entry.key)}
                   onFocus={() => setHoverKey(entry.key)}
                   onClick={() => (isPinned ? onOpen(entry.owner, entry.repo) : setPinnedKey(entry.key))}

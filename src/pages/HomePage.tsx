@@ -153,7 +153,10 @@ export function HomePage({
   const [repos, setRepos] = useState<Repo[]>([]);
   const [reposLoading, setReposLoading] = useState(false);
   const [reposError, setReposError] = useState<string | null>(null);
-  const [activeRepo, setActiveRepo] = useState<RepoEntry | null>(null);
+  const [activeRepo, setActiveRepo] = useState<{
+    entry: RepoEntry;
+    row: HTMLElement | null;
+  } | null>(null);
   const [reposAttempt, setReposAttempt] = useState(0);
   const [tab, setTab] = useState<ReposTab | null>(null);
   // Focusing the quick-open box is a request to see your own repos, so the list
@@ -244,9 +247,14 @@ export function HomePage({
     return entries;
   }, [cachedRepos, repos]);
 
-  // `RepoSplit` reports the row under the pointer; the page renders its card in
-  // the right-hand column, so the list never has to give up width for it.
-  const handleActiveChange = useCallback((entry: RepoEntry | null) => setActiveRepo(entry), []);
+  // `RepoSplit` reports the row under the pointer (and its element, so the card
+  // can line up with it); the page renders the card in the right-hand column.
+  const handleActiveChange = useCallback(
+    (entry: RepoEntry | null, row: HTMLElement | null) => {
+      setActiveRepo(entry ? { entry, row } : null);
+    },
+    [],
+  );
 
   const cachedEntries = useMemo(
     () => (cachedRepos ? cachedRepos.map(repoEntryFromCached) : null),
@@ -506,8 +514,12 @@ export function HomePage({
           </div>
 
           {/* Right — the inspector the list points at */}
-          <div className="min-w-0">
-            <RepoInspector entry={activeRepo} onOpen={onNavigateRepo} />
+          <div className="min-w-0 lg:self-stretch">
+            <RepoInspector
+              entry={activeRepo?.entry ?? null}
+              row={activeRepo?.row ?? null}
+              onOpen={onNavigateRepo}
+            />
           </div>
         </div>
       </div>
