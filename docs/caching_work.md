@@ -131,10 +131,12 @@ No auth token in the key — authenticated vs unauthenticated only affects TTL d
 | Function | Description |
 |----------|-------------|
 | `cacheGet<T>(key)` | Read from IDB; returns `null` if missing or expired (auto-deletes expired) |
+| `cacheGetStale<T>(key)` | Read without mutating: fresh records come back `stale: false`, expired ones `stale: true` with their `cachedAt` — the read that makes stale-while-revalidate possible |
 | `cacheSet<T>(key, data, ttlMs)` | Write to IDB with expiry timestamp |
 | `cacheDelete(key)` | Remove a single key |
+| `cacheListRecords()` | Every record, expired included, with no TTL check and no eviction — backs the dashboard's repo index (see 6a) |
 | `cacheClear()` | Purge all cached entries |
-| `evictExpired()` | Scan and delete all expired records; returns count of evicted entries |
+| `evictExpired()` | Delete records more than 24 h past `expiresAt`; returns the count (see 2.4) |
 | `setAuthFlag(bool)` | Store authenticated flag in `sessionStorage` |
 | `isAuthenticated()` | Read auth flag from `sessionStorage` |
 | `getRateLimit()` | Read latest GitHub rate limit snapshot |
