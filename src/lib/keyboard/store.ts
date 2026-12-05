@@ -140,6 +140,18 @@ export function exitPrompt() {
   emit();
 }
 
+/**
+ * Plays back what just ran. Kakoune mode swallows the keystroke it took, so the
+ * only proof anything happened is this echo: the command's name over the keys
+ * that produced it. The deck uses it too, for the same reason.
+ */
+export function announceCommand(command: CommandSpec) {
+  toast.info(command.title, {
+    detail: command.keys.join(" "),
+    durationMs: 1800,
+  });
+}
+
 export function openDeck() {
   if (deckOpen) return;
   clearPending();
@@ -229,7 +241,17 @@ function handleKeyDown(event: KeyboardEvent) {
     );
     event.preventDefault();
     exitPrompt();
-    command?.run();
+    if (command) {
+      announceCommand(command);
+      command.run();
+    } else {
+      // A miss is worth saying out loud: the mode has already taken the key, so
+      // silence would read as a broken keyboard rather than an unbound one.
+      toast.info("No command", {
+        detail: `${event.key} is not bound here`,
+        durationMs: 1600,
+      });
+    }
     return;
   }
 

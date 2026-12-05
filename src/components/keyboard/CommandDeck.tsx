@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Fire } from "@phosphor-icons/react";
-import { closeDeck, openDeck, pushLayer, useKeyboardState } from "../../lib/keyboard/store";
+import { announceCommand, closeDeck, openDeck, pushLayer, useKeyboardState } from "../../lib/keyboard/store";
 import { SCOPE_LABELS, type CommandGroup, type CommandSpec } from "../../lib/keyboard/types";
 
 const GROUPS: CommandGroup[] = ["Deck", "Navigate", "Search", "Selection", "File", "View"];
@@ -43,6 +43,7 @@ export function CommandDeck() {
     const command = rowsRef.current[index] ?? rowsRef.current[0];
     if (!command) return;
     closeDeck();
+    announceCommand(command);
     requestAnimationFrame(() => command.run());
   }, []);
 
