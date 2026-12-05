@@ -31,6 +31,30 @@ export interface ViewerToolbarProps {
   onExpandToggle?: () => void;
 }
 
+export function ExpandToggle({
+  expanded,
+  onToggle,
+}: {
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={expanded}
+      className="p-1.5 rounded text-muted-foreground/55 hover:text-muted-foreground/80 hover:bg-muted transition-colors"
+      title={expanded ? "Collapse the viewer (Esc)" : "Expand the viewer (e)"}
+    >
+      {expanded ? (
+        <ArrowsInSimple weight="bold" className="w-3.5 h-3.5" />
+      ) : (
+        <ArrowsOutSimple weight="bold" className="w-3.5 h-3.5" />
+      )}
+    </button>
+  );
+}
+
 export function ViewerToolbar({
   theme,
   mode,
@@ -98,19 +122,7 @@ export function ViewerToolbar({
         )}
       </button>
       {onExpandToggle && (
-        <button
-          type="button"
-          onClick={onExpandToggle}
-          aria-pressed={Boolean(expanded)}
-          className="p-1.5 rounded text-muted-foreground/55 hover:text-muted-foreground/80 hover:bg-muted transition-colors"
-          title={expanded ? "Collapse the viewer (Esc)" : "Expand the viewer (e)"}
-        >
-          {expanded ? (
-            <ArrowsInSimple weight="bold" className="w-3.5 h-3.5" />
-          ) : (
-            <ArrowsOutSimple weight="bold" className="w-3.5 h-3.5" />
-          )}
-        </button>
+        <ExpandToggle expanded={Boolean(expanded)} onToggle={onExpandToggle} />
       )}
       <div ref={themeRef} className="relative">
         <button
