@@ -7,6 +7,8 @@ import {
   ArrowsIn,
   ArrowsOut,
   ArrowsLeftRight,
+  ArrowsInSimple,
+  ArrowsOutSimple,
   FileText,
 } from "@phosphor-icons/react";
 import { useClickOutside } from "../code/hooks/useClickOutside";
@@ -24,6 +26,9 @@ export interface ViewerToolbarProps {
   showViewModeToggle?: boolean;
   viewMode?: "diff" | "single";
   onViewModeToggle?: () => void;
+  /** Reading mode: the viewer fills the viewport. Omit to hide the toggle. */
+  expanded?: boolean;
+  onExpandToggle?: () => void;
 }
 
 export function ViewerToolbar({
@@ -38,6 +43,8 @@ export function ViewerToolbar({
   showViewModeToggle,
   viewMode,
   onViewModeToggle,
+  expanded,
+  onExpandToggle,
 }: ViewerToolbarProps) {
   const [themeOpen, setThemeOpen] = useState(false);
   const themeRef = useClickOutside(useCallback(() => setThemeOpen(false), []));
@@ -90,6 +97,21 @@ export function ViewerToolbar({
           <TextH weight="bold" className="w-3.5 h-3.5" />
         )}
       </button>
+      {onExpandToggle && (
+        <button
+          type="button"
+          onClick={onExpandToggle}
+          aria-pressed={Boolean(expanded)}
+          className="p-1.5 rounded text-muted-foreground/55 hover:text-muted-foreground/80 hover:bg-muted transition-colors"
+          title={expanded ? "Collapse the viewer (Esc)" : "Expand the viewer (e)"}
+        >
+          {expanded ? (
+            <ArrowsInSimple weight="bold" className="w-3.5 h-3.5" />
+          ) : (
+            <ArrowsOutSimple weight="bold" className="w-3.5 h-3.5" />
+          )}
+        </button>
+      )}
       <div ref={themeRef} className="relative">
         <button
           onClick={() => setThemeOpen(!themeOpen)}

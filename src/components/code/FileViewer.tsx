@@ -3,12 +3,13 @@ import { createPortal } from "react-dom";
 import { File } from "@pierre/diffs/react";
 import { getFiletypeFromFileName } from "@pierre/diffs";
 import type { FileContents } from "@pierre/diffs";
-import { Code, Copy, Check, ArrowsOutSimple, ArrowsInSimple } from "@phosphor-icons/react";
+import { Code, Copy, Check } from "@phosphor-icons/react";
 import { useCopyToClipboard } from "./hooks/useCopyToClipboard";
 import { ViewerToolbar } from "./ViewerToolbar";
 import { OpenInEditor } from "./OpenInEditor";
 import { THEMES, type ThemeId, type CodeViewerProps } from "./types";
 import { getLanguageLabel, getLanguageColor, formatFileSize } from "./utils";
+import { setViewerExpanded, toggleViewerExpanded, useViewerExpanded } from "../../lib/viewerExpansion";
 
 export { THEMES };
 export type { ThemeId };
@@ -26,16 +27,30 @@ export function CodeViewer({
 }: CodeViewerProps) {
   const { copied, copy } = useCopyToClipboard();
   const [wrapEnabled, setWrapEnabled] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const expanded = useViewerExpanded();
 
-  // Escape leaves the focused (full-viewport) reading mode.
+  // `Esc` leaves reading mode. The listener runs on `document`, before the
+  // keyboard runtime's window listener, and claims the event so an `Esc` that
+  // collapses the viewer does not also pulse the chip.
   useEffect(() => {
     if (!expanded) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setExpanded(false);
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setViewerExpanded(false);
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    // The card is `fixed inset-0` with its own scroll container, so the page
+    // underneath must stop scrolling — otherwise the wheel leaks past it.
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      // Leaving the page (or the code viewer) must not open the next file, or
+      // the markdown viewer, already expanded.
+      setViewerExpanded(false);
+    };
   }, [expanded]);
 
   const detectedLang = useMemo(
@@ -98,6 +113,8 @@ export function CodeViewer({
             onThemeChange={onThemeChange}
             wrapEnabled={wrapEnabled}
             onWrapToggle={() => setWrapEnabled(!wrapEnabled)}
+            expanded={expanded}
+            onExpandToggle={toggleViewerExpanded}
           />
           {canOpenExternally && (
             <OpenInEditor
@@ -106,19 +123,6 @@ export function CodeViewer({
               filePath={filePath || filename}
             />
           )}
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-pressed={expanded}
-            className="rounded-md px-1.5 py-1 text-muted-foreground/60 hover:text-foreground/85 hover:bg-muted transition-colors duration-300"
-            title={expanded ? "Collapse (Esc)" : "Expand viewer"}
-          >
-            {expanded ? (
-              <ArrowsInSimple weight="bold" className="w-3.5 h-3.5" />
-            ) : (
-              <ArrowsOutSimple weight="bold" className="w-3.5 h-3.5" />
-            )}
-          </button>
         </div>
       </div>
       <div
