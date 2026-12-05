@@ -12,6 +12,8 @@ import { InlineError } from "../components/ui/InlineError";
 import { SkeletonRepoHeader } from "../components/ui/Skeleton";
 import { useCodeTheme } from "../lib/hooks/useCodeTheme";
 import { useFileSelection } from "../lib/hooks/useFileSelection";
+import { refreshCommands, useCommands } from "../lib/keyboard/store";
+import { toggleViewerExpanded, useViewerExpanded } from "../lib/viewerExpansion";
 import { CaretLeft, CaretRight, SidebarSimple } from "@phosphor-icons/react";
 
 export function RepoBrowser({
@@ -64,6 +66,32 @@ export function RepoBrowser({
   const railTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { codeTheme, setCodeTheme } = useCodeTheme(theme);
   const { selectedFile, fileState, fileLoading, fileError, handleFileSelect, clearSelection, retryFile } = useFileSelection(owner, repo, branch);
+
+  // Only a code file has a card to fill the viewport; announcing the key on a
+  // markdown or image file would advertise a command that does nothing.
+  const viewerExpanded = useViewerExpanded();
+  const viewerIsCode = fileState?.mode === "code";
+
+  useCommands(() =>
+    viewerIsCode
+      ? [
+          {
+            id: "viewer.expand",
+            group: "View" as const,
+            title: viewerExpanded ? "Collapse the code viewer" : "Expand the code viewer",
+            keys: ["e"],
+            scopes: ["repo" as const],
+            run: toggleViewerExpanded,
+          },
+        ]
+      : [],
+  );
+
+  // The deck renders a snapshot of the registry, so the row's title has to be
+  // re-read when the viewer flips between the two states.
+  useEffect(() => {
+    refreshCommands();
+  }, [viewerExpanded]);
 
   useEffect(() => {
     handleFileSelect("README.md");
