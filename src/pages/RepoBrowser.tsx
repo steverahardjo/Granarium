@@ -67,18 +67,18 @@ export function RepoBrowser({
   const { codeTheme, setCodeTheme } = useCodeTheme(theme);
   const { selectedFile, fileState, fileLoading, fileError, handleFileSelect, clearSelection, retryFile } = useFileSelection(owner, repo, branch);
 
-  // Only a code file has a card to fill the viewport; announcing the key on a
-  // markdown or image file would advertise a command that does nothing.
+  // Only the code and markdown cards can fill the viewport; announcing the key
+  // on an image, a table or a binary would advertise a command that does nothing.
   const viewerExpanded = useViewerExpanded();
-  const viewerIsCode = fileState?.mode === "code";
+  const viewerCanExpand = fileState?.mode === "code" || fileState?.mode === "markdown";
 
   useCommands(() =>
-    viewerIsCode
+    viewerCanExpand
       ? [
           {
             id: "viewer.expand",
             group: "View" as const,
-            title: viewerExpanded ? "Collapse the code viewer" : "Expand the code viewer",
+            title: viewerExpanded ? "Collapse the file viewer" : "Expand the file viewer",
             keys: ["e"],
             scopes: ["repo" as const],
             run: toggleViewerExpanded,

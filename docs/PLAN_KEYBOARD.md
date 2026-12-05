@@ -71,7 +71,7 @@ until its handler exists — the deck renders the registry, so what you read is 
 | repo pages | `g c` / `g p` / `g i` | Code / Pulls / Issues | ✅ 0 |
 | repo code | `g b` | Branch & tag picker | 1 |
 | repo code | `t` / `c` | Focus file tree / code viewer | 3 |
-| repo code | `e` | Expand / collapse the code viewer (reading mode) | ✅ 2 |
+| repo code | `e` | Expand / collapse the file viewer (reading mode, code + markdown) | ✅ 2 |
 | lists (issues, pulls, commits) | `j` / `k` / `↓` / `↑` | Move through rows | 2 |
 | lists | `Enter` / `o` | Open the row | 2 |
 | lists | `y` | Copy the row's URL | 2 |
@@ -173,9 +173,9 @@ point is that you keep looking at the page while you learn what it answers to.
 `ShortcutOverlay` is deleted. A drawer that only teaches and a palette that only runs is two
 things to learn and two lists to keep honest. The deck is both: read it, or run from it.
 
-### 2.4 Reading mode (the code viewer)
+### 2.4 Reading mode (code and markdown)
 
-The code card can fill the viewport: `e`, or the expand button in its toolbar, or `Esc` to
+The file card can fill the viewport: `e`, or the expand button in its toolbar, or `Esc` to
 come back. Three owners, so the flag lives in `lib/viewerExpansion.ts` beside the toast
 store rather than in the viewer's `useState` — a keystroke cannot reach component state.
 
@@ -185,8 +185,12 @@ store rather than in the viewer's `useState` — a keystroke cannot reach compon
   scroll container.
 - `Esc` is claimed on `document` and calls `preventDefault()`, so the collapse does not
   also reach the runtime and pulse the chip as "nothing to dismiss".
-- The key is registered **only while a code file is open** — markdown, images and audio
-  have no card to expand, and the deck may not advertise what does nothing.
+- Both viewers share the flag and the `useReadingMode()` hook (Esc, body lock, reset);
+  only their card markup differs. The toggle itself is one `ExpandToggle` component, so
+  the two headers cannot drift.
+- The key is registered **only while a code or markdown file is open** — images, tables,
+  audio and binaries have no card to expand, and the deck may not advertise what does
+  nothing.
 - Leaving the page or the viewer resets the flag, so the next file does not open expanded.
 
 ---
