@@ -80,7 +80,10 @@ function subscribe(listener: () => void) {
 const getSnapshot = () => snapshot;
 
 function warnOnClashes(commands: CommandSpec[]) {
-  if (!import.meta.env.DEV) return;
+  // Dev-only duplicate-binding warning. `process.env.NODE_ENV` is what the
+  // bundler inlines — `import.meta.env` is Vite's convention and stays
+  // undefined in a browser bundle, which made `bun run start` white-screen.
+  if (process.env.NODE_ENV === "production") return;
   const seen = new Map<string, string>();
   for (const command of commands) {
     for (const commandScope of command.scopes) {
