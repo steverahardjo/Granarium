@@ -103,11 +103,15 @@ Object store: responses (keyPath: "key")
 Each record:
 ```ts
 {
-  key: string,       // normalized URL (pathname + sorted query params)
-  data: unknown,     // parsed JSON response
-  expiresAt: number  // Date.now() + ttlMs
+  key: string,        // normalized URL (pathname + sorted query params)
+  data: unknown,      // parsed JSON response
+  expiresAt: number,  // Date.now() + ttlMs — when the payload stops being served as fresh
+  cachedAt: number    // Date.now() at write time — drives the CacheBadge age and the repo index order
 }
 ```
+
+`cachedAt` is optional on the type because records written before it was added
+still exist in users' browsers; readers fall back to `null` rather than assuming it.
 
 Special key `__rate_limit__` stores GitHub rate limit info.
 
