@@ -142,8 +142,16 @@ No auth token in the key — authenticated vs unauthenticated only affects TTL d
 
 ### 2.4 Eviction
 
-- **Lazy eviction:** On every `cacheGet()`, if the record is expired it is deleted and `null` is returned.
-- **Periodic sweep:** `evictExpired()` runs on page load and every 5 minutes via `setInterval`. This reclaims storage for entries that are never re-requested.
+Expired and evicted are different states. An expired record stops being served as
+fresh but is still read as *stale* — that is what makes stale-while-revalidate work.
+
+- **Read-time eviction:** `cacheGet()` deletes an expired record and returns `null`.
+  `cacheGetStale()` — the path `cachedFetch` uses — never deletes; it returns the payload
+  with `stale: true`.
+- **Delayed sweep:** `evictExpired()` only removes records that are more than a 24-hour
+  grace window past `expiresAt` (`STALE_GRACE_MS` in `src/lib/cache.ts`). It runs on page
+  load and every 5 minutes via `setInterval`, reclaiming storage for entries that are
+  never re-requested without taking away payloads a stale read could still serve.
 - **Capacity:** No explicit size cap. IndexedDB storage is limited by browser quota (~50-100 MB per origin). Blob/code content is the largest payload; TTL is long (15-30 min) but individual entries are typically <1 MB each.
 
 ---
