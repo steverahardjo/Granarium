@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { File } from "@pierre/diffs/react";
 import { getFiletypeFromFileName } from "@pierre/diffs";
@@ -9,7 +9,7 @@ import { ViewerToolbar } from "./ViewerToolbar";
 import { OpenInEditor } from "./OpenInEditor";
 import { THEMES, type ThemeId, type CodeViewerProps } from "./types";
 import { getLanguageLabel, getLanguageColor, formatFileSize } from "./utils";
-import { setViewerExpanded, toggleViewerExpanded, useViewerExpanded } from "../../lib/viewerExpansion";
+import { toggleViewerExpanded, useReadingMode } from "../../lib/viewerExpansion";
 
 export { THEMES };
 export type { ThemeId };
@@ -27,31 +27,7 @@ export function CodeViewer({
 }: CodeViewerProps) {
   const { copied, copy } = useCopyToClipboard();
   const [wrapEnabled, setWrapEnabled] = useState(false);
-  const expanded = useViewerExpanded();
-
-  // `Esc` leaves reading mode. The listener runs on `document`, before the
-  // keyboard runtime's window listener, and claims the event so an `Esc` that
-  // collapses the viewer does not also pulse the chip.
-  useEffect(() => {
-    if (!expanded) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setViewerExpanded(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    // The card is `fixed inset-0` with its own scroll container, so the page
-    // underneath must stop scrolling — otherwise the wheel leaks past it.
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-      // Leaving the page (or the code viewer) must not open the next file, or
-      // the markdown viewer, already expanded.
-      setViewerExpanded(false);
-    };
-  }, [expanded]);
+  const expanded = useReadingMode();
 
   const detectedLang = useMemo(
     () => forcedLang ?? getFiletypeFromFileName(filename),
