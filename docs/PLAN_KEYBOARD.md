@@ -71,6 +71,7 @@ until its handler exists — the deck renders the registry, so what you read is 
 | repo pages | `g c` / `g p` / `g i` | Code / Pulls / Issues | ✅ 0 |
 | repo code | `g b` | Branch & tag picker | 1 |
 | repo code | `t` / `c` | Focus file tree / code viewer | 3 |
+| repo code | `e` | Expand / collapse the code viewer (reading mode) | ✅ 2 |
 | lists (issues, pulls, commits) | `j` / `k` / `↓` / `↑` | Move through rows | 2 |
 | lists | `Enter` / `o` | Open the row | 2 |
 | lists | `y` | Copy the row's URL | 2 |
@@ -78,7 +79,17 @@ until its handler exists — the deck renders the registry, so what you read is 
 | issues + pulls | `[` / `]` | Previous / next item of the same list | 2 |
 | code viewer | `j` `k` `d` `u` `gg` `G` | Scroll by line / half page / to edge | 3 |
 | code viewer | `o` | Open the current file in the editor | 3 |
+| repo code | `Esc` | Leave reading mode before anything else | ✅ 2 |
 | any | `?` | Unbound on purpose — `:` is the prompt char, `?` stays free for future search | — |
+
+### 1.3.1 The echo
+
+Kakoune mode owns the key it takes, so a command that runs leaves no trace on the page and
+a key that is unbound looks like a broken keyboard. Every command the prompt (or the deck,
+which is reached through the same mode) runs therefore raises a short toast: the command's
+title over the keys that played it (`Expand the code viewer` / `e`), 1.8 s. A miss answers
+plainly — `No command · x is not bound here`. Normal mode stays silent: there the page
+itself is the feedback.
 
 ### 1.4 What "only hotkey" has to mean
 
@@ -122,6 +133,8 @@ until its handler exists — the deck renders the registry, so what you read is 
   on (the key that would open the guide). An `Esc` with nothing to dismiss pulses it once
   (260 ms) as acknowledgement.
 - Toasts move to `bottom-14` so the chip and the toast stack never overlap.
+- The echo (§1.3.1) lands in that `bottom-14` stack, so running a command from kakoune
+  mode never covers the chip that says the mode is on.
 - Known dev-only collision: the devtools bubble sits in the same corner (P2.19). It is not
   in a production build; if it stays annoying, move the bubble, not the chip.
 - While kakoune mode is on, an invisible `fixed inset-0` guard (`z-[85]`, `cursor-none`)
@@ -159,6 +172,22 @@ point is that you keep looking at the page while you learn what it answers to.
 
 `ShortcutOverlay` is deleted. A drawer that only teaches and a palette that only runs is two
 things to learn and two lists to keep honest. The deck is both: read it, or run from it.
+
+### 2.4 Reading mode (the code viewer)
+
+The code card can fill the viewport: `e`, or the expand button in its toolbar, or `Esc` to
+come back. Three owners, so the flag lives in `lib/viewerExpansion.ts` beside the toast
+store rather than in the viewer's `useState` — a keystroke cannot reach component state.
+
+- The card is portalled to `document.body`: the page wrapper animates with a transform,
+  which would otherwise contain `position: fixed`.
+- `document.body` gets `overflow: hidden` for as long as it is up; the card has the only
+  scroll container.
+- `Esc` is claimed on `document` and calls `preventDefault()`, so the collapse does not
+  also reach the runtime and pulse the chip as "nothing to dismiss".
+- The key is registered **only while a code file is open** — markdown, images and audio
+  have no card to expand, and the deck may not advertise what does nothing.
+- Leaving the page or the viewer resets the flag, so the next file does not open expanded.
 
 ---
 

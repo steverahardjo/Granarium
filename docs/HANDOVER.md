@@ -369,7 +369,7 @@ The original list below is kept for context. Status as of `5a86b84`:
 | 13 | Repo shortcuts from the IndexedDB cache | ✅ shipped — `lib/repoIndex.ts`, `components/repo/CachedRepos.tsx` |
 | 15 | Open in editor + viewer focus mode | ✅ shipped — `lib/editorLinks.ts`, `components/code/OpenInEditor.tsx`; deep links need a configured local repo root and the editor's URL handler |
 | 14 | UX review follow-ups (P1/P2) | 🟨 partial — see `docs/UX_REVIEW.md`; file deep links, PR conversation, commit metadata card, diff no-wrap still open |
-| 16 | Keyboard model + command deck (`:` mode, `: ?` guide, `g` sequences, `/` search) | ✅ shipped — `lib/keyboard/*`, `components/keyboard/CommandDeck.tsx`, `docs/PLAN_KEYBOARD.md`; roving-list and viewer keys are phases 2–3 |
+| 16 | Keyboard model + command deck (`:` mode, `: ?` guide, `g` sequences, `/` search) | ✅ shipped — `lib/keyboard/*`, `components/keyboard/CommandDeck.tsx`, `docs/PLAN_KEYBOARD.md`; kakoune mode echoes the played command as a toast, the code viewer's reading mode is `e` + toolbar button (`lib/viewerExpansion.ts`); roving-list and the rest of the viewer keys are phases 2–3 |
 | 17 | Home quick-open autocomplete over cached + own repos | ✅ shipped — `components/home/QuickOpen.tsx` |
 
 Original priorities:
