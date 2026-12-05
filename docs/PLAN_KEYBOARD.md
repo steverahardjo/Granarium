@@ -68,7 +68,7 @@ until its handler exists — the deck renders the registry, so what you read is 
 | any | `Esc` | Dismiss the top layer, else leave Insert | ✅ 0 |
 | any | `/` | Focus the page's search field | ✅ 0 |
 | repo pages | `g h` | Go home | ✅ 0 |
-| repo pages | `g c` / `g p` / `g i` / `g n` | Code / Pulls / Issues / Network | ✅ 0 |
+| repo pages | `g c` / `g p` / `g i` | Code / Pulls / Issues | ✅ 0 |
 | repo code | `g b` | Branch & tag picker | 1 |
 | repo code | `t` / `c` | Focus file tree / code viewer | 3 |
 | lists (issues, pulls, commits) | `j` / `k` / `↓` / `↑` | Move through rows | 2 |
@@ -177,7 +177,7 @@ src/components/keyboard/
 ```ts
 export type CommandScope =
   | "global" | "home" | "repo" | "pulls" | "issues" | "issue"
-  | "pull" | "commit" | "network";
+  | "pull" | "commit";
 
 export interface CommandSpec {
   id: string;                 // "nav.pulls"
@@ -210,9 +210,9 @@ export interface CommandSpec {
 ### 3.1 Scope resolution
 
 `route → scope`: `null` → `home`; `pullList` → `pulls`; `issueList` → `issues`;
-`issueNumber` → `issue`; `pullNumber` → `pull`; `commitSha` → `commit`; `networkGraph` →
-`network`; else `repo`. This replaces `ShortcutContext` and is derived from the same
-`ParsedRoute` the App already switches on.
+`issueNumber` → `issue`; `pullNumber` → `pull`; `commitSha` → `commit`; else `repo`.
+This replaces `ShortcutContext` and is derived from the same `ParsedRoute` the App
+already switches on.
 
 ---
 
@@ -228,7 +228,7 @@ export interface CommandSpec {
 
 **Acceptance:** `Esc` with nothing open does not navigate; `:` raises the pinned toast and
 locks the pointer without opening anything; `: ?` opens the deck on `/`, `/owner/repo`,
-`/owner/repo/issues`, `/network`; every listed row runs and navigates; `q` (and `Esc`, and
+`/owner/repo/issues`; every listed row runs and navigates; `q` (and `Esc`, and
 `:`) leaves the mode and dismisses the toast; `Tab` reaches the chip and `Enter` opens the
 deck; no console warning about duplicate keys. `tsc` + `lint` silent. Screenshots: deck open, dark + light, 1500 and
 430 px.

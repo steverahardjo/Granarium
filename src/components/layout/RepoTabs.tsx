@@ -1,13 +1,12 @@
-import { ChatCircleText, Code, GitBranch, GitPullRequest, House } from "@phosphor-icons/react";
+import { ChatCircleText, Code, GitPullRequest, House } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 
-export type RepoTabId = "code" | "pulls" | "issues" | "network";
+export type RepoTabId = "code" | "pulls" | "issues";
 
 const TABS: { id: RepoTabId; label: string; icon: Icon; suffix: string }[] = [
   { id: "code", label: "Code", icon: Code, suffix: "" },
   { id: "pulls", label: "Pull Requests", icon: GitPullRequest, suffix: "/pulls" },
   { id: "issues", label: "Issues", icon: ChatCircleText, suffix: "/issues" },
-  { id: "network", label: "Network", icon: GitBranch, suffix: "/network" },
 ];
 
 /**
@@ -35,7 +34,7 @@ export function HomeTab({ active = false, onClick }: { active?: boolean; onClick
 
 /**
  * The repo-level tab nav that lives in the app header. Shared by every repo
- * page so Home / Code / Pull Requests / Issues / Network are reachable from
+ * page so Home / Code / Pull Requests / Issues are reachable from
  * anywhere inside a repository, not just from the code browser.
  *
  * Home leads the strip because it is the one destination above the repo, so

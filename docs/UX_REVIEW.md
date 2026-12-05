@@ -3,7 +3,8 @@
 > **Historical artifact (2026-12-02 screenshot pass).** Findings below are the input the plan was
 > built from; live status lives in `docs/PLAN_UX_FIXES.md`. Since this pass: the home page became a
 > dashboard under the shared header (#12), the keyboard guide became the `:`-mode command deck (#20),
-> the network graph was fitted to the viewport, label chips got a light-theme style, and the phone
+> the network graph was fitted to the viewport (since removed entirely), label chips got a
+> light-theme style, and the phone
 > header was made to scroll. Findings still open: PR conversation rendering, commit metadata card,
 > file deep links, diff no-wrap.
 

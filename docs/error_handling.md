@@ -150,7 +150,6 @@ Per surface:
 | Commit | `ApiErrorPage` with retry | per-file content error |
 | Issue / PR lists | `ApiErrorPage` when the first page fails | inline summary on pagination failure |
 | Issue detail | `ApiErrorPage` when the issue fails | inline summary on timeline/comments failure |
-| Commit network graph | `ApiErrorPage`, retries graph + refs | — |
 | Home (user repos) | full-screen `ApiErrorPage` | — |
 
 Retry semantics: the file viewer keeps the failed path selected so **Try
@@ -213,5 +212,3 @@ Canned-response matrix that was checked in a headless browser:
 - Suspense fallbacks (`PageFallback`) can still appear while a lazy route chunk
   loads; a chunk that fails to load surfaces through `ErrorBoundary`.
 - No service worker, so a fully offline first visit has nothing to render.
-- `src/lib/github/pulls.ts` and `NetworkGraphPage.tsx` carry pre-existing type
-  errors unrelated to error handling.

@@ -41,7 +41,7 @@ There is no test suite yet (`bun test` is unused) — do not claim tests passed.
   `text-muted-foreground/60..75`. No hard-coded hex colors except language swatches.
 - Motion: 300 ms, `ease-[cubic-bezier(0.32,0.72,0,1)]`; no JS animation libraries.
 - Repo-level navigation lives in `RepoTabs`; every repo page must render it from
-  `AppShell`'s children so Home / Code / Pull Requests / Issues / Network are always reachable.
+  `AppShell`'s children so Home / Code / Pull Requests / Issues are always reachable.
   The dashboard renders inside `AppShell` too (with `showSearch={false}`, since its hero
   quick-open is the search there).
 - Keyboard: `Esc` leaves insert mode or dismisses the top layer, `:` enters kakoune mode (pinned
@@ -112,8 +112,5 @@ table honest when you close an item, and update `docs/error_handling.md` /
 ## Known gaps (don't mistake them for regressions you caused)
 
 - Mobile navigation is missing; most pages are desktop-first (HANDOVER #8).
-- Network graph frames its viewport as `x: -(maxX - innerWidth/3)` while zooming to
-  `0.55`, so the canvas can render off-screen at large commit counts — suspect this
-  before blaming layout edits when `/network` looks empty.
 - `src/APITester.tsx` and most of `src/components/ui/*` (shadcn primitives) are unused
   template leftovers.

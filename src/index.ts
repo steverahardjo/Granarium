@@ -10,7 +10,6 @@ import {
   searchCommits,
   getSingleCommit,
   getCommitDiff,
-  getCommitGraph,
   getIssues,
   getSingleIssue,
   getIssueComments,
@@ -294,22 +293,6 @@ const server = serve({
           const token = getAuthToken(req);
           const file = await getFileContent(owner, repo, filePath, branch, token);
           return Response.json(file);
-        } catch (e: any) {
-          return apiError(e.message, e.status ?? 500);
-        }
-      },
-    },
-
-    "/api/graph/:owner/:repo": {
-      async GET(req) {
-        try {
-          const { owner, repo } = req.params;
-          const url = new URL(req.url);
-          const branch = url.searchParams.get("branch") ?? "";
-          const maxPages = intParam(url.searchParams.get("max_pages"), 5);
-          const token = getAuthToken(req);
-          const commits = await getCommitGraph(owner, repo, branch, maxPages, token);
-          return Response.json(commits);
         } catch (e: any) {
           return apiError(e.message, e.status ?? 500);
         }

@@ -23,7 +23,7 @@ Every phase ends with the CLAUDE.md gate: `bunx tsc --noEmit`, `bun run lint`, s
 |---|---|
 | 1.1 minus sign in the commit summary | ✅ shipped |
 | 1.2 label chips in light theme | ✅ shipped (`lib/labelStyle.ts`) |
-| 1.3 network graph off-screen | ✅ shipped (fit + clamp + anchor) |
+| 1.3 network graph off-screen | 🗑️ page removed — the graph, its route and its deps are gone |
 | 1.4 phone-width header/tabs/tables | ✅ shipped |
 | 2.x file URLs, commit metadata, PR chrome | ⬜ deferred |
 | 3 Repos tab from IndexedDB | ✅ shipped |
@@ -41,9 +41,9 @@ Every phase ends with the CLAUDE.md gate: `bunx tsc --noEmit`, `bun run lint`, s
 | 1.3 | `/network` renders off-screen | `src/pages/NetworkGraphPage.tsx` | Stop hand-computing `x: -(maxX - innerWidth/3)`. After layout, compute the graph bbox and fit it: `zoom = min(1, min(vw/(w+pad), vh/(h+pad)))`, `x = -(minX*zoom) + pad`, `y = -(minY*zoom) + pad`; keep the existing `onViewportChange` state so the controls still work. Add a "fit" hint in the empty state. |
 | 1.4 | 430 px breaks the shell | `src/components/layout/AppShell.tsx`, `RepoTabs.tsx`, both list pages | Header becomes two rows below `md`: search + icons on row 1, `RepoTabs` on row 2 inside an `overflow-x-auto` strip with `whitespace-nowrap` (no wrapping labels). Hide "Open on GitHub"/shortcuts labels first, rate-limit badge collapses to a dot + count. In the lists, drop the *Opened* column below `md` and the *Comments* header text below `sm` so nothing clips. |
 
-**Verification for Phase 1:** all four screens re-shot at 1280 dark, 1280 light, 430 px.
-Network must show nodes; label chips must be legible in light theme; the phone header must show
-all four tabs by scrolling, never clipping mid-word.
+**Verification for Phase 1:** the screens re-shot at 1280 dark, 1280 light, 430 px.
+Label chips must be legible in light theme; the phone header must show all four tabs by
+scrolling, never clipping mid-word.
 
 ## Phase 2 — P1 navigation & commit page (one commit each)
 

@@ -130,7 +130,7 @@ Each phase is independently shippable and verifiable. Phases 0–2 are the codeb
 ### P4 — Accent & code theme (1 commit)
 1. Replace violet with indigo everywhere (`bg-accent/20` ×5, `bg-accent/30`, `border-purple-400/20` ×2, `text-purple-400` ×6, `--chart-1`, PR-merged state → `accent`).
 2. Add a Shiki theme "granarium-indigo" derived from the same tokens (background `#08090a`, indigo keywords, achromatic strings) so the diff/code viewers stop reading as `github-dark-default` inside a Linear shell. Register in `src/lib/hooks/useCodeTheme.ts`.
-3. Update `network/CommitNode.tsx` branch colors to the achromatic + indigo + status set.
+3. ~~`network/CommitNode.tsx` branch colors~~ — dropped with the network graph page.
 
 ### P5 — Light theme parity (1 commit)
 Derive `.light` overlays for the new vars, verify the 4 text tiers on `#f7f8f8`, re-check Shiki light theme, and confirm `--chart-*` stays legible. Light mode is the app's second-class citizen today; after this it must pass the same gates.

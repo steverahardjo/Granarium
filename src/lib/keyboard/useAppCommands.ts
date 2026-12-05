@@ -3,7 +3,7 @@ import { enterPrompt, openDeck, useCommands } from "./store";
 import type { CommandScope, CommandSpec } from "./types";
 
 /** Pages that belong to a repository: navigation between them is a `g` away. */
-const REPO_SCOPES: CommandScope[] = ["repo", "pulls", "issues", "issue", "pull", "commit", "network"];
+const REPO_SCOPES: CommandScope[] = ["repo", "pulls", "issues", "issue", "pull", "commit"];
 
 /** The page's search field: the header one, or the dashboard's hero box. */
 export function focusSearchField() {
@@ -18,7 +18,6 @@ export function scopeForRoute(route: ParsedRoute | null): CommandScope {
   if (route.pullList) return "pulls";
   if (route.issueList) return "issues";
   if (route.issueNumber !== null) return "issue";
-  if (route.networkGraph) return "network";
   if (route.pullNumber !== null) return "pull";
   if (route.commitSha !== null) return "commit";
   return "repo";
@@ -102,14 +101,6 @@ export function useAppCommands({
           keys: ["g", "i"],
           scopes: REPO_SCOPES,
           run: () => navigateToUrl(`${base}/issues`),
-        },
-        {
-          id: "nav.network",
-          group: "Navigate",
-          title: "Network",
-          keys: ["g", "n"],
-          scopes: REPO_SCOPES,
-          run: () => navigateToUrl(`${base}/network`),
         },
       );
     }

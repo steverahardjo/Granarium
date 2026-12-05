@@ -4,7 +4,6 @@ export interface ParsedRoute {
   pullNumber: number | null;
   commitSha: string | null;
   pullList: boolean;
-  networkGraph: boolean;
   issueNumber: number | null;
   issueList: boolean;
 }
@@ -16,7 +15,6 @@ export function repoRoute(owner: string, repo: string): ParsedRoute {
     pullNumber: null,
     commitSha: null,
     pullList: false,
-    networkGraph: false,
     issueNumber: null,
     issueList: false,
   };
@@ -78,8 +76,6 @@ export function parseRoute(input: string): ParsedRoute | null {
       if (rest.length >= 7) return withRoute(owner, repo, { commitSha: rest });
       return repoRoute(owner, repo);
     }
-    case "network":
-      return withRoute(owner, repo, { networkGraph: true });
     default:
       return repoRoute(owner, repo);
   }
@@ -104,8 +100,6 @@ export function routeToPath(route: ParsedRoute): string {
     path += "/pulls";
   } else if (route.issueList) {
     path += "/issues";
-  } else if (route.networkGraph) {
-    path += "/network";
   }
   return path;
 }

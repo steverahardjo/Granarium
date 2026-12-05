@@ -3,7 +3,6 @@ import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RepoBrowser } from "./pages/RepoBrowser";
-import { NetworkGraphPage } from "./pages/NetworkGraphPage";
 import { AuthGate } from "./components/layout/AuthGate";
 import { Skeleton, SkeletonCard, SkeletonLineGroup } from "./components/ui/Skeleton";
 import { useApi } from "./lib/useApi";
@@ -242,22 +241,6 @@ function App() {
             onGoHome={goHome}
           />
         </Suspense>
-      ) : route.networkGraph ? (
-        <NetworkGraphPage
-          owner={route.owner}
-          repo={route.repo}
-          input={input}
-          onInputChange={setInput}
-          onSearch={handleSearch}
-          onNavigateUrl={navigateToUrl}
-          onBack={() => navigateToRepo(route.owner, route.repo)}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          authUser={authUser}
-          onLogout={handleLogout}
-          onOpenCommands={openDeck}
-          onGoHome={goHome}
-        />
       ) : route.pullNumber !== null ? (
         <Suspense fallback={<PageFallback />}>
           <PullRequestPage

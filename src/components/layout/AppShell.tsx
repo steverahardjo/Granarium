@@ -70,7 +70,7 @@ export function AppShell({
           </form>
         )}
         {/* Below sm the row of nav chips moves to its own scrolling row so Code /
-            Pull Requests / Issues / Network stay reachable on a phone. */}
+            Pull Requests / Issues stay reachable on a phone. */}
         <div className="order-4 -mx-4 flex w-full min-w-0 items-center gap-1 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:order-3 sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0 sm:pb-0">
           {children}
         </div>

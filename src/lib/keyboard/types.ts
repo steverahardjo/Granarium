@@ -9,8 +9,7 @@ export type CommandScope =
   | "issues"
   | "issue"
   | "pull"
-  | "commit"
-  | "network";
+  | "commit";
 
 export type CommandGroup =
   | "Deck"
@@ -52,5 +51,4 @@ export const SCOPE_LABELS: Record<CommandScope, string> = {
   issue: "Issue",
   pull: "Pull request",
   commit: "Commit",
-  network: "Network",
 };
