@@ -165,7 +165,7 @@ GitHub rate limits dictate the TTL values:
 | `pulls` | 1 min | 5 min | PRs update frequently |
 | `branches` | 2 min | 10 min | Branch list changes slowly |
 | `refs` | 2 min | 10 min | Same as branches |
-| `user_repos` | 2 min | 2 min | Profile dashboard; guest mode reads with the server token |
+| `user_repos` | 2 min | **0 (no caching)** | Profile dashboard; guest requests only work when the server token is set, and then they list *that* account's repos |
 | `user_profile` | 2 min | 5 min | `/api/user` — name, avatar, repo/follower counts |
 | `notifications` | 1 min | 2 min | `/api/user/notifications` — unread feed, newest first |
 
@@ -179,7 +179,10 @@ export function getCacheTTL(category: CacheCategory): number {
 }
 ```
 
-When `user_repos` is requested without auth, TTL is 0 (no caching — the request will fail anyway).
+When `user_repos` is requested without auth, TTL is 0 (no caching — `fetchAndCache`
+skips the write). The request itself only succeeds when the server has
+`GITHUB_TOKEN` set, and in that case it lists the token owner's repositories, not
+the visitor's.
 
 ---
 
